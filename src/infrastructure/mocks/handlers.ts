@@ -1,9 +1,13 @@
 import { http, HttpResponse } from 'msw';
 import type { ActionRequest } from '@/domain/actions';
+import type { BattleInputDraft } from '@/domain/battle';
+import { BattleRegistry } from './battle/BattleRegistry';
 import { MockWorld } from './mockWorld';
 
 /** Shared mock world for the default handlers; tests reset it between cases. */
 export const mockWorld = new MockWorld();
+/** Running mock battles; `BattleStream` users register their `MockBattle` here. */
+export const mockBattles = new BattleRegistry();
 
 const isActionRequest = (b: unknown): b is ActionRequest =>
   typeof b === 'object' &&
@@ -12,12 +16,23 @@ const isActionRequest = (b: unknown): b is ActionRequest =>
   typeof (b as ActionRequest).expected_state_version === 'number' &&
   typeof (b as ActionRequest).idempotency_key === 'string';
 
-export function createHandlers(world: MockWorld) {
+/** A battle input is the same endpoint with a numeric `battle_id` (server PR #24). */
+const isBattleInput = (b: unknown): b is BattleInputDraft & { battle_id: number } =>
+  typeof b === 'object' &&
+  b !== null &&
+  typeof (b as { battle_id?: unknown }).battle_id === 'number' &&
+  typeof (b as { action_id?: unknown }).action_id === 'string';
+
+export function createHandlers(world: MockWorld, battles: BattleRegistry = mockBattles) {
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
     http.get('/api/worlds/:worldId/snapshot', () => HttpResponse.json(world.snapshot())),
     http.post('/api/worlds/:worldId/actions', async ({ request }) => {
       const body: unknown = await request.json().catch(() => null);
+      if (isBattleInput(body)) {
+        const { status, body: out } = battles.submit(body.battle_id, body);
+        return HttpResponse.json(out, { status });
+      }
       if (!isActionRequest(body)) {
         return HttpResponse.json(
           {

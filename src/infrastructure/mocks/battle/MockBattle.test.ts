@@ -1,0 +1,94 @@
+import type { BattleEnd, BattleFrame } from '@/domain/battle';
+import { MockBattle } from './MockBattle';
+
+function run(battle: MockBattle, until = 400) {
+  const frames: BattleFrame[] = [];
+  let end: BattleEnd | null = null;
+  while (!end && frames.length < until) {
+    const s = battle.step();
+    frames.push(s.frame);
+    end = s.end;
+  }
+  return { frames, end };
+}
+
+const body = (r: { body: unknown }) =>
+  r.body as { status: string; code?: string; applied_tick?: number };
+
+describe('MockBattle', () => {
+  it('is deterministic for a seed and ends within the tick cap', () => {
+    const a = run(new MockBattle(7, 3));
+    const b = run(new MockBattle(7, 3));
+    expect(a).toEqual(b);
+    expect(a.end).not.toBeNull();
+    expect(a.frames.length).toBeLessThanOrEqual(150);
+    expect(a.frames.map((f) => f.tick)).toEqual(a.frames.map((_, i) => i + 1));
+  });
+
+  it('without input the player walks to the wolf and fights', () => {
+    const { frames } = run(new MockBattle(), 30);
+    const first = frames[0]!.units[0]!.pos;
+    expect(first[0]).toBeGreaterThan(4);
+    expect(frames.flatMap((f) => f.events).some((e) => e.type === 'attacked')).toBe(true);
+  });
+
+  it('move_unit is accepted for the next tick and moves the player; fled at the edge', () => {
+    const battle = new MockBattle();
+    const r = battle.submit({ action_id: 'move_unit', to: { x: 0, y: 8 } });
+    expect(body(r)).toEqual({ status: 'accepted', battle_id: 7, applied_tick: 1 });
+    expect(battle.currentTick).toBe(0); // nothing changes until the server ticks
+    const { end } = run(battle);
+    expect(end?.result.type).toBe('fled');
+  });
+
+  it('use_skill: out of range, then fireball with MP and cooldown shown in the frame', () => {
+    const battle = new MockBattle();
+    expect(
+      body(battle.submit({ action_id: 'use_skill', skill_id: 'fireball', target_id: 2 })).code,
+    ).toBe('OUT_OF_RANGE');
+    for (let i = 0; i < 12; i++) battle.step();
+    const ok = battle.submit({ action_id: 'use_skill', skill_id: 'fireball', target_id: 2 });
+    expect(body(ok).status).toBe('accepted');
+    const { frame } = battle.step();
+    expect(frame.events).toContainEqual({
+      type: 'skill_used',
+      unit: 1,
+      skill: 'fireball',
+      target: 2,
+    });
+    expect(frame.units[0]).toMatchObject({ mp: 8, state: 'casting' });
+    expect(frame.units[0]!.cd).toEqual([{ skill: 'fireball', ticks: 25 }]);
+    expect(
+      body(battle.submit({ action_id: 'use_skill', skill_id: 'fireball', target_id: 2 })).code,
+    ).toBe('ON_COOLDOWN');
+  });
+
+  it('rejects bad input in server order and after the end', () => {
+    const battle = new MockBattle();
+    expect(body(battle.submit({ action_id: 'move_unit', to: { x: -1, y: 0 } })).code).toBe(
+      'INVALID_ACTION',
+    );
+    expect(body(battle.submit({ action_id: 'tame', target_id: 9 })).code).toBe('TARGET_NOT_FOUND');
+    expect(body(battle.submit({ action_id: 'tame', target_id: 2 })).code).toBe('OUT_OF_RANGE');
+    const { end } = run(battle);
+    expect(end).not.toBeNull();
+    const r = battle.submit({ action_id: 'set_auto' });
+    expect(r.status).toBe(409);
+    expect(body(r).code).toBe('BATTLE_ENDED');
+  });
+
+  it('tame succeeds on a weakened wolf and ends the battle', () => {
+    const battle = new MockBattle();
+    for (let i = 0; i < 12; i++) battle.step();
+    battle.submit({ action_id: 'use_skill', skill_id: 'fireball', target_id: 2 });
+    battle.step();
+    let tamed: BattleEnd | null = null;
+    for (let i = 0; i < 40 && !tamed; i++) {
+      if (battle.submit({ action_id: 'tame', target_id: 2 }).status === 200) {
+        const s = battle.step();
+        if (s.frame.events.some((e) => e.type === 'tame_attempted' && e.success)) tamed = s.end;
+      } else battle.step();
+    }
+    expect(tamed?.result.type).toBe('victory');
+  });
+});
