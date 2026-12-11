@@ -1,3 +1,4 @@
+import type { BattleMessage } from '@/domain/battle';
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
 import type { WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
@@ -26,6 +27,8 @@ export interface RealtimeHandlers {
   onEvent(event: WorldEvent): void;
   onSnapshot(snapshot: WorldSnapshot): void;
   onStatus(status: ConnectionStatus): void;
+  /** Battle frames/snapshots (no seq, not replayed); ignored when omitted. State is built in client#8. */
+  onBattle?(message: BattleMessage): void;
 }
 
 /** Subscription to server-confirmed events with resume-from-seq / snapshot resync. */

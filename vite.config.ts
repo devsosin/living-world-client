@@ -12,7 +12,7 @@ export default defineConfig({
   },
   server: {
     // Same-origin dev proxy so cookies work against the Rust server.
-    proxy: { '/api': target, '/ws': { target, ws: true } },
+    proxy: { '/api': { target, ws: true } },
   },
   test: {
     environment: 'jsdom',
