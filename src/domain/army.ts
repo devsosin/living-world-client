@@ -26,3 +26,23 @@ export interface Army {
 /** Delegated-combat preset. */
 export type Tactic = 'attack' | 'balanced' | 'retreat';
 export const TACTICS: readonly Tactic[] = ['attack', 'balanced', 'retreat'];
+
+export interface ArmySummary {
+  mercenaries: number;
+  soldiers: number;
+  monsters: number;
+  /** Slots in use: one per unit whatever its kind. */
+  used: number;
+  limit: number;
+}
+
+export function summarizeArmy(army: Army, limit: number = ARMY_SLOT_LIMIT): ArmySummary {
+  const count = (type: UnitKind['type']) => army.units.filter((u) => u.kind.type === type).length;
+  return {
+    mercenaries: count('mercenary'),
+    soldiers: count('soldier'),
+    monsters: count('captured_monster'),
+    used: army.units.length,
+    limit,
+  };
+}
