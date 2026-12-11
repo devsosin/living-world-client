@@ -7,6 +7,7 @@ import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
+import { useRealtime } from '@/ui/hooks/useRealtime';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MobileTabs } from './MobileTabs';
 
@@ -37,6 +38,7 @@ function Pane({
 }
 
 export function AppShell() {
+  useRealtime();
   const active = useUiStore((s) => s.mobileTab);
   return (
     <div className="flex h-dvh flex-col md:block">

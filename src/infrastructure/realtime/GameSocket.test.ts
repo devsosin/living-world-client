@@ -85,6 +85,20 @@ describe('GameSocket', () => {
     expect(t.socket.resumeFrom).toBe(2);
   });
 
+  it('checks the first event against a seeded baseline', async () => {
+    const t = setup(() => Promise.resolve(snap(50)));
+    t.socket.seed({ seq: 5, state_version: 15 });
+    t.socket.connect();
+    t.sockets[0]!.open();
+    expect(t.sockets[0]!.sent).toEqual([{ type: 'resume', resume_from: 5 }]);
+    t.sockets[0]!.push(ev(5)); // already in the snapshot
+    t.sockets[0]!.push(ev(6));
+    expect(t.events.map((e) => e.seq)).toEqual([6]);
+    t.sockets[0]!.push(ev(9)); // gap against the baseline
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.snapshots).toHaveLength(1);
+  });
+
   it('drops a duplicate seq: the handler runs once', () => {
     const t = setup();
     t.socket.connect();

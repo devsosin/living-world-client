@@ -1,7 +1,7 @@
 import type { BattleMessage } from '@/domain/battle';
 import type { WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
-import { decodeSnapshot } from '@/infrastructure/http/decode';
+import { SNAPSHOT_FRAME_KIND, snapshotFromFrame } from './protocol';
 
 /** A parsed server frame, classified at the boundary. Anything else is `ignored`. */
 export type ServerMessage =
@@ -41,9 +41,9 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
   if (BATTLE_KINDS.has(kind)) {
     return { type: 'battle', message: body as BattleMessage };
   }
-  if (kind === 'snapshot') {
+  if (kind === SNAPSHOT_FRAME_KIND) {
     try {
-      return { type: 'snapshot', snapshot: decodeSnapshot(body.payload) };
+      return { type: 'snapshot', snapshot: snapshotFromFrame(body) };
     } catch {
       return { type: 'ignored', reason: 'invalid snapshot' };
     }

@@ -4,7 +4,8 @@ import type { WorldSnapshot } from '@/domain/snapshot';
 import type { EventSeq } from '@/domain/types';
 import { backoffDelay } from './backoff';
 import { decodeServerMessage } from './decode';
-import { SeqTracker } from './SeqTracker';
+import { resumeMessage } from './protocol';
+import { SeqTracker, type SeqBaseline } from './SeqTracker';
 
 /** The slice of the browser `WebSocket` this adapter uses (a fake implements it in tests). */
 export interface SocketLike {
@@ -59,6 +60,10 @@ export class GameSocket implements RealtimePort {
     return this.seq.lastSeq;
   }
 
+  seed(baseline: SeqBaseline): void {
+    this.seq.seed(baseline);
+  }
+
   connect(): void {
     if (!this.stopped) return;
     this.stopped = false;
@@ -90,7 +95,7 @@ export class GameSocket implements RealtimePort {
       this.attempt = 0;
       this.handlers.onStatus('open');
       const last = this.seq.lastSeq;
-      if (last !== null) s.send(JSON.stringify({ type: 'resume', resume_from: last }));
+      if (last !== null) s.send(resumeMessage(last));
     };
     s.onmessage = (e) => {
       if (gen === this.generation) this.receive(e.data);
@@ -155,12 +160,12 @@ export class GameSocket implements RealtimePort {
       void this.resync();
       return;
     }
-    this.seq.advanceTo(event.seq);
+    this.seq.advanceTo(event.seq, event.state_version);
     this.handlers.onEvent(event);
   }
 
   private applySnapshot(snapshot: WorldSnapshot): void {
-    this.seq.resetTo(snapshot.seq);
+    this.seq.resetTo(snapshot.seq, snapshot.state_version);
     this.handlers.onSnapshot(snapshot);
     this.flushHeld();
   }

@@ -17,10 +17,6 @@ export function createServices(): Services {
   return {
     api,
     createRealtime: (handlers) =>
-      new GameSocket({
-        url: wsUrl,
-        handlers,
-        fetchSnapshot: () => api.getSnapshot(),
-      }),
+      new GameSocket({ url: wsUrl, handlers, fetchSnapshot: () => api.getSnapshot() }),
   };
 }

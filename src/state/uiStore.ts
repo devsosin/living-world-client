@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla';
 import type { MobileTabId } from '@/domain/tabs';
+import type { ConnectionStatus } from '@/domain/types';
 
 /** UI-only state. Server state belongs to TanStack Query / the socket, never here. */
 export interface UiState {
@@ -8,6 +9,9 @@ export interface UiState {
   /** Floating action rail expanded. */
   railOpen: boolean;
   setRailOpen(open: boolean): void;
+  /** WebSocket link state (client-side fact, not game state). */
+  connection: ConnectionStatus;
+  setConnection(status: ConnectionStatus): void;
 }
 
 export const uiStore = createStore<UiState>()((set) => ({
@@ -15,4 +19,6 @@ export const uiStore = createStore<UiState>()((set) => ({
   setMobileTab: (mobileTab) => set({ mobileTab }),
   railOpen: true,
   setRailOpen: (railOpen) => set({ railOpen }),
+  connection: 'idle',
+  setConnection: (connection) => set({ connection }),
 }));

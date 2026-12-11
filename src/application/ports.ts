@@ -36,6 +36,8 @@ export interface RealtimePort {
   connect(): void;
   close(): void;
   readonly resumeFrom: EventSeq | null;
+  /** Sets the baseline from an HTTP snapshot so the first event is checked against it. */
+  seed(baseline: { seq: EventSeq; state_version: StateVersion }): void;
 }
 
 export type RealtimeFactory = (handlers: RealtimeHandlers) => RealtimePort;
