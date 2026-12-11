@@ -1,5 +1,5 @@
 import { MOBILE_TABS } from '@/domain/tabs';
-import { useUiStore } from '@/ui/useUiStore';
+import { useUiStore } from '@/ui/hooks/useUiStore';
 
 export function MobileTabs() {
   const active = useUiStore((s) => s.mobileTab);

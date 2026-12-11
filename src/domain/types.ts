@@ -1,4 +1,4 @@
-/** Domain types shared by net/state/ui. No framework imports allowed here. */
+/** Domain types shared by all layers. No framework imports allowed here. */
 
 /** Monotonic sequence number of a server-confirmed event. */
 export type EventSeq = number;

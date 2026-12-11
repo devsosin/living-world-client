@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import type { MobileTabId } from '@/domain/tabs';
-import { Bestiary } from '@/ui/panels/Bestiary';
-import { GameScreen } from '@/ui/panels/GameScreen';
-import { WorldMap } from '@/ui/panels/WorldMap';
-import { WorldNews } from '@/ui/panels/WorldNews';
-import { useUiStore } from '@/ui/useUiStore';
+import { Bestiary } from '@/ui/features/bestiary/Bestiary';
+import { GameScreen } from '@/ui/features/game-screen/GameScreen';
+import { WorldMap } from '@/ui/features/map/WorldMap';
+import { WorldNews } from '@/ui/features/world-news/WorldNews';
+import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MobileTabs } from './MobileTabs';
 
 const border = 'border border-neutral-700';

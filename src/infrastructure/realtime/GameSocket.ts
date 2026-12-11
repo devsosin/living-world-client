@@ -1,10 +1,5 @@
-import type { ConnectionStatus, EventSeq, WorldEvent, WorldSnapshot } from '@/domain/types';
-
-export interface GameSocketHandlers {
-  onEvent(event: WorldEvent): void;
-  onSnapshot(snapshot: WorldSnapshot): void;
-  onStatus(status: ConnectionStatus): void;
-}
+import type { RealtimeHandlers, RealtimePort } from '@/application/ports';
+import type { EventSeq } from '@/domain/types';
 
 /**
  * WebSocket subscription to server-confirmed state. STUB: no connection logic yet.
@@ -13,12 +8,12 @@ export interface GameSocketHandlers {
  * replays missed events, or answers with a fresh snapshot if the gap is too large.
  * Plain TS on purpose (no React) so a UI framework swap does not touch it.
  */
-export class GameSocket {
+export class GameSocket implements RealtimePort {
   private lastSeq: EventSeq | null = null;
 
   constructor(
     private readonly url: string,
-    private readonly handlers: GameSocketHandlers,
+    private readonly handlers: RealtimeHandlers,
   ) {}
 
   connect(): void {

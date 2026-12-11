@@ -1,3 +1,5 @@
+import type { ApiPort } from '@/application/ports';
+
 /** HTTPS action client. The server owns all state; this only sends intents. */
 export class ApiError extends Error {
   constructor(
@@ -18,3 +20,6 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   if (!res.ok) throw new ApiError(res.status, res.statusText);
   return (await res.json()) as T;
 }
+
+/** `ApiPort` implementation over `fetch`. */
+export const httpApi: ApiPort = { request: apiFetch };
