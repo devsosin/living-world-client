@@ -66,12 +66,19 @@ describe('MockWorld', () => {
     expect(world.events.every((e) => e.text.length > 0)).toBe(true);
   });
 
-  it('cancel_move returns to the departure node and emits move_cancelled { returned_to }', () => {
+  it('cancel_move stops on the route (stopped_on_route) and emits move_cancelled { returned_to }', () => {
     const { world, send, advance } = setup();
     send({ action_id: 'move_to_location', target_id: 'north_forest' });
     advance(60);
     expect(send({ action_id: 'cancel_move' }).status).toBe(200);
-    expect(world.snapshot().character.position).toEqual({ type: 'at_node', location: 'gate' });
+    expect(world.snapshot().character.position).toEqual({
+      type: 'stopped_on_route',
+      route: 'gate_north_forest',
+      from: 'gate',
+      to: 'north_forest',
+      traveled_seconds: 360,
+    });
+    expect(world.snapshot().movement).toBeNull();
     expect(world.events.at(-1)).toMatchObject({
       kind: 'move_cancelled',
       payload: { returned_to: 'gate' },

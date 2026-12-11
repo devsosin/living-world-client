@@ -1,7 +1,10 @@
 import type { Stats } from './stats';
 import type { EntityId, GameSeconds, LocationId, RouteId } from './types';
 
-/** On a node, or travelling `from` → `to` on a route since `departed_at`. */
+/**
+ * On a node, travelling `from` → `to` on a route since `departed_at`, or stopped on a route after
+ * a cancel (`traveled_seconds` game seconds from `from` toward `to`; the clock no longer matters).
+ */
 export type Position =
   | { type: 'at_node'; location: LocationId }
   | {
@@ -10,6 +13,13 @@ export type Position =
       from: LocationId;
       to: LocationId;
       departed_at: GameSeconds;
+    }
+  | {
+      type: 'stopped_on_route';
+      route: RouteId;
+      from: LocationId;
+      to: LocationId;
+      traveled_seconds: GameSeconds;
     };
 
 export interface ItemStack {
