@@ -16,9 +16,15 @@ describe('game clock', () => {
     expect(currentGameSeconds(clock, 900_000)).toBe(63_189_600);
   });
 
-  it('formats as imperial calendar time down to seconds', () => {
-    expect(formatImperialTime(63_189_600)).toBe('제국력 3년 08시 40분 00초');
-    expect(formatImperialTime(0)).toBe('제국력 1년 00시 00분 00초');
-    expect(formatImperialTime(31_536_000 + 3_661)).toBe('제국력 2년 01시 01분 01초');
+  it('formats as imperial calendar time with day of year and seconds', () => {
+    expect(formatImperialTime(63_189_600)).toBe('제국력 3년 12일차 08시 40분 00초');
+    expect(formatImperialTime(0)).toBe('제국력 1년 1일차 00시 00분 00초');
+    expect(formatImperialTime(3_661)).toBe('제국력 1년 1일차 01시 01분 01초');
+  });
+
+  it('uses a 360-day year (12 x 30), day of year 1-360', () => {
+    const year = 360 * 86_400;
+    expect(formatImperialTime(year - 1)).toBe('제국력 1년 360일차 23시 59분 59초');
+    expect(formatImperialTime(year)).toBe('제국력 2년 1일차 00시 00분 00초');
   });
 });
