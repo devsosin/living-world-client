@@ -1,7 +1,9 @@
+# Config for harness:github-issue. Large work = epic + sub-issues (--parent), done by the skill itself, no extra keys.
+# Milestones (PHASE 0-4 / 설계 확정) are repo settings, not config keys.
 repo: devsosin/living-world-client
 language: ko
 title_format: "[{id}] {summary}"
-id_prefixes: [CLI]
+id_prefixes: [CLT]
 labels:
   type: [type:feature, type:bug, type:chore, type:docs, type:refactor, type:test]
   areas:
