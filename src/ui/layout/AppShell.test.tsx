@@ -1,10 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createWrapper } from '@/test/queryWrapper';
 import { AppShell } from './AppShell';
+
+function renderShell() {
+  const { Wrapper } = createWrapper();
+  return render(<AppShell />, { wrapper: Wrapper });
+}
 
 describe('AppShell', () => {
   it('starts on the game tab and switches tabs', async () => {
-    render(<AppShell />);
+    renderShell();
     const game = screen.getByRole('tab', { name: '게임' });
     expect(game).toHaveAttribute('aria-selected', 'true');
 
@@ -13,8 +19,8 @@ describe('AppShell', () => {
     expect(game).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('renders all four placeholder panels', () => {
-    render(<AppShell />);
+  it('renders all four panels', () => {
+    renderShell();
     for (const name of ['게임 화면', '세계 소식', '지도', '도감']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument();
     }

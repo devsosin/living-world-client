@@ -1,0 +1,99 @@
+import { render, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { mockWorld } from '@/infrastructure/mocks/handlers';
+import { server } from '@/infrastructure/mocks/server';
+import { createWrapper } from '@/test/queryWrapper';
+import { SNAPSHOT_KEY } from '@/ui/hooks/useSnapshot';
+import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
+
+function setup() {
+  const { Wrapper, queryClient, api } = createWrapper();
+  render(<CharacterPanel />, { wrapper: Wrapper });
+  return { queryClient, api };
+}
+
+const refetch = (qc: ReturnType<typeof setup>['queryClient']) =>
+  qc.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+
+describe('CharacterPanel', () => {
+  beforeEach(() => mockWorld.reset());
+
+  it('shows the snapshot: stats, gold, food, location, clock and an empty army', async () => {
+    setup();
+    expect(screen.getByRole('status')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: '레온' })).toBeInTheDocument();
+    expect(screen.getByText(/Lv\.4 모험가 · 대기/)).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'HP' })).toHaveAttribute('aria-valuetext', '82 / 100');
+    expect(screen.getByRole('meter', { name: 'MP' })).toHaveAttribute('aria-valuetext', '30 / 40');
+    expect(screen.getByText('120 G')).toBeInTheDocument();
+    expect(screen.getByText('아르덴 성문')).toBeInTheDocument();
+    expect(screen.getByLabelText('게임 시각')).toHaveTextContent(
+      /^제국력 3년 \d\d시 \d\d분 \d\d초$/,
+    );
+    expect(screen.getByText('지휘 슬롯 0/8')).toBeInTheDocument();
+    expect(screen.getByText('용병 0 · 사병 0 · 몬스터 0')).toBeInTheDocument();
+    expect(screen.getByText(/부대원이 없습니다/)).toBeInTheDocument();
+  });
+
+  it('updates after a confirmed move: status and location change', async () => {
+    const { queryClient } = setup();
+    await screen.findByRole('heading', { name: '레온' });
+    mockWorld.submit({
+      action_id: 'move_to_location',
+      target_id: 'north_forest',
+      expected_state_version: 1,
+      idempotency_key: 'k1',
+    });
+    await refetch(queryClient);
+    await waitFor(() => expect(screen.getByText(/이동 중/, { selector: 'p' })).toBeInTheDocument());
+    expect(screen.getByText('아르덴 성문 → 북쪽 숲 (이동 중)')).toBeInTheDocument();
+  });
+
+  it('shows an enlisted monster and the used slot count', async () => {
+    const { queryClient } = setup();
+    await screen.findByRole('heading', { name: '레온' });
+    const snap = mockWorld.snapshot();
+    expect(snap.army.units).toHaveLength(0);
+    server.use(
+      http.get('/api/worlds/dev/snapshot', () =>
+        HttpResponse.json({
+          ...snap,
+          army: {
+            units: [
+              {
+                id: 7,
+                name: '회색 늑대',
+                kind: { type: 'captured_monster', species: 'wolf' },
+                stats: snap.character.stats,
+                hp: 10,
+                status: 'injured',
+              },
+            ],
+          },
+        }),
+      ),
+    );
+    await refetch(queryClient);
+    const army = await screen.findByRole('region', { name: '부대' });
+    expect(within(army).getByText('지휘 슬롯 1/8')).toBeInTheDocument();
+    expect(within(army).getByText('용병 0 · 사병 0 · 몬스터 1')).toBeInTheDocument();
+    expect(within(army).getByText('회색 늑대')).toBeInTheDocument();
+    expect(within(army).getByText('부상')).toBeInTheDocument();
+  });
+
+  it('shows an error with retry, and recovers', async () => {
+    server.use(http.get('/api/worlds/dev/snapshot', () => new HttpResponse(null, { status: 500 })));
+    setup();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('불러오지 못했습니다');
+    server.resetHandlers();
+    alert.querySelector('button')!.click();
+    expect(await screen.findByRole('heading', { name: '레온' })).toBeInTheDocument();
+  });
+
+  it('has no button that sends a command', async () => {
+    setup();
+    await screen.findByRole('heading', { name: '레온' });
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+});
