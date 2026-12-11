@@ -1,0 +1,51 @@
+import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
+import type { WorldSnapshot } from '@/domain/snapshot';
+
+/** Boundary checks: validate the fields the client relies on once, here, then trust the types. */
+
+export class DecodeError extends Error {
+  constructor(what: string) {
+    super(`Unexpected server response: ${what}`);
+    this.name = 'DecodeError';
+  }
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+function need(ok: boolean, what: string): asserts ok {
+  if (!ok) throw new DecodeError(what);
+}
+
+export function decodeSnapshot(body: unknown): WorldSnapshot {
+  need(isObject(body), 'snapshot is not an object');
+  need(typeof body.seq === 'number', 'snapshot.seq');
+  need(typeof body.state_version === 'number', 'snapshot.state_version');
+  need(
+    isObject(body.clock) &&
+      typeof body.clock.game_time_seconds === 'number' &&
+      typeof body.clock.time_scale === 'number',
+    'snapshot.clock',
+  );
+  need(isObject(body.map) && Array.isArray(body.map.locations), 'snapshot.map');
+  need(isObject(body.character) && isObject(body.character.position), 'snapshot.character');
+  need(isObject(body.army) && Array.isArray(body.army.units), 'snapshot.army');
+  need(typeof body.tactic === 'string', 'snapshot.tactic');
+  need(Array.isArray(body.available_actions), 'snapshot.available_actions');
+  return body as unknown as WorldSnapshot;
+}
+
+export function decodeAccepted(body: unknown): ActionAccepted {
+  need(isObject(body) && body.status === 'accepted', 'action response status');
+  need(typeof body.state_version === 'number', 'action.state_version');
+  need(typeof body.real_duration_seconds === 'number', 'action.real_duration_seconds');
+  return body as unknown as ActionAccepted;
+}
+
+/** Returns null when the body is not the `{status: 'rejected', ...}` error shape. */
+export function decodeRejected(body: unknown): ApiErrorBody | null {
+  if (!isObject(body) || body.status !== 'rejected') return null;
+  if (typeof body.code !== 'string' || !(body.code in ERROR_STATUS)) return null;
+  if (typeof body.message !== 'string' || typeof body.state_version !== 'number') return null;
+  return body as unknown as ApiErrorBody;
+}

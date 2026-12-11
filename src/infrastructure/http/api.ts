@@ -1,25 +1,47 @@
 import type { ApiPort } from '@/application/ports';
+import { ApiError } from '@/application/errors';
+import { decodeAccepted, decodeRejected, decodeSnapshot } from './decode';
 
-/** HTTPS action client. The server owns all state; this only sends intents. */
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-    this.name = 'ApiError';
+/** Same-origin API prefix (dev proxy / reverse proxy forwards it to the Rust server). */
+const API_PREFIX = '/api';
+
+async function readJson(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    return undefined;
   }
 }
 
-export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+/** Sends a request; non-2xx responses become `ApiError` carrying the server's `code`/`message`. */
+export async function apiFetch(path: string, init?: RequestInit): Promise<unknown> {
+  const res = await fetch(`${API_PREFIX}${path}`, {
     credentials: 'same-origin',
     headers: { 'Content-Type': 'application/json' },
     ...init,
   });
-  if (!res.ok) throw new ApiError(res.status, res.statusText);
-  return (await res.json()) as T;
+  const body = await readJson(res);
+  if (res.ok) return body;
+  const rejected = decodeRejected(body);
+  throw rejected
+    ? ApiError.fromRejection(res.status, rejected)
+    : new ApiError(res.status, res.statusText);
 }
 
-/** `ApiPort` implementation over `fetch`. */
-export const httpApi: ApiPort = { request: apiFetch };
+/** `ApiPort` over `fetch` for one world. The server owns all state; this only sends intents. */
+export function createHttpApi(worldId: string): ApiPort {
+  const base = `/worlds/${encodeURIComponent(worldId)}`;
+  return {
+    async getSnapshot() {
+      return decodeSnapshot(await apiFetch(`${base}/snapshot`));
+    },
+    async submitAction(draft, expectedStateVersion, idempotencyKey = crypto.randomUUID()) {
+      const body = JSON.stringify({
+        ...draft,
+        expected_state_version: expectedStateVersion,
+        idempotency_key: idempotencyKey,
+      });
+      return decodeAccepted(await apiFetch(`${base}/actions`, { method: 'POST', body }));
+    },
+  };
+}

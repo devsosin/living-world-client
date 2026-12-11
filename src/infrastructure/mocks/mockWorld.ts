@@ -1,0 +1,118 @@
+import { ACTION_IDS, type ActionRequest } from '@/domain/actions';
+import { ARMY_SLOT_LIMIT } from '@/domain/army';
+import type { WorldSnapshot } from '@/domain/snapshot';
+import type { MockResponse } from './idempotency';
+import { cancelMove, settleArrival, startMove } from './moveActions';
+import { MOCK_MAP, TIME_SCALE } from './seed';
+import { enlistUnit, releaseUnit, rest, setTactic } from './unitActions';
+import {
+  availableActions,
+  createState,
+  gameSecondsAt,
+  reject,
+  type Ctx,
+  type WorldState,
+} from './worldState';
+
+export interface MockWorldOptions {
+  /** Wall-clock source in ms; tests control it with fake timers. */
+  now?: () => number;
+  slotLimit?: number;
+}
+
+/**
+ * In-memory stand-in for the server's world (move, encounter, enlist flow). The client never
+ * runs this in production; it exists so screens and tests work without a server.
+ */
+export class MockWorld {
+  private readonly now: () => number;
+  private readonly ctx: Ctx;
+
+  constructor(options: MockWorldOptions = {}) {
+    this.now = options.now ?? Date.now;
+    const state = createState(this.now());
+    this.ctx = {
+      state,
+      slotLimit: options.slotLimit ?? ARMY_SLOT_LIMIT,
+      gameSeconds: () => gameSecondsAt(this.ctx.state, this.now()),
+    };
+  }
+
+  get events(): WorldState['events'] {
+    return this.ctx.state.events;
+  }
+
+  reset(): void {
+    this.ctx.state = createState(this.now());
+  }
+
+  snapshot(): WorldSnapshot {
+    settleArrival(this.ctx);
+    const s = this.ctx.state;
+    return {
+      seq: s.seq,
+      state_version: s.version,
+      clock: {
+        game_time_seconds: this.ctx.gameSeconds(),
+        time_scale: TIME_SCALE,
+        server_time_ms: this.now(),
+      },
+      map: MOCK_MAP,
+      character: structuredClone(s.character),
+      army: { units: structuredClone(s.units) },
+      tactic: s.tactic,
+      movement: s.movement,
+      encounter: s.encounter,
+      available_actions: availableActions(s),
+    };
+  }
+
+  submit(req: ActionRequest): MockResponse {
+    const s = this.ctx.state;
+    const fingerprint = JSON.stringify([
+      req.action_id,
+      req.target_id ?? null,
+      req.expected_state_version,
+    ]);
+    const replay = s.idempotency.check(req.idempotency_key, fingerprint);
+    if (replay) {
+      return (
+        replay.response ??
+        reject(s, 'IDEMPOTENCY_KEY_CONFLICT', '같은 멱등 키로 다른 요청을 보냈습니다.')
+      );
+    }
+
+    settleArrival(this.ctx);
+    const response = this.execute(req);
+    if (response.status !== 409) s.idempotency.remember(req.idempotency_key, fingerprint, response);
+    return response;
+  }
+
+  private execute(req: ActionRequest): MockResponse {
+    const s = this.ctx.state;
+    if (req.expected_state_version !== s.version) {
+      return reject(
+        s,
+        'STALE_STATE_VERSION',
+        '상태 버전이 달라졌습니다. 최신 상태를 다시 받으세요.',
+      );
+    }
+    if (!ACTION_IDS.includes(req.action_id)) {
+      return reject(s, 'INVALID_ACTION', `알 수 없는 행동: ${String(req.action_id)}`);
+    }
+    switch (req.action_id) {
+      case 'move_to_location':
+        return startMove(this.ctx, req.target_id);
+      case 'cancel_move':
+        return cancelMove(this.ctx);
+      case 'enlist_unit':
+        return enlistUnit(this.ctx, req.target_id);
+      case 'release_unit':
+        return releaseUnit(this.ctx, req.target_id);
+      case 'set_tactic':
+        return setTactic(this.ctx, req.target_id);
+      case 'rest':
+        return rest(this.ctx);
+    }
+  }
+}

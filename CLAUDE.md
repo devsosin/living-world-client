@@ -18,7 +18,7 @@ src/
 │   ├── http/        #   fetch client (httpApi)
 │   ├── realtime/    #   GameSocket (WebSocket; resume from last event seq / snapshot resync; stub)
 │   └── mocks/       #   MSW handlers + node server (dev/test only)
-├── state/           # Zustand vanilla stores (UI-only state); TanStack Query wiring (planned)
+├── state/           # Zustand vanilla stores (UI-only state). TanStack Query hooks live in ui/hooks (state must not import react-query)
 ├── ui/              # React. layout/ (shell, tabs), hooks/ (React bindings of stores),
 │   └── features/    #   game-screen, world-news, map, bestiary (play log/actions go in game-screen)
 ├── app/             # composition root (composition.ts) + providers (App.tsx)
