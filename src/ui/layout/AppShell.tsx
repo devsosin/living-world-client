@@ -1,0 +1,64 @@
+import type { ReactNode } from 'react';
+import type { MobileTabId } from '@/domain/tabs';
+import { Bestiary } from '@/ui/panels/Bestiary';
+import { GameScreen } from '@/ui/panels/GameScreen';
+import { WorldMap } from '@/ui/panels/WorldMap';
+import { WorldNews } from '@/ui/panels/WorldNews';
+import { useUiStore } from '@/ui/useUiStore';
+import { MobileTabs } from './MobileTabs';
+
+const border = 'border border-neutral-700';
+
+/** A panel is shown on mobile only when its tab is active; always shown from md up. */
+function Pane({
+  tab,
+  active,
+  className,
+  children,
+}: {
+  tab: MobileTabId;
+  active: MobileTabId;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      id={`panel-${tab}`}
+      role="tabpanel"
+      aria-labelledby={`tab-${tab}`}
+      className={`${tab === active ? 'flex' : 'hidden'} min-h-0 flex-col md:flex ${className ?? ''}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+export function AppShell() {
+  const active = useUiStore((s) => s.mobileTab);
+  return (
+    <div className="flex h-dvh flex-col md:block">
+      <main className="min-h-0 flex-1 md:grid md:h-full md:grid-cols-[var(--split-game)_var(--split-reference)]">
+        <Pane tab="game" active={active} className={`h-full ${border}`}>
+          <GameScreen className="flex-1" />
+        </Pane>
+        {/* Reference area: stacked on desktop, one tab each on mobile. */}
+        <div
+          className={`min-h-0 md:grid md:h-full md:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-bestiary)] ${active === 'game' ? 'hidden md:grid' : 'h-full'}`}
+        >
+          <Pane tab="news" active={active} className={`h-full ${border}`}>
+            <WorldNews className="flex-1" />
+          </Pane>
+          <Pane tab="map" active={active} className={`h-full ${border}`}>
+            <WorldMap className="flex-1" />
+          </Pane>
+          <Pane tab="bestiary" active={active} className={`h-full ${border}`}>
+            <Bestiary className="flex-1" />
+          </Pane>
+        </div>
+      </main>
+      <nav className="md:hidden">
+        <MobileTabs />
+      </nav>
+    </div>
+  );
+}
