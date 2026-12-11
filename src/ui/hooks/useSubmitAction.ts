@@ -1,0 +1,23 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { ActionDraft } from '@/domain/actions';
+import type { WorldSnapshot } from '@/domain/snapshot';
+import { useApi } from './apiContext';
+import { SNAPSHOT_KEY } from './useSnapshot';
+
+/**
+ * Sends an action with the snapshot's `state_version`. No optimistic update: the cache changes
+ * only when the refetched snapshot arrives. After any response (accepted, 409 stale, 422 …)
+ * the snapshot is refetched so the screen shows what the server confirmed.
+ */
+export function useSubmitAction() {
+  const api = useApi();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (draft: ActionDraft) => {
+      const snapshot = queryClient.getQueryData<WorldSnapshot>(SNAPSHOT_KEY);
+      if (!snapshot) throw new Error('No snapshot loaded yet; cannot send an action');
+      return api.submitAction(draft, snapshot.state_version);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }),
+  });
+}

@@ -1,13 +1,25 @@
-import type { ConnectionStatus, EventSeq, WorldEvent, WorldSnapshot } from '@/domain/types';
+import type { ActionAccepted, ActionDraft } from '@/domain/actions';
+import type { WorldEvent } from '@/domain/events';
+import type { WorldSnapshot } from '@/domain/snapshot';
+import type { ConnectionStatus, EventSeq, StateVersion } from '@/domain/types';
 
 /**
  * Ports: what use cases need from the outside world. Implemented in
  * `infrastructure/`; application code depends on these interfaces only.
  */
 
-/** Sends intents to the server (HTTPS). The server decides; the result is never applied locally. */
+/**
+ * Talks to the server over HTTPS. The server decides; results are never applied locally.
+ * Failures throw `ApiError` (see errors.ts).
+ */
 export interface ApiPort {
-  request<T>(path: string, init?: RequestInit): Promise<T>;
+  getSnapshot(): Promise<WorldSnapshot>;
+  /** `idempotencyKey` defaults to a fresh key; pass the same one when retrying the same intent. */
+  submitAction(
+    draft: ActionDraft,
+    expectedStateVersion: StateVersion,
+    idempotencyKey?: string,
+  ): Promise<ActionAccepted>;
 }
 
 export interface RealtimeHandlers {
