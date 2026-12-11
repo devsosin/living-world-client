@@ -1,10 +1,22 @@
-import type { StateVersion } from './types';
+import type { GameSeconds, StateVersion } from './types';
 
 /** Non-combat action ids (combat inputs are added in client#8). */
-export const ACTION_IDS = ['inspect_map', 'move_to_location', 'cancel_move', 'join_squad'] as const;
+export const ACTION_IDS = [
+  'move_to_location',
+  'cancel_move',
+  'enlist_unit',
+  'release_unit',
+  'set_tactic',
+  'rest',
+] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
-/** What the player intends. The server validates and decides. */
+/**
+ * What the player intends. `target_id` per action:
+ * `move_to_location` = location id; `enlist_unit` = encountered unit's entity id (string);
+ * `release_unit` = army unit's entity id (string); `set_tactic` = `attack|balanced|retreat`;
+ * `cancel_move` and `rest` take none.
+ */
 export interface ActionDraft {
   action_id: ActionId;
   target_id?: string;
@@ -16,32 +28,37 @@ export interface ActionRequest extends ActionDraft {
   idempotency_key: string;
 }
 
+/** Instant actions have null game times and `real_duration_seconds` 0. */
 export interface ActionAccepted {
-  status: 'accepted';
   action_job_id: string;
-  /** Null for instant actions. */
-  game_start_s: number | null;
-  game_end_s: number | null;
+  game_start_seconds: GameSeconds | null;
+  game_end_seconds: GameSeconds | null;
+  /** Real seconds the action takes (not game time). */
   real_duration_seconds: number;
   state_version: StateVersion;
   available_actions: ActionId[];
 }
 
-export type ActionErrorCode =
-  | 'STALE_STATE_VERSION'
-  | 'IDEMPOTENCY_KEY_CONFLICT'
-  | 'TARGET_NOT_FOUND'
-  | 'INVALID_ACTION'
-  | 'NOT_ADJACENT'
-  | 'ALREADY_MOVING'
-  | 'NOT_MOVING'
-  | 'SQUAD_FULL';
+/** JSON value is SCREAMING_SNAKE_CASE; the HTTP status is fixed per code. */
+export const ERROR_STATUS = {
+  STALE_STATE_VERSION: 409,
+  IDEMPOTENCY_KEY_CONFLICT: 422,
+  INVALID_ACTION: 422,
+  NOT_ADJACENT: 422,
+  ALREADY_MOVING: 422,
+  NOT_MOVING: 422,
+  SQUAD_FULL: 422,
+  TARGET_NOT_FOUND: 404,
+} as const;
+export type ErrorCode = keyof typeof ERROR_STATUS;
 
-/** Body of a rejected action (HTTP 409 / 422 / 404). */
-export interface ActionRejected {
-  status: 'rejected';
-  /** Open string: unknown codes from a newer server must not break the client. */
-  code: ActionErrorCode | (string & {});
+/** Error body (`status` is the tag of the response union). */
+export interface ApiErrorBody {
+  code: ErrorCode;
   message: string;
+  /** Latest `state_version` at rejection. */
   state_version: StateVersion;
 }
+
+export type ActionResponse =
+  ({ status: 'accepted' } & ActionAccepted) | ({ status: 'rejected' } & ApiErrorBody);

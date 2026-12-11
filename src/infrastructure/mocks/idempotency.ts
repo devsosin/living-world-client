@@ -1,8 +1,8 @@
-import type { ActionAccepted, ActionRejected } from '@/domain/actions';
+import type { ActionResponse } from '@/domain/actions';
 
 export interface MockResponse {
   status: number;
-  body: ActionAccepted | ActionRejected;
+  body: ActionResponse;
 }
 
 interface Entry {

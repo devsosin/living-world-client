@@ -1,15 +1,39 @@
-/** Where something is: on a node, or at a progress point along an edge. */
+import type { Stats } from './stats';
+import type { EntityId, GameSeconds, LocationId, RouteId } from './types';
+
+/** On a node, or travelling `from` → `to` on a route since `departed_at`. */
 export type Position =
-  | { kind: 'node'; location_id: string }
-  | { kind: 'edge'; route_id: string; /** 0..1 from `from_id` to `to_id`. */ progress: number };
+  | { type: 'at_node'; location: LocationId }
+  | {
+      type: 'on_route';
+      route: RouteId;
+      from: LocationId;
+      to: LocationId;
+      departed_at: GameSeconds;
+    };
+
+export interface ItemStack {
+  item: string;
+  count: number;
+}
+
+export interface Inventory {
+  stacks: ItemStack[];
+}
 
 export interface Character {
-  id: string;
+  id: EntityId;
   name: string;
+  job: 'adventurer';
   level: number;
+  exp: number;
   hp: number;
-  max_hp: number;
   mp: number;
-  max_mp: number;
+  stats: Stats;
+  gold: number;
+  food: number;
+  taming: number;
   position: Position;
+  skills: string[];
+  inventory: Inventory;
 }

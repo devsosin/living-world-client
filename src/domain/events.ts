@@ -1,19 +1,28 @@
-import type { Position } from './character';
-import type { Encounter } from './movement';
-import type { SquadUnit } from './squad';
-import type { EventSeq, StateVersion } from './types';
+import type { Tactic, Unit } from './army';
+import type { Encounter, Movement } from './movement';
+import type { EntityId, EventSeq, LocationId, StateVersion } from './types';
 
-interface EventBase<K extends string, P> {
+/** Why a `state_changed` event happened; tagged on `type`. */
+export type StateChangeCause =
+  | { type: 'rested'; hp: number; mp: number }
+  | { type: 'unit_released'; unit_id: EntityId }
+  | { type: 'tactic_set'; tactic: Tactic };
+
+/** `kind` + `payload` adjacent tag, as the server serializes it. */
+export type EventBody =
+  | { kind: 'move_started'; payload: Movement }
+  | { kind: 'move_completed'; payload: { location: LocationId } }
+  | { kind: 'move_cancelled'; payload: { returned_to: LocationId } }
+  | { kind: 'encounter_started'; payload: { encounter: Encounter } }
+  | { kind: 'unit_enlisted'; payload: { unit: Unit } }
+  | { kind: 'state_changed'; payload: { cause: StateChangeCause } };
+
+export type EventKind = EventBody['kind'];
+
+/** Server-confirmed event (WebSocket). Combat frames: client#8. */
+export type WorldEvent = {
   seq: EventSeq;
-  kind: K;
-  payload: P;
   state_version: StateVersion;
-}
-
-/** Server-confirmed events (WebSocket `{seq, kind, payload, state_version}`). Combat frames: client#8. */
-export type WorldEvent =
-  | EventBase<'move_started', { route_id: string; arrives_at_game_s: number }>
-  | EventBase<'move_cancelled', { position: Position }>
-  | EventBase<'move_arrived', { location_id: string }>
-  | EventBase<'encounter_started', Encounter>
-  | EventBase<'squad_joined', SquadUnit>;
+  /** Server-template narration (not AI). */
+  text: string;
+} & EventBody;
