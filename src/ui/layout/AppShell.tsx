@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { MobileTabId } from '@/domain/tabs';
 import { Bestiary } from '@/ui/features/bestiary/Bestiary';
+import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
@@ -39,7 +40,9 @@ export function AppShell() {
     <div className="flex h-dvh flex-col md:block">
       <main className="min-h-0 flex-1 md:grid md:h-full md:grid-cols-[var(--split-game)_var(--split-reference)]">
         <Pane tab="game" active={active} className={`h-full ${border}`}>
-          <GameScreen className="flex-1" />
+          <GameScreen className="flex-1">
+            <CharacterPanel />
+          </GameScreen>
         </Pane>
         {/* Reference area: stacked on desktop, one tab each on mobile. */}
         <div
