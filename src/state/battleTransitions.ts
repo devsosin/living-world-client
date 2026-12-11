@@ -1,4 +1,11 @@
-import type { BattleEnd, BattleFrame, BattleMessage, BattleStartInfo } from '@/domain/battle';
+import type {
+  BattleEnd,
+  BattleFrame,
+  BattleMessage,
+  BattleStartInfo,
+  TameAttempt,
+} from '@/domain/battle';
+import { tameAttemptsOf } from '@/domain/battle';
 
 /** `idle` no battle; `active` frames are flowing; `ended` result shown until `clear()`. */
 export type BattlePhase = 'idle' | 'active' | 'ended';
@@ -13,6 +20,11 @@ export interface BattleData {
   /** Monotonic ms when `current` arrived (view animates `previous → current` from here). */
   receivedAt: number | null;
   end: BattleEnd | null;
+  /**
+   * Tame attempts seen in frames, in tick order, with the server's verdict. Frames are not
+   * replayed, so attempts in skipped ticks are not here; the `end.tamed` list is authoritative.
+   */
+  tameAttempts: TameAttempt[];
 }
 
 export const IDLE: BattleData = {
@@ -22,6 +34,7 @@ export const IDLE: BattleData = {
   current: null,
   receivedAt: null,
   end: null,
+  tameAttempts: [],
 };
 
 /** `battle_started` (a world event). The same battle again (replay after resume) changes nothing. */
@@ -38,7 +51,14 @@ export function begin(data: BattleData, start: BattleStartInfo): BattleData {
 export function applyFrame(data: BattleData, frame: BattleFrame, now: number): BattleData {
   if (data.phase !== 'active' || data.start?.battle_id !== frame.battle_id) return data;
   if (data.current && frame.tick <= data.current.tick) return data;
-  return { ...data, previous: data.current, current: frame, receivedAt: now };
+  const attempts = tameAttemptsOf(frame);
+  return {
+    ...data,
+    previous: data.current,
+    current: frame,
+    receivedAt: now,
+    tameAttempts: attempts.length ? [...data.tameAttempts, ...attempts] : data.tameAttempts,
+  };
 }
 
 /**
@@ -55,7 +75,14 @@ export function applySnapshot(
   if (data.end?.battle_id === start.battle_id) return data;
   const same = data.phase === 'active' && data.start?.battle_id === start.battle_id;
   if (same && data.current && frame.tick < data.current.tick) return data;
-  return { ...IDLE, phase: 'active', start, current: frame, receivedAt: now };
+  return {
+    ...IDLE,
+    phase: 'active',
+    start,
+    current: frame,
+    receivedAt: now,
+    tameAttempts: tameAttemptsOf(frame),
+  };
 }
 
 /**

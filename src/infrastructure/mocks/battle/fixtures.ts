@@ -1,3 +1,4 @@
+import endedTamed from './fixtures/battle_ended_tamed_event.json';
 import ended from './fixtures/battle_ended_event.json';
 import frame from './fixtures/battle_frame.json';
 import snapshot from './fixtures/battle_snapshot.json';
@@ -19,6 +20,7 @@ export const battleFixtures = {
   frame,
   snapshot,
   ended,
+  endedTamed,
   inputs: { moveUnit, useSkill, tame, setAuto },
   responses: { accepted, rejected },
 };

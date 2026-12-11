@@ -1,4 +1,4 @@
-import type { EntityId } from '../types';
+import type { EntityId, SpeciesId } from '../types';
 
 /**
  * Battle contract, mirroring the server's `protocol::battle` crate (server PR #24/#25,
@@ -89,9 +89,25 @@ export type BattleResult =
   | { type: 'fled' }
   | { type: 'draw' };
 
+/** A monster tamed in this battle (server PR #26). It left the battle when tamed. */
+export interface TamedInfo {
+  /** The tamed monster's battle unit id. */
+  id: EntityId;
+  species?: SpeciesId;
+  /** HP at capture. */
+  hp: number;
+  max_hp: number;
+}
+
 /** `battle_ended` event payload. */
 export interface BattleEnd {
   battle_id: BattleId;
   tick: Tick;
   result: BattleResult;
+  /**
+   * Monsters tamed in this battle; kept even when the result is not a victory. Omitted on the
+   * wire when empty; the decoder fills `[]`. Taming the last hostile ends the battle as a
+   * victory with no bounty from it.
+   */
+  tamed: TamedInfo[];
 }

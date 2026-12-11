@@ -1,8 +1,8 @@
 ---
 name: 버그
 about: 동작이 설계 문서나 기대와 다를 때
-title: "[PREFIX-N] "
-labels: ["type:bug"]
+title: '[PREFIX-N] '
+labels: ['type:bug']
 ---
 
 ## 증상
@@ -11,7 +11,7 @@ labels: ["type:bug"]
 
 ## 재현 방법
 
-1. 
+1.
 
 ## 기대 동작
 
@@ -19,7 +19,7 @@ labels: ["type:bug"]
 
 ## 원인 추정 / 대상 파일
 
-- `path/to/file` — 
+- `path/to/file` —
 
 ## 완료 기준
 

@@ -5,6 +5,7 @@ import type {
   BattleStartInfo,
   FrameEvent,
   FrameUnit,
+  TamedInfo,
   Vec2,
 } from '@/domain/battle';
 import { accepted, isValidInput, rejected, type BattleInputResult } from './battleInput';
@@ -177,7 +178,12 @@ export class MockBattle {
         events.push({ type: 'defeated', unit: u.id });
       }
     }
-    return { frame: this.frame(events), end: this.resolve(tamed) };
+    // A tamed monster leaves the battle: it is gone from this tick's frame, like on the server.
+    const taken: TamedInfo[] = tamed
+      ? [{ id: WOLF, species: 'wolf', hp: w.hp, max_hp: w.maxHp }]
+      : [];
+    if (tamed) this.units = this.units.filter((u) => u.id !== WOLF);
+    return { frame: this.frame(events), end: this.resolve(tamed, taken) };
   }
 
   private move(u: Unit, goal: Vec2, stopAt: number): void {
@@ -202,20 +208,20 @@ export class MockBattle {
     });
   }
 
-  private resolve(tamed: boolean): BattleEnd | null {
+  private resolve(tamed: boolean, taken: TamedInfo[]): BattleEnd | null {
     const end = (result: BattleEnd['result']): BattleEnd => {
       this.finished = true;
-      return { battle_id: this.battleId, tick: this.tick, result };
+      return { battle_id: this.battleId, tick: this.tick, result, tamed: taken };
     };
     const p = this.player;
     const w = this.wolf;
     if (tamed || w.hp === 0) {
-      return end({
-        type: 'victory',
-        experience: 30,
-        gold: tamed ? 0 : 12,
-        drops: tamed ? [] : ['wolf_pelt'],
-      });
+      // Taming the last hostile is a victory without that monster's bounty.
+      return end(
+        tamed
+          ? { type: 'victory', experience: 0, gold: 0, drops: [] }
+          : { type: 'victory', experience: 30, gold: 12, drops: ['wolf_pelt'] },
+      );
     }
     if (p.hp === 0) {
       return end({

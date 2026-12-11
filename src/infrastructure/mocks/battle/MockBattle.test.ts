@@ -83,12 +83,17 @@ describe('MockBattle', () => {
     battle.submit({ action_id: 'use_skill', skill_id: 'fireball', target_id: 2 });
     battle.step();
     let tamed: BattleEnd | null = null;
+    const frames: BattleFrame[] = [];
     for (let i = 0; i < 40 && !tamed; i++) {
       if (battle.submit({ action_id: 'tame', target_id: 2 }).status === 200) {
         const s = battle.step();
+        frames.push(s.frame);
         if (s.frame.events.some((e) => e.type === 'tame_attempted' && e.success)) tamed = s.end;
       } else battle.step();
     }
-    expect(tamed?.result.type).toBe('victory');
+    expect(tamed?.result).toEqual({ type: 'victory', experience: 0, gold: 0, drops: [] });
+    expect(tamed?.tamed).toEqual([{ id: 2, species: 'wolf', hp: expect.any(Number), max_hp: 40 }]);
+    expect(frames.at(-1)!.units.map((u) => u.id)).toEqual([1]);
+    expect(tamed?.tamed[0]!.hp).toBeLessThanOrEqual(20);
   });
 });

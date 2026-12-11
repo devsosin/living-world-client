@@ -1,5 +1,5 @@
 import { BATTLE_ERROR_STATUS, type BattleInputRequest } from '@/domain/battle';
-import type { BattleMessage } from '@/domain/battle';
+import type { BattleEnd, BattleMessage } from '@/domain/battle';
 import { battleFixtures as fx } from '@/infrastructure/mocks/battle/fixtures';
 import { decodeServerMessage } from './decode';
 
@@ -35,6 +35,23 @@ describe('server battle fixtures (protocol/fixtures/battle)', () => {
       type: 'event',
       event: { seq: 52, kind: 'battle_ended', payload: { result: { type: 'victory' } } },
     });
+  });
+
+  it('battle_ended: omitted tamed becomes [], a tamed list is kept', () => {
+    const payload = (m: unknown) => (decode(m) as { event: { payload: BattleEnd } }).event.payload;
+    expect(payload(fx.ended).tamed).toEqual([]);
+    expect(payload(fx.endedTamed)).toMatchObject({
+      result: { type: 'victory', gold: 0 },
+      tamed: [{ id: 2, species: 'wolf', hp: 18, max_hp: 40 }],
+    });
+    const bad = { ...fx.endedTamed, payload: { ...fx.endedTamed.payload, tamed: [{ id: 2 }] } };
+    expect(decode(bad).type).toBe('ignored');
+  });
+
+  it('tame_attempted frame events survive decoding with their verdict', () => {
+    const event = { type: 'tame_attempted', unit: 1, target: 2, success: false };
+    const m = decode({ ...fx.frame, events: [event] }) as { message: BattleMessage };
+    expect(m.message).toMatchObject({ events: [event] });
   });
 
   it('rejects a malformed frame or start', () => {

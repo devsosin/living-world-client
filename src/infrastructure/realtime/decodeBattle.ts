@@ -1,9 +1,11 @@
 import type {
+  BattleEnd,
   BattleFrame,
   BattleMessage,
   BattleStartInfo,
   FrameEvent,
   FrameUnit,
+  TamedInfo,
 } from '@/domain/battle';
 import { UNIT_STATES } from '@/domain/battle';
 
@@ -67,4 +69,25 @@ export function decodeBattleMessage(body: Record<string, unknown>): BattleMessag
       : null;
   }
   return null;
+}
+
+function decodeTamed(t: unknown): TamedInfo | null {
+  if (!isObject(t) || !isNum(t.id) || !isNum(t.hp) || !isNum(t.max_hp)) return null;
+  if (t.species !== undefined && typeof t.species !== 'string') return null;
+  return t as unknown as TamedInfo;
+}
+
+/** `battle_ended` payload; `tamed` is omitted on the wire when empty, so fill `[]`. */
+export function decodeBattleEnd(p: Record<string, unknown>): BattleEnd | null {
+  if (!isNum(p.battle_id) || !isNum(p.tick) || !isObject(p.result)) return null;
+  if (typeof p.result.type !== 'string') return null;
+  const raw = p.tamed === undefined ? [] : p.tamed;
+  if (!Array.isArray(raw)) return null;
+  const tamed: TamedInfo[] = [];
+  for (const r of raw) {
+    const t = decodeTamed(r);
+    if (!t) return null;
+    tamed.push(t);
+  }
+  return { battle_id: p.battle_id, tick: p.tick, result: p.result as BattleEnd['result'], tamed };
 }

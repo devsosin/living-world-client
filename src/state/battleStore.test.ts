@@ -8,7 +8,7 @@ const start: BattleStartInfo = {
   max_ticks: 150,
   units: [{ id: 1, side: 'allied', is_player: true, max_hp: 60, max_mp: 10 }],
 };
-const end = { battle_id: 7, tick: 42, result: { type: 'fled' as const } };
+const end = { battle_id: 7, tick: 42, result: { type: 'fled' as const }, tamed: [] };
 const frame = (tick: number, battle_id = 7): BattleFrame => ({
   battle_id,
   tick,
@@ -88,6 +88,46 @@ describe('battleStore', () => {
     s().clear();
     expect(s().phase).toBe('idle');
     expect(s().current).toBeNull();
+  });
+
+  it('collects tame attempts from frames and keeps the tamed list in the result', () => {
+    const { s } = setup();
+    s().startBattle(start);
+    const tame = (tick: number, success: boolean): BattleFrame => ({
+      ...frame(tick),
+      events: [{ type: 'tame_attempted', unit: 1, target: 2, success }],
+    });
+    s().receive(msg(tame(3, false)));
+    s().receive(msg(frame(4)));
+    s().receive(msg(tame(5, true)));
+    s().receive(msg(tame(5, false))); // duplicate tick: dropped
+    expect(s().tameAttempts).toEqual([
+      { tick: 3, unit: 1, target: 2, success: false },
+      { tick: 5, unit: 1, target: 2, success: true },
+    ]);
+    const tamed = [{ id: 2, species: 'wolf', hp: 18, max_hp: 40 }];
+    s().endBattle({
+      ...end,
+      result: { type: 'victory', experience: 0, gold: 0, drops: [] },
+      tamed,
+    });
+    expect(s().end?.tamed).toEqual(tamed);
+    expect(s().tameAttempts).toHaveLength(2);
+    s().clear();
+    expect(s().tameAttempts).toEqual([]);
+  });
+
+  it('a snapshot restarts the attempt list from its own frame', () => {
+    const { s } = setup();
+    s().startBattle(start);
+    s().receive(
+      msg({
+        ...frame(2),
+        events: [{ type: 'tame_attempted', unit: 1, target: 2, success: false }],
+      }),
+    );
+    s().receive({ kind: 'battle_snapshot', start, frame: frame(9) });
+    expect(s().tameAttempts).toEqual([]);
   });
 
   it('ignores the end of another battle while one is active', () => {

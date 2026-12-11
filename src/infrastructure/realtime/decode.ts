@@ -1,6 +1,6 @@
 import type { WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
-import { decodeBattleMessage, isBattleStart } from './decodeBattle';
+import { decodeBattleEnd, decodeBattleMessage, isBattleStart } from './decodeBattle';
 import type { BattleMessage } from '@/domain/battle';
 import { SNAPSHOT_FRAME_KIND, snapshotFromFrame } from './protocol';
 
@@ -60,6 +60,11 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
       typeof body.text === 'string' &&
       (kind !== 'battle_started' || isBattleStart(body.payload))
     ) {
+      if (kind === 'battle_ended') {
+        const payload = decodeBattleEnd(body.payload);
+        if (!payload) return { type: 'ignored', reason: 'malformed battle_ended event' };
+        return { type: 'event', event: { ...body, payload } as unknown as WorldEvent };
+      }
       return { type: 'event', event: body as unknown as WorldEvent };
     }
     return { type: 'ignored', reason: `malformed ${kind} event` };

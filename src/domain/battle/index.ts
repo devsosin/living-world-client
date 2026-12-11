@@ -1,4 +1,5 @@
 export * from './errors';
 export * from './input';
 export * from './interpolation';
+export * from './tame';
 export * from './types';

@@ -1,8 +1,8 @@
 ---
 name: 기능
 about: 설계 문서를 코드로 옮기는 기능 작업 (이슈 하나 = PR 하나)
-title: "[PREFIX-N] "
-labels: ["type:feature"]
+title: '[PREFIX-N] '
+labels: ['type:feature']
 ---
 
 ## 배경
@@ -16,21 +16,21 @@ labels: ["type:feature"]
 ## 범위
 
 - 포함:
-  - 
+  -
 - 제외:
-  - 
+  -
 
 ## 관련 설계 문서
 
-- `docs/design/…` — 
+- `docs/design/…` —
 - 열린 질문: `docs/design/open-questions.md` 의 항목 (있으면)
 
 ## 완료 기준
 
-- [ ] 
+- [ ]
 - [ ] 설계 문서와 어긋나는 점이 없다 (있으면 docs 먼저 수정)
 
 ## 검증 방법
 
 - [ ] `scripts/verify.sh` 통과
-- [ ] 직접 확인할 동작: 
+- [ ] 직접 확인할 동작:
