@@ -1,0 +1,38 @@
+repo: devsosin/living-world-client
+language: ko
+title_format: "[{id}] {summary}"
+id_prefixes: [CLI]
+labels:
+  type: [type:feature, type:bug, type:chore, type:docs, type:refactor, type:test]
+  areas:
+    - name: "area:ui"
+      color: 5319e7
+      description: ui
+      when: src/ui 가 대상일 때
+    - name: "area:layout"
+      color: 5319e7
+      description: layout
+      when: 레이아웃 셸(21:9·모바일 탭)이 대상일 때
+    - name: "area:net"
+      color: 5319e7
+      description: net
+      when: src/net 이 대상일 때
+    - name: "area:state"
+      color: 5319e7
+      description: state
+      when: src/state 가 대상일 때
+    - name: "area:map"
+      color: 5319e7
+      description: map
+      when: 지도 표시가 대상일 때
+  review:
+    name: "status:needs-decision"
+    color: e99695
+    description: 사용자 결정을 기다리는 중
+  on_hold:
+    name: "status:blocked"
+    color: 6e7781
+    description: 선행 작업·외부 사유로 막힘
+verify:
+  - scripts/verify.sh
+decided: 2026-12-11
