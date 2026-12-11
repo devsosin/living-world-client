@@ -41,19 +41,55 @@ describe('MockWorld', () => {
     ]);
   });
 
-  it('cancel_move returns to the departure node', () => {
+  it('cancel_move stops at the interpolated position on the route', () => {
     const { world, send, advance } = setup();
     send({ action_id: 'move_to_location', target_id: 'north_forest' });
-    advance(60);
+    advance(75); // quarter of the 300 s trip
     expect(send({ action_id: 'cancel_move' }).status).toBe(200);
-    expect(world.snapshot().character.position).toEqual({
-      kind: 'node',
-      location_id: 'start_town',
+    const snap = world.snapshot();
+    expect(snap.character.position).toEqual({
+      kind: 'edge',
+      route_id: 'town_forest',
+      progress: 0.25,
     });
+    expect(snap.movement).toBeNull();
+    expect(world.events.at(-1)).toMatchObject({
+      kind: 'move_cancelled',
+      payload: { position: { kind: 'edge', route_id: 'town_forest', progress: 0.25 } },
+    });
+    advance(600); // stays put: no arrival, no encounter
+    expect(world.snapshot().character.position).toMatchObject({ kind: 'edge', progress: 0.25 });
     expect(send({ action_id: 'cancel_move' })).toMatchObject({
       status: 422,
       body: { code: 'NOT_MOVING' },
     });
+  });
+
+  it('after stopping mid-route it can continue to either end of that route', () => {
+    const { world, send, advance } = setup();
+    send({ action_id: 'move_to_location', target_id: 'north_forest' });
+    advance(75);
+    send({ action_id: 'cancel_move' });
+    expect(send({ action_id: 'move_to_location', target_id: 'gray_pass' })).toMatchObject({
+      status: 422,
+      body: { code: 'NOT_ADJACENT' },
+    });
+
+    // Back toward the start: 25% of the route = 75 real seconds, progress runs 0.25 -> 0.
+    const back = send({ action_id: 'move_to_location', target_id: 'start_town' });
+    expect(back.body).toMatchObject({ status: 'accepted', real_duration_seconds: 75 });
+    advance(37.5);
+    expect(world.snapshot().character.position).toEqual({
+      kind: 'edge',
+      route_id: 'town_forest',
+      progress: 0.125,
+    });
+    advance(37.5);
+    expect(world.snapshot().character.position).toEqual({
+      kind: 'node',
+      location_id: 'start_town',
+    });
+    expect(world.snapshot().encounter).toBeNull();
   });
 
   it('joins the encountered wolf to the squad; a full squad rejects', () => {

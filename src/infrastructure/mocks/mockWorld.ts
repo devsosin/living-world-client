@@ -36,6 +36,8 @@ export class MockWorld {
   private units: SquadUnit[] = [];
   private position: Position = { kind: 'node', location_id: START_LOCATION_ID };
   private movement: Movement | null = null;
+  /** Route progress at the start and end of the current move (0..1 along the route). */
+  private leg: { from: number; to: number } | null = null;
   private encounter: Encounter | null = null;
   private idempotency = new Idempotency();
   /** Confirmed events, kept for the WebSocket mock (client#2). */
@@ -55,6 +57,7 @@ export class MockWorld {
     this.units = [];
     this.position = { kind: 'node', location_id: START_LOCATION_ID };
     this.movement = null;
+    this.leg = null;
     this.encounter = null;
     this.idempotency = new Idempotency();
     this.events.length = 0;
@@ -133,38 +136,67 @@ export class MockWorld {
       return this.reject(404, 'TARGET_NOT_FOUND', '목적지를 찾을 수 없습니다.');
     }
     if (this.movement) return this.reject(422, 'ALREADY_MOVING', '이미 이동 중입니다.');
-    const here = this.position.kind === 'node' ? this.position.location_id : null;
-    const route = MOCK_MAP.routes.find(
-      (r) =>
-        (r.from_id === here && r.to_id === targetId) ||
-        (r.to_id === here && r.from_id === targetId),
-    );
-    if (!route || here === null)
-      return this.reject(422, 'NOT_ADJACENT', '바로 이동할 수 없는 곳입니다.');
+    const leg = this.planLeg(targetId as string);
+    if (!leg) return this.reject(422, 'NOT_ADJACENT', '바로 이동할 수 없는 곳입니다.');
 
     const start = this.gameSeconds();
+    const end = start + leg.cost_game_s;
+    this.leg = { from: leg.from, to: leg.to };
     this.movement = {
-      route_id: route.id,
-      from_id: here,
+      route_id: leg.route.id,
+      from_id: leg.from_id,
       to_id: targetId as string,
       started_at_game_s: start,
-      arrives_at_game_s: start + route.cost_game_s,
+      arrives_at_game_s: end,
     };
     this.encounter = null;
     this.confirm({
       kind: 'move_started',
-      payload: { route_id: route.id, arrives_at_game_s: start + route.cost_game_s },
+      payload: { route_id: leg.route.id, arrives_at_game_s: end },
     });
-    return this.accept({ start, end: start + route.cost_game_s }, route.cost_game_s / TIME_SCALE);
+    return this.accept({ start, end }, leg.cost_game_s / TIME_SCALE);
+  }
+
+  /** Route progress to travel (0 = route.from_id, 1 = route.to_id) from where the character is. */
+  private planLeg(targetId: string) {
+    const here = this.position;
+    if (here.kind === 'node') {
+      const route = MOCK_MAP.routes.find(
+        (r) =>
+          (r.from_id === here.location_id && r.to_id === targetId) ||
+          (r.to_id === here.location_id && r.from_id === targetId),
+      );
+      if (!route) return null;
+      const from = route.from_id === here.location_id ? 0 : 1;
+      return {
+        route,
+        from,
+        to: 1 - from,
+        from_id: here.location_id,
+        cost_game_s: route.cost_game_s,
+      };
+    }
+    // Stopped part-way along a route: may continue to either end.
+    const route = MOCK_MAP.routes.find((r) => r.id === here.route_id);
+    if (!route || (targetId !== route.from_id && targetId !== route.to_id)) return null;
+    const to = targetId === route.to_id ? 1 : 0;
+    return {
+      route,
+      from: here.progress,
+      to,
+      from_id: to === 1 ? route.from_id : route.to_id,
+      cost_game_s: route.cost_game_s * Math.abs(to - here.progress),
+    };
   }
 
   private cancelMove(): Outcome {
     if (!this.movement) return this.reject(422, 'NOT_MOVING', '이동 중이 아닙니다.');
-    // Cancel returns to the departure node (open question 54: design default).
-    const back = this.movement.from_id;
-    this.position = { kind: 'node', location_id: back };
+    // PHASE 0 default (open question 54): stop where the character is on the route.
+    const stopped = this.currentPosition(this.gameSeconds());
+    this.position = stopped;
     this.movement = null;
-    this.confirm({ kind: 'move_cancelled', payload: { returned_to_id: back } });
+    this.leg = null;
+    this.confirm({ kind: 'move_cancelled', payload: { position: stopped } });
     return this.accept(null, 0);
   }
 
@@ -194,6 +226,7 @@ export class MockWorld {
     if (!m || this.gameSeconds() < m.arrives_at_game_s) return;
     this.position = { kind: 'node', location_id: m.to_id };
     this.movement = null;
+    this.leg = null;
     this.confirm({ kind: 'move_arrived', payload: { location_id: m.to_id } });
     const spawn = ENCOUNTER_AT[m.to_id];
     if (spawn) {
@@ -205,9 +238,11 @@ export class MockWorld {
   private currentPosition(gameNow: number): Position {
     const m = this.movement;
     if (!m) return this.position;
+    const leg = this.leg;
+    if (!leg) return this.position;
     const span = m.arrives_at_game_s - m.started_at_game_s;
-    const progress = Math.min(1, Math.max(0, (gameNow - m.started_at_game_s) / span));
-    return { kind: 'edge', route_id: m.route_id, progress };
+    const t = Math.min(1, Math.max(0, (gameNow - m.started_at_game_s) / span));
+    return { kind: 'edge', route_id: m.route_id, progress: leg.from + (leg.to - leg.from) * t };
   }
 
   private availableActions(): ActionId[] {
