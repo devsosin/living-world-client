@@ -1,4 +1,5 @@
 import type { Tactic, Unit } from './army';
+import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { Encounter, Movement } from './movement';
 import type { EntityId, EventSeq, LocationId, StateVersion } from './types';
 
@@ -15,11 +16,13 @@ export type EventBody =
   | { kind: 'move_cancelled'; payload: { returned_to: LocationId } }
   | { kind: 'encounter_started'; payload: { encounter: Encounter } }
   | { kind: 'unit_enlisted'; payload: { unit: Unit } }
-  | { kind: 'state_changed'; payload: { cause: StateChangeCause } };
+  | { kind: 'state_changed'; payload: { cause: StateChangeCause } }
+  | { kind: 'battle_started'; payload: BattleStartInfo }
+  | { kind: 'battle_ended'; payload: BattleEnd };
 
 export type EventKind = EventBody['kind'];
 
-/** Server-confirmed event (WebSocket). Combat frames: client#8. */
+/** Server-confirmed event (WebSocket). Battle frames are not events (see `domain/battle`); only start/end are. */
 export type WorldEvent = {
   seq: EventSeq;
   state_version: StateVersion;

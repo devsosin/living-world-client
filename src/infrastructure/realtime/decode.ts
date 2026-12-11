@@ -1,6 +1,7 @@
-import type { BattleMessage } from '@/domain/battle';
 import type { WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import { decodeBattleMessage, isBattleStart } from './decodeBattle';
+import type { BattleMessage } from '@/domain/battle';
 import { SNAPSHOT_FRAME_KIND, snapshotFromFrame } from './protocol';
 
 /** A parsed server frame, classified at the boundary. Anything else is `ignored`. */
@@ -17,6 +18,8 @@ const EVENT_KINDS = new Set([
   'encounter_started',
   'unit_enlisted',
   'state_changed',
+  'battle_started',
+  'battle_ended',
 ]);
 const BATTLE_KINDS = new Set(['battle_frame', 'battle_snapshot']);
 
@@ -39,7 +42,8 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
   }
   const { kind } = body;
   if (BATTLE_KINDS.has(kind)) {
-    return { type: 'battle', message: body as BattleMessage };
+    const message = decodeBattleMessage(body);
+    return message ? { type: 'battle', message } : { type: 'ignored', reason: `malformed ${kind}` };
   }
   if (kind === SNAPSHOT_FRAME_KIND) {
     try {
@@ -53,7 +57,8 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
       isSeq(body.seq) &&
       isSeq(body.state_version) &&
       isObject(body.payload) &&
-      typeof body.text === 'string'
+      typeof body.text === 'string' &&
+      (kind !== 'battle_started' || isBattleStart(body.payload))
     ) {
       return { type: 'event', event: body as unknown as WorldEvent };
     }

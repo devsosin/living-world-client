@@ -1,3 +1,4 @@
+import { battleFixtures } from '@/infrastructure/mocks/battle/fixtures';
 import type { RealtimeHandlers } from '@/application/ports';
 import type { WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
@@ -199,7 +200,8 @@ describe('GameSocket', () => {
     t.sockets[0]!.open();
     t.sockets[0]!.push(ev(1));
     t.sockets[0]!.push({ kind: 'battle_frame', battle_id: 7, tick: 12, units: [], events: [] });
-    t.sockets[0]!.push({ kind: 'battle_snapshot', start: {}, frame: {} });
+    t.sockets[0]!.push(battleFixtures.snapshot);
+    t.sockets[0]!.push({ kind: 'battle_snapshot', start: {}, frame: {} }); // malformed: dropped
     t.sockets[0]!.push(ev(2));
     expect(t.battle).toHaveLength(2);
     expect(t.events.map((e) => e.seq)).toEqual([1, 2]);

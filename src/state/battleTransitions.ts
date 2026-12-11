@@ -1,0 +1,76 @@
+import type { BattleEnd, BattleFrame, BattleMessage, BattleStartInfo } from '@/domain/battle';
+
+/** `idle` no battle; `active` frames are flowing; `ended` result shown until `clear()`. */
+export type BattlePhase = 'idle' | 'active' | 'ended';
+
+/** The server's battle data as the store holds it. Replaced wholesale, never edited locally. */
+export interface BattleData {
+  phase: BattlePhase;
+  start: BattleStartInfo | null;
+  /** The frame before `current`, for interpolation; null right after start or a resync. */
+  previous: BattleFrame | null;
+  current: BattleFrame | null;
+  /** Monotonic ms when `current` arrived (view animates `previous → current` from here). */
+  receivedAt: number | null;
+  end: BattleEnd | null;
+}
+
+export const IDLE: BattleData = {
+  phase: 'idle',
+  start: null,
+  previous: null,
+  current: null,
+  receivedAt: null,
+  end: null,
+};
+
+/** `battle_started` (a world event). The same battle again (replay after resume) changes nothing. */
+export function begin(data: BattleData, start: BattleStartInfo): BattleData {
+  if (data.phase !== 'idle' && data.start?.battle_id === start.battle_id) return data;
+  return { ...IDLE, phase: 'active', start };
+}
+
+/**
+ * One frame. Dropped when: no active battle, another battle's id, or `tick` not newer than the
+ * current one (late/duplicate). Frames are never reordered or buffered: the server sends them
+ * in tick order and missing ticks are simply skipped by interpolation.
+ */
+export function applyFrame(data: BattleData, frame: BattleFrame, now: number): BattleData {
+  if (data.phase !== 'active' || data.start?.battle_id !== frame.battle_id) return data;
+  if (data.current && frame.tick <= data.current.tick) return data;
+  return { ...data, previous: data.current, current: frame, receivedAt: now };
+}
+
+/**
+ * Reconnect snapshot: carries the static start info, so it also begins a battle we missed.
+ * Resets interpolation (`previous = null`). Ignored when older than what we have, or when that
+ * battle already ended.
+ */
+export function applySnapshot(
+  data: BattleData,
+  start: BattleStartInfo,
+  frame: BattleFrame,
+  now: number,
+): BattleData {
+  if (data.end?.battle_id === start.battle_id) return data;
+  const same = data.phase === 'active' && data.start?.battle_id === start.battle_id;
+  if (same && data.current && frame.tick < data.current.tick) return data;
+  return { ...IDLE, phase: 'active', start, current: frame, receivedAt: now };
+}
+
+/**
+ * `battle_ended` (a world event). Keeps the last frame for the result screen. An end for another
+ * battle than the active one (stale replay) is ignored; a repeat of the same end is a no-op.
+ */
+export function finish(data: BattleData, end: BattleEnd): BattleData {
+  if (data.phase === 'active' && data.start && data.start.battle_id !== end.battle_id) return data;
+  if (data.phase === 'ended' && data.end?.battle_id === end.battle_id) return data;
+  if (data.phase === 'ended' && data.start?.battle_id !== end.battle_id) return data;
+  return { ...data, phase: 'ended', end };
+}
+
+export function applyMessage(data: BattleData, message: BattleMessage, now: number): BattleData {
+  return message.kind === 'battle_frame'
+    ? applyFrame(data, message, now)
+    : applySnapshot(data, message.start, message.frame, now);
+}

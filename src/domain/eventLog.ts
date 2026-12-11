@@ -20,6 +20,8 @@ const KIND_LABELS: Record<EventKind, string> = {
   encounter_started: '조우',
   unit_enlisted: '편입',
   state_changed: '상태',
+  battle_started: '전투 시작',
+  battle_ended: '전투 종료',
 };
 
 export function eventLabel(kind: EventKind): string {
@@ -28,5 +30,10 @@ export function eventLabel(kind: EventKind): string {
 
 /** Events the player must notice get emphasis; the wording is always the server's `text`. */
 export function isHighlighted(kind: EventKind): boolean {
-  return kind === 'encounter_started' || kind === 'unit_enlisted';
+  return (
+    kind === 'encounter_started' ||
+    kind === 'unit_enlisted' ||
+    kind === 'battle_started' ||
+    kind === 'battle_ended'
+  );
 }

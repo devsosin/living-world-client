@@ -1,0 +1,62 @@
+import { BATTLE_ERROR_STATUS, type BattleInputRequest } from '@/domain/battle';
+import type { BattleMessage } from '@/domain/battle';
+import { battleFixtures as fx } from '@/infrastructure/mocks/battle/fixtures';
+import { decodeServerMessage } from './decode';
+
+const decode = (m: unknown) => decodeServerMessage(JSON.stringify(m));
+
+describe('server battle fixtures (protocol/fixtures/battle)', () => {
+  it('battle_frame decodes; omitted cd/events become empty arrays', () => {
+    const msg = decode(fx.frame);
+    expect(msg.type).toBe('battle');
+    const m = (msg as { message: BattleMessage }).message;
+    if (m.kind !== 'battle_frame') throw new Error('kind');
+    expect(m.tick).toBe(12);
+    expect(m.units[0]!.cd).toEqual([]);
+    expect(m.units[1]!.cd).toEqual([{ skill: 'bite', ticks: 3 }]);
+    expect(m.events[0]).toMatchObject({ type: 'attacked', damage: 9, target_hp: 31 });
+  });
+
+  it('battle_snapshot carries the start info and a frame without events', () => {
+    const msg = decode(fx.snapshot);
+    const m = (msg as { message: BattleMessage }).message;
+    if (m.kind !== 'battle_snapshot') throw new Error('kind');
+    expect(m.start.units.map((u) => u.side)).toEqual(['allied', 'hostile']);
+    expect(m.start.tick_ms).toBe(200);
+    expect(m.frame.events).toEqual([]);
+  });
+
+  it('battle_started / battle_ended are world events with seq and state_version', () => {
+    expect(decode(fx.started)).toMatchObject({
+      type: 'event',
+      event: { seq: 51, state_version: 1250, kind: 'battle_started' },
+    });
+    expect(decode(fx.ended)).toMatchObject({
+      type: 'event',
+      event: { seq: 52, kind: 'battle_ended', payload: { result: { type: 'victory' } } },
+    });
+  });
+
+  it('rejects a malformed frame or start', () => {
+    expect(decode({ ...fx.frame, tick: 'x' }).type).toBe('ignored');
+    expect(decode({ ...fx.frame, units: [{ id: 1 }] }).type).toBe('ignored');
+    expect(decode({ ...fx.frame, units: [{ ...fx.frame.units[0], state: 'flying' }] }).type).toBe(
+      'ignored',
+    );
+    expect(decode({ ...fx.started, payload: { battle_id: 7 } }).type).toBe('ignored');
+  });
+
+  it('input fixtures fit the request type; error codes have the server status', () => {
+    const inputs: BattleInputRequest[] = [
+      { ...fx.inputs.moveUnit, action_id: 'move_unit' },
+      { ...fx.inputs.useSkill, action_id: 'use_skill' },
+      { ...fx.inputs.tame, action_id: 'tame' },
+      { ...fx.inputs.setAuto, action_id: 'set_auto' },
+    ];
+    expect(inputs.map((i) => i.battle_id)).toEqual([7, 7, 7, 7]);
+    expect(
+      BATTLE_ERROR_STATUS[fx.responses.rejected.code as keyof typeof BATTLE_ERROR_STATUS],
+    ).toBe(422);
+    expect(fx.responses.accepted).toEqual({ status: 'accepted', battle_id: 7, applied_tick: 13 });
+  });
+});
