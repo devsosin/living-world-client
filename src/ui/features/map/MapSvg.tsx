@@ -1,0 +1,108 @@
+import type { KeyboardEvent } from 'react';
+import type { LocationId } from '@/domain/types';
+import { SHAPE_LABEL, type MapView, type NodeMarker, type NodeShape } from './mapView';
+import { MAP_VIEWBOX, useMapZoom } from './useMapZoom';
+
+interface Props {
+  view: MapView;
+  onSelectNode: (id: LocationId) => void;
+}
+
+const R = 3.2;
+
+/** Shape differs per kind (square / circle / diamond) so colour is never the only cue. */
+export function NodeGlyph({ shape, className }: { shape: NodeShape; className?: string }) {
+  if (shape === 'stronghold') {
+    return <rect x={-R} y={-R} width={R * 2} height={R * 2} className={className} />;
+  }
+  if (shape === 'contested') {
+    const d = R * 1.35;
+    return <polygon points={`0,${-d} ${d},0 0,${d} ${-d},0`} className={className} />;
+  }
+  return <circle r={R} className={className} />;
+}
+
+const FILL: Record<NodeShape, string> = {
+  stronghold: 'fill-sky-400',
+  explore: 'fill-emerald-400',
+  contested: 'fill-rose-500',
+};
+
+function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId) => void }) {
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onSelect(node.id);
+    }
+  };
+  const label = `${node.name}, ${SHAPE_LABEL[node.shape]}, 위험도 ${node.danger}${node.current ? ', 현재 위치' : ''}`;
+  return (
+    <g
+      data-testid={`node-${node.id}`}
+      transform={`translate(${node.point.x} ${node.point.y})`}
+      role="button"
+      tabIndex={0}
+      aria-label={label}
+      aria-pressed={node.selected}
+      className="cursor-pointer outline-none focus-visible:[&>.focus]:stroke-white"
+      onClick={() => onSelect(node.id)}
+      onKeyDown={onKey}
+    >
+      <circle r={R * 2} className="focus fill-transparent stroke-transparent" strokeWidth={0.6} />
+      <NodeGlyph
+        shape={node.shape}
+        className={`${FILL[node.shape]} ${node.selected ? 'stroke-white' : 'stroke-neutral-900'}`}
+      />
+      <text y={R + 4.5} textAnchor="middle" className="fill-neutral-200 text-[3.4px]">
+        {node.name}
+      </text>
+    </g>
+  );
+}
+
+/** SVG renderer for a `MapView`. Read-only: node clicks only select, nothing is sent to the server. */
+export function MapSvg({ view, onSelectNode }: Props) {
+  const { svgRef, layerRef } = useMapZoom();
+  const { x, y, size } = MAP_VIEWBOX;
+  return (
+    <svg
+      ref={svgRef}
+      viewBox={`${x} ${y} ${size} ${size}`}
+      role="group"
+      aria-label="월드 지도"
+      className="h-full w-full touch-none select-none"
+    >
+      <g ref={layerRef}>
+        {view.routes.map((r) => (
+          <line
+            key={r.id}
+            data-testid={`route-${r.id}`}
+            x1={r.from.x}
+            y1={r.from.y}
+            x2={r.to.x}
+            y2={r.to.y}
+            strokeDasharray={r.blocked ? '0.8 1.6' : '2 1.4'}
+            strokeWidth={r.highlighted ? 1 : 0.6}
+            className={r.highlighted ? 'stroke-amber-300' : 'stroke-neutral-500'}
+          />
+        ))}
+        {view.nodes.map((n) => (
+          <Node key={n.id} node={n} onSelect={onSelectNode} />
+        ))}
+        {view.player && (
+          <g
+            data-testid="player-marker"
+            data-moving={view.player.moving}
+            transform={`translate(${view.player.point.x} ${view.player.point.y})`}
+            role="img"
+            aria-label={`현재 위치: ${view.player.label}`}
+            pointerEvents="none"
+          >
+            <circle r={R * 1.9} className="fill-none stroke-amber-300" strokeWidth={0.7} />
+            <circle r={1.6} className="fill-amber-300 stroke-neutral-900" strokeWidth={0.4} />
+          </g>
+        )}
+      </g>
+    </svg>
+  );
+}

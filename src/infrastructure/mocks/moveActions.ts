@@ -43,17 +43,21 @@ export function startMove({ state, gameSeconds }: Ctx, targetId: string | undefi
   return accept(state, { start, end }, (end - start) / TIME_SCALE);
 }
 
-/** cancel_move: go back to the departure node (server crate: `move_cancelled { returned_to }`). */
-export function cancelMove({ state }: Ctx): MockResponse {
+/** cancel_move: stop where the character is on the route (server: `Position::StoppedOnRoute`). */
+export function cancelMove({ state, gameSeconds }: Ctx): MockResponse {
   const m = state.movement;
   if (!m) return reject(state, 'NOT_MOVING', '이동 중이 아닙니다.');
-  state.character.position = { type: 'at_node', location: m.from };
+  const total = m.arrives_at_seconds - m.started_at_seconds;
+  const traveled = Math.min(total, Math.max(0, gameSeconds() - m.started_at_seconds));
+  state.character.position = {
+    type: 'stopped_on_route',
+    route: m.route,
+    from: m.from,
+    to: m.to,
+    traveled_seconds: traveled,
+  };
   state.movement = null;
-  confirm(
-    state,
-    { kind: 'move_cancelled', payload: { returned_to: m.from } },
-    '출발지로 돌아왔다.',
-  );
+  confirm(state, { kind: 'move_cancelled', payload: { returned_to: m.from } }, '이동을 멈췄다.');
   return accept(state, null, 0);
 }
 
