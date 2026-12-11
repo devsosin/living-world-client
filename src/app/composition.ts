@@ -12,9 +12,11 @@ export interface Services {
 
 /** Composition root: the only place that binds adapters to ports. */
 export function createServices(): Services {
-  const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+  const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/worlds/${WORLD_ID}/ws`;
+  const api = createHttpApi(WORLD_ID);
   return {
-    api: createHttpApi(WORLD_ID),
-    createRealtime: (handlers) => new GameSocket(wsUrl, handlers),
+    api,
+    createRealtime: (handlers) =>
+      new GameSocket({ url: wsUrl, handlers, fetchSnapshot: () => api.getSnapshot() }),
   };
 }

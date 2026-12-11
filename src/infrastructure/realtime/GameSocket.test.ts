@@ -1,0 +1,229 @@
+import type { RealtimeHandlers } from '@/application/ports';
+import type { WorldEvent } from '@/domain/events';
+import type { WorldSnapshot } from '@/domain/snapshot';
+import type { ConnectionStatus } from '@/domain/types';
+import { GameSocket, type SocketLike } from './GameSocket';
+
+class FakeSocket implements SocketLike {
+  onopen: (() => void) | null = null;
+  onmessage: ((e: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  sent: unknown[] = [];
+  send(data: string) {
+    this.sent.push(JSON.parse(data));
+  }
+  close() {}
+  open() {
+    this.onopen?.();
+  }
+  push(msg: unknown) {
+    this.onmessage?.({ data: typeof msg === 'string' ? msg : JSON.stringify(msg) });
+  }
+  drop() {
+    this.onclose?.();
+  }
+}
+
+const ev = (seq: number) => ({
+  seq,
+  kind: 'move_completed',
+  payload: { location: 'gate' },
+  state_version: seq + 10,
+  text: `e${seq}`,
+});
+
+const snap = (seq: number) =>
+  ({
+    seq,
+    state_version: seq + 10,
+    clock: { game_time_seconds: 0, time_scale: 6 },
+    map: { locations: [] },
+    character: { position: { type: 'at_node', location: 'gate' } },
+    army: { units: [] },
+    tactic: 'balanced',
+    available_actions: [],
+  }) as unknown as WorldSnapshot;
+
+function setup(fetchSnapshot: () => Promise<WorldSnapshot> = () => Promise.resolve(snap(50))) {
+  const sockets: FakeSocket[] = [];
+  const events: WorldEvent[] = [];
+  const snapshots: WorldSnapshot[] = [];
+  const battle: unknown[] = [];
+  const statuses: ConnectionStatus[] = [];
+  const handlers: RealtimeHandlers = {
+    onEvent: (e) => events.push(e),
+    onSnapshot: (s) => snapshots.push(s),
+    onStatus: (s) => statuses.push(s),
+    onBattle: (m) => battle.push(m),
+  };
+  const socket = new GameSocket({
+    url: 'ws://x/ws',
+    handlers,
+    fetchSnapshot,
+    createSocket: () => {
+      const s = new FakeSocket();
+      sockets.push(s);
+      return s;
+    },
+  });
+  return { socket, sockets, events, snapshots, battle, statuses };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => vi.useRealTimers());
+
+describe('GameSocket', () => {
+  it('goes connecting → open and delivers events in order', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(1));
+    t.sockets[0]!.push(ev(2));
+    expect(t.statuses).toEqual(['connecting', 'open']);
+    expect(t.events.map((e) => e.seq)).toEqual([1, 2]);
+    expect(t.socket.resumeFrom).toBe(2);
+  });
+
+  it('checks the first event against a seeded baseline', async () => {
+    const t = setup(() => Promise.resolve(snap(50)));
+    t.socket.seed({ seq: 5, state_version: 15 });
+    t.socket.connect();
+    t.sockets[0]!.open();
+    expect(t.sockets[0]!.sent).toEqual([{ type: 'resume', resume_from: 5 }]);
+    t.sockets[0]!.push(ev(5)); // already in the snapshot
+    t.sockets[0]!.push(ev(6));
+    expect(t.events.map((e) => e.seq)).toEqual([6]);
+    t.sockets[0]!.push(ev(9)); // gap against the baseline
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.snapshots).toHaveLength(1);
+  });
+
+  it('drops a duplicate seq: the handler runs once', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(1));
+    t.sockets[0]!.push(ev(1));
+    expect(t.events).toHaveLength(1);
+  });
+
+  it('reconnects with backoff and sends resume_from the last seq', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(5));
+    t.sockets[0]!.drop();
+    expect(t.statuses.at(-1)).toBe('reconnecting');
+    vi.advanceTimersByTime(499);
+    expect(t.sockets).toHaveLength(1);
+    vi.advanceTimersByTime(1);
+    expect(t.sockets).toHaveLength(2);
+    t.sockets[1]!.drop(); // failed attempt: next delay doubles
+    vi.advanceTimersByTime(999);
+    expect(t.sockets).toHaveLength(2);
+    vi.advanceTimersByTime(1);
+    expect(t.sockets).toHaveLength(3);
+    t.sockets[2]!.open();
+    expect(t.sockets[2]!.sent).toEqual([{ type: 'resume', resume_from: 5 }]);
+    t.sockets[2]!.push(ev(5)); // replayed overlap
+    t.sockets[2]!.push(ev(6));
+    expect(t.events.map((e) => e.seq)).toEqual([5, 6]);
+  });
+
+  it('does not send resume before any event, and resets backoff after open', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    expect(t.sockets[0]!.sent).toEqual([]);
+    t.sockets[0]!.drop();
+    vi.advanceTimersByTime(500);
+    t.sockets[1]!.open();
+    t.sockets[1]!.drop();
+    vi.advanceTimersByTime(500);
+    expect(t.sockets).toHaveLength(3);
+  });
+
+  it('caps the backoff at 30 s', () => {
+    const t = setup();
+    t.socket.connect();
+    for (let i = 0; i < 12; i++) {
+      t.sockets.at(-1)!.drop();
+      vi.advanceTimersByTime(30_000);
+    }
+    const n = t.sockets.length;
+    t.sockets.at(-1)!.drop();
+    vi.advanceTimersByTime(30_000);
+    expect(t.sockets).toHaveLength(n + 1);
+  });
+
+  it('refetches a snapshot on a seq gap, then continues after it', async () => {
+    const t = setup(() => Promise.resolve(snap(50)));
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(1));
+    t.sockets[0]!.push(ev(40)); // gap
+    t.sockets[0]!.push(ev(51)); // arrives during resync, held
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.snapshots.map((s) => s.seq)).toEqual([50]);
+    expect(t.events.map((e) => e.seq)).toEqual([1, 51]);
+    expect(t.socket.resumeFrom).toBe(51);
+  });
+
+  it('adopts a server snapshot message and resumes from its seq', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push({ kind: 'snapshot', payload: snap(30) });
+    t.sockets[0]!.push(ev(31));
+    expect(t.snapshots).toHaveLength(1);
+    expect(t.events.map((e) => e.seq)).toEqual([31]);
+  });
+
+  it('falls back to reconnect when the snapshot refetch fails', async () => {
+    const t = setup(() => Promise.reject(new Error('down')));
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(1));
+    t.sockets[0]!.push(ev(9));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(t.events.map((e) => e.seq)).toEqual([1]);
+    // the next event is judged again (gap → another refetch), nothing is stuck
+    t.sockets[0]!.push(ev(2));
+    expect(t.events.map((e) => e.seq)).toEqual([1, 2]);
+  });
+
+  it('routes battle frames separately, without touching seq', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(1));
+    t.sockets[0]!.push({ kind: 'battle_frame', battle_id: 7, tick: 12, units: [], events: [] });
+    t.sockets[0]!.push({ kind: 'battle_snapshot', start: {}, frame: {} });
+    t.sockets[0]!.push(ev(2));
+    expect(t.battle).toHaveLength(2);
+    expect(t.events.map((e) => e.seq)).toEqual([1, 2]);
+  });
+
+  it('ignores malformed and unknown frames', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push('not json');
+    t.sockets[0]!.push({ kind: 'mystery', seq: 1 });
+    t.sockets[0]!.push({ ...ev(1), seq: 'x' });
+    t.sockets[0]!.push({ kind: 'move_completed', seq: 1 });
+    expect(t.events).toEqual([]);
+    expect(t.battle).toEqual([]);
+  });
+
+  it('close() stops reconnecting and reports closed', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.socket.close();
+    vi.advanceTimersByTime(60_000);
+    expect(t.sockets).toHaveLength(1);
+    expect(t.statuses.at(-1)).toBe('closed');
+  });
+});
