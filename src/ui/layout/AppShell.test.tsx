@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MOBILE_TABS } from '@/domain/tabs';
+import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { AppShell } from './AppShell';
 
@@ -8,21 +10,64 @@ function renderShell() {
   return render(<AppShell />, { wrapper: Wrapper });
 }
 
-describe('AppShell', () => {
-  it('starts on the game tab and switches tabs', async () => {
-    renderShell();
-    const game = screen.getByRole('tab', { name: '게임' });
-    expect(game).toHaveAttribute('aria-selected', 'true');
+const selected = () =>
+  screen
+    .getAllByRole('tab')
+    .filter((t) => t.getAttribute('aria-selected') === 'true')
+    .map((t) => t.textContent);
 
-    await userEvent.click(screen.getByRole('tab', { name: '지도' }));
-    expect(screen.getByRole('tab', { name: '지도' })).toHaveAttribute('aria-selected', 'true');
-    expect(game).toHaveAttribute('aria-selected', 'false');
+describe('AppShell', () => {
+  beforeEach(() => uiStore.setState({ mobileTab: 'play' }));
+
+  it('has the designed mobile tabs: play, character, map, army, bestiary', () => {
+    renderShell();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      '플레이',
+      '캐릭터',
+      '지도',
+      '부대',
+      '도감',
+    ]);
+    expect(MOBILE_TABS).toHaveLength(5);
   });
 
-  it('renders all four panels', () => {
+  it('starts on the play tab and switches tabs', async () => {
     renderShell();
-    for (const name of ['게임 화면', '세계 소식', '지도', '도감']) {
-      expect(screen.getByRole('region', { name })).toBeInTheDocument();
+    expect(selected()).toEqual(['플레이']);
+    for (const name of ['캐릭터', '지도', '부대', '도감']) {
+      await userEvent.click(screen.getByRole('tab', { name }));
+      expect(selected()).toEqual([name]);
     }
+  });
+
+  it('renders every panel in the DOM (desktop shows them all)', async () => {
+    renderShell();
+    for (const name of ['플레이 로그', '캐릭터', '부대', '세계 소식', '지도', '도감']) {
+      expect(await screen.findByRole('region', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('keeps the location / HP / time bar when the tab changes', async () => {
+    renderShell();
+    const bar = screen.getByRole('banner', { name: '상태 바' });
+    expect(await within(bar).findByText('아르덴 성문')).toBeInTheDocument();
+    expect(within(bar).getByLabelText('HP')).toHaveTextContent('HP 82/100');
+    expect(within(bar).getByLabelText('게임 시각')).toBeInTheDocument();
+    for (const name of ['캐릭터', '지도', '부대', '도감']) {
+      await userEvent.click(screen.getByRole('tab', { name }));
+      expect(screen.getByRole('banner', { name: '상태 바' })).toBeVisible();
+    }
+  });
+
+  it('gives the rail a collapse toggle that keeps the log in the DOM', async () => {
+    renderShell();
+    const toggle = await screen.findByRole('button', { name: /행동 접기/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.click(toggle);
+    expect(screen.getByRole('button', { name: /행동 펼치기/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.getByRole('region', { name: '플레이 로그' })).toBeInTheDocument();
   });
 });
