@@ -1,8 +1,8 @@
 ---
 name: 작업
 about: 기능·버그가 아닌 잡무 (설정, 빌드, 리팩터링, 테스트 보강 등)
-title: "[PREFIX-N] "
-labels: ["type:chore"]
+title: '[PREFIX-N] '
+labels: ['type:chore']
 ---
 
 ## 배경
@@ -11,19 +11,19 @@ labels: ["type:chore"]
 
 ## 할 일
 
-- [ ] 
-- [ ] 
+- [ ]
+- [ ]
 
 ## 범위
 
 - 포함:
-  - 
+  -
 - 제외:
-  - 
+  -
 
 ## 완료 기준
 
-- [ ] 
+- [ ]
 
 ## 검증 방법
 

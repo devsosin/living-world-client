@@ -1,4 +1,4 @@
-import type { BattleMessage } from '@/domain/battle';
+import type { BattleInputAccepted, BattleInputDraft, BattleMessage } from '@/domain/battle';
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
 import type { WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
@@ -21,13 +21,22 @@ export interface ApiPort {
     expectedStateVersion: StateVersion,
     idempotencyKey?: string,
   ): Promise<ActionAccepted>;
+  /**
+   * Sends a battle input (same endpoint, with `battle_id`). Accepted means "applied at
+   * `applied_tick`"; the effect is only visible in later frames. Rejections throw `ApiError`.
+   */
+  submitBattleInput(
+    battleId: number,
+    input: BattleInputDraft,
+    idempotencyKey?: string,
+  ): Promise<BattleInputAccepted>;
 }
 
 export interface RealtimeHandlers {
   onEvent(event: WorldEvent): void;
   onSnapshot(snapshot: WorldSnapshot): void;
   onStatus(status: ConnectionStatus): void;
-  /** Battle frames/snapshots (no seq, not replayed); ignored when omitted. State is built in client#8. */
+  /** Battle frames/snapshots (no seq, not replayed); ignored when omitted. The battle store applies them. */
   onBattle?(message: BattleMessage): void;
 }
 

@@ -1,0 +1,113 @@
+import type { EntityId, SpeciesId } from '../types';
+
+/**
+ * Battle contract, mirroring the server's `protocol::battle` crate (server PR #24/#25,
+ * fixtures in `crates/protocol/fixtures/battle/`). Battle frames carry no `seq`/`state_version`.
+ */
+
+export type BattleId = number;
+export type Tick = number;
+/** `[x, y]` in battle-map units. */
+export type Vec2 = readonly [number, number];
+
+export type BattleSide = 'allied' | 'hostile';
+
+/** Static per-unit info; sent once in the start info / snapshot, never in frames. */
+export interface BattleUnitInfo {
+  id: EntityId;
+  side: BattleSide;
+  is_player: boolean;
+  max_hp: number;
+  max_mp: number;
+}
+
+/** `battle_started` event payload and `battle_snapshot.start`. */
+export interface BattleStartInfo {
+  battle_id: BattleId;
+  map: { width: number; height: number };
+  /** Server tick period; the view interpolates between two frames over this time. */
+  tick_ms: number;
+  max_ticks: number;
+  units: BattleUnitInfo[];
+}
+
+export const UNIT_STATES = ['idle', 'moving', 'attacking', 'casting', 'defeated'] as const;
+export type UnitState = (typeof UNIT_STATES)[number];
+
+/** Remaining cooldown of one skill; only skills on cooldown are listed. */
+export interface Cooldown {
+  skill: string;
+  ticks: number;
+}
+
+/** A unit's state at the end of a tick. */
+export interface FrameUnit {
+  id: EntityId;
+  pos: Vec2;
+  hp: number;
+  mp: number;
+  /** Omitted on the wire when empty; the decoder fills `[]`. */
+  cd: Cooldown[];
+  state: UnitState;
+}
+
+/** What happened this tick, tagged on `type`. */
+export type FrameEvent =
+  | {
+      type: 'attacked';
+      attacker: EntityId;
+      target: EntityId;
+      hit: boolean;
+      damage: number;
+      target_hp: number;
+    }
+  | { type: 'defeated'; unit: EntityId }
+  | { type: 'skill_used'; unit: EntityId; skill: string; target?: EntityId }
+  | { type: 'tame_attempted'; unit: EntityId; target: EntityId; success: boolean };
+
+export interface BattleFrame {
+  battle_id: BattleId;
+  tick: Tick;
+  units: FrameUnit[];
+  /** Omitted on the wire when empty; the decoder fills `[]`. */
+  events: FrameEvent[];
+}
+
+/** WebSocket battle messages, tagged on `kind`. Not replayed after a reconnect. */
+export type BattleMessage =
+  | ({ kind: 'battle_frame' } & BattleFrame)
+  | { kind: 'battle_snapshot'; start: BattleStartInfo; frame: BattleFrame };
+
+export type BattleResult =
+  | { type: 'victory'; experience: number; gold: number; drops: string[] }
+  | {
+      type: 'defeat';
+      hp_recovery_ratio: number;
+      experience_loss_ratio: number;
+      injured_units: EntityId[];
+    }
+  | { type: 'fled' }
+  | { type: 'draw' };
+
+/** A monster tamed in this battle (server PR #26). It left the battle when tamed. */
+export interface TamedInfo {
+  /** The tamed monster's battle unit id. */
+  id: EntityId;
+  species?: SpeciesId;
+  /** HP at capture. */
+  hp: number;
+  max_hp: number;
+}
+
+/** `battle_ended` event payload. */
+export interface BattleEnd {
+  battle_id: BattleId;
+  tick: Tick;
+  result: BattleResult;
+  /**
+   * Monsters tamed in this battle; kept even when the result is not a victory. Omitted on the
+   * wire when empty; the decoder fills `[]`. Taming the last hostile ends the battle as a
+   * victory with no bounty from it.
+   */
+  tamed: TamedInfo[];
+}

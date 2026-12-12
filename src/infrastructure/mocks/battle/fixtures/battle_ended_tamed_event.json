@@ -1,0 +1,12 @@
+{
+  "seq": 53,
+  "state_version": 1252,
+  "text": "전투에서 승리했다.",
+  "kind": "battle_ended",
+  "payload": {
+    "battle_id": 7,
+    "tick": 31,
+    "result": { "type": "victory", "experience": 0, "gold": 0, "drops": [] },
+    "tamed": [{ "id": 2, "species": "wolf", "hp": 18, "max_hp": 40 }]
+  }
+}

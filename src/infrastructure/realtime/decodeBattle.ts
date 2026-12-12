@@ -1,0 +1,93 @@
+import type {
+  BattleEnd,
+  BattleFrame,
+  BattleMessage,
+  BattleStartInfo,
+  FrameEvent,
+  FrameUnit,
+  TamedInfo,
+} from '@/domain/battle';
+import { UNIT_STATES } from '@/domain/battle';
+
+const isObject = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+function decodeUnit(u: unknown): FrameUnit | null {
+  if (!isObject(u) || !isNum(u.id) || !isNum(u.hp) || !isNum(u.mp)) return null;
+  const { pos } = u;
+  if (!Array.isArray(pos) || pos.length !== 2 || !isNum(pos[0]) || !isNum(pos[1])) return null;
+  if (!UNIT_STATES.includes(u.state as FrameUnit['state'])) return null;
+  const cd = u.cd === undefined ? [] : u.cd;
+  if (!Array.isArray(cd)) return null;
+  return { ...(u as unknown as FrameUnit), pos: [pos[0], pos[1]], cd: cd as FrameUnit['cd'] };
+}
+
+/** Frame events are display data; unknown `type`s (newer server) are dropped, not fatal. */
+const FRAME_EVENT_TYPES = new Set(['attacked', 'defeated', 'skill_used', 'tame_attempted']);
+
+export function decodeFrame(body: unknown): BattleFrame | null {
+  if (!isObject(body) || !isNum(body.battle_id) || !isNum(body.tick)) return null;
+  if (!Array.isArray(body.units)) return null;
+  const units: FrameUnit[] = [];
+  for (const raw of body.units) {
+    const unit = decodeUnit(raw);
+    if (!unit) return null;
+    units.push(unit);
+  }
+  const rawEvents = body.events === undefined ? [] : body.events;
+  if (!Array.isArray(rawEvents)) return null;
+  const events = rawEvents.filter(
+    (e): e is FrameEvent => isObject(e) && FRAME_EVENT_TYPES.has(e.type as string),
+  );
+  return { battle_id: body.battle_id, tick: body.tick, units, events };
+}
+
+export function isBattleStart(v: unknown): v is BattleStartInfo {
+  return (
+    isObject(v) &&
+    isNum(v.battle_id) &&
+    isObject(v.map) &&
+    isNum(v.map.width) &&
+    isNum(v.map.height) &&
+    isNum(v.tick_ms) &&
+    isNum(v.max_ticks) &&
+    Array.isArray(v.units)
+  );
+}
+
+/** Validates a `battle_frame` / `battle_snapshot` body and fills the omitted-when-empty fields. */
+export function decodeBattleMessage(body: Record<string, unknown>): BattleMessage | null {
+  if (body.kind === 'battle_frame') {
+    const frame = decodeFrame(body);
+    return frame && { kind: 'battle_frame', ...frame };
+  }
+  if (body.kind === 'battle_snapshot') {
+    const frame = decodeFrame(body.frame);
+    return frame && isBattleStart(body.start)
+      ? { kind: 'battle_snapshot', start: body.start, frame }
+      : null;
+  }
+  return null;
+}
+
+function decodeTamed(t: unknown): TamedInfo | null {
+  if (!isObject(t) || !isNum(t.id) || !isNum(t.hp) || !isNum(t.max_hp)) return null;
+  if (t.species !== undefined && typeof t.species !== 'string') return null;
+  return t as unknown as TamedInfo;
+}
+
+/** `battle_ended` payload; `tamed` is omitted on the wire when empty, so fill `[]`. */
+export function decodeBattleEnd(p: Record<string, unknown>): BattleEnd | null {
+  if (!isNum(p.battle_id) || !isNum(p.tick) || !isObject(p.result)) return null;
+  if (typeof p.result.type !== 'string') return null;
+  const raw = p.tamed === undefined ? [] : p.tamed;
+  if (!Array.isArray(raw)) return null;
+  const tamed: TamedInfo[] = [];
+  for (const r of raw) {
+    const t = decodeTamed(r);
+    if (!t) return null;
+    tamed.push(t);
+  }
+  return { battle_id: p.battle_id, tick: p.tick, result: p.result as BattleEnd['result'], tamed };
+}

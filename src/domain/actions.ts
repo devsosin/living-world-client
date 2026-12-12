@@ -1,6 +1,7 @@
+import { BATTLE_ERROR_STATUS } from './battle/errors';
 import type { GameSeconds, StateVersion } from './types';
 
-/** Non-combat action ids (combat inputs are added in client#8). */
+/** Non-combat action ids (battle inputs: `domain/battle/input.ts`). */
 export const ACTION_IDS = [
   'move_to_location',
   'cancel_move',
@@ -49,6 +50,7 @@ export const ERROR_STATUS = {
   NOT_MOVING: 422,
   SQUAD_FULL: 422,
   TARGET_NOT_FOUND: 404,
+  ...BATTLE_ERROR_STATUS,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;
 

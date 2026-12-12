@@ -18,6 +18,6 @@ export class ApiError extends Error {
 
   /** `expected_state_version` mismatch (409): refetch the snapshot, do not retry blindly. */
   get isStale(): boolean {
-    return this.status === 409;
+    return this.code === 'STALE_STATE_VERSION' || (this.code === null && this.status === 409);
   }
 }

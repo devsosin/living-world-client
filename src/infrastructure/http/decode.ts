@@ -1,3 +1,4 @@
+import type { BattleInputAccepted } from '@/domain/battle';
 import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
 import type { WorldSnapshot } from '@/domain/snapshot';
 
@@ -40,6 +41,13 @@ export function decodeAccepted(body: unknown): ActionAccepted {
   need(typeof body.state_version === 'number', 'action.state_version');
   need(typeof body.real_duration_seconds === 'number', 'action.real_duration_seconds');
   return body as unknown as ActionAccepted;
+}
+
+export function decodeBattleAccepted(body: unknown): BattleInputAccepted {
+  need(isObject(body) && body.status === 'accepted', 'battle input response status');
+  need(typeof body.battle_id === 'number', 'battle input.battle_id');
+  need(typeof body.applied_tick === 'number', 'battle input.applied_tick');
+  return { battle_id: body.battle_id, applied_tick: body.applied_tick };
 }
 
 /** Returns null when the body is not the `{status: 'rejected', ...}` error shape. */
