@@ -1,0 +1,146 @@
+import {
+  FLEE_ZONE_WIDTH,
+  interpolateUnits,
+  type BattleFrame,
+  type BattleSide,
+  type BattleStartInfo,
+  type Cooldown,
+  type TameAttempt,
+  type UnitState,
+  type Vec2,
+} from '@/domain/battle';
+import type { EntityId } from '@/domain/types';
+
+/**
+ * Renderer-neutral data for the battle field, like `mapView` for the map: what to draw, with no
+ * SVG or React in it. `BattleField` is one renderer; a canvas one can take the same view later.
+ */
+export interface UnitMarker {
+  id: EntityId;
+  label: string;
+  side: BattleSide;
+  isPlayer: boolean;
+  /** Interpolated position in battle-map units. */
+  pos: Vec2;
+  hp: number;
+  maxHp: number;
+  hpRatio: number;
+  mp: number;
+  maxMp: number;
+  state: UnitState;
+  defeated: boolean;
+  casting: boolean;
+  cooldowns: Cooldown[];
+  /** Text for assistive tech. */
+  description: string;
+}
+
+/** Feedback for a recent tame attempt, drawn at the target. */
+export interface TameFlash {
+  pos: Vec2;
+  success: boolean;
+  text: string;
+}
+
+export interface BattleFieldView {
+  width: number;
+  height: number;
+  fleeZoneWidth: number;
+  units: UnitMarker[];
+  flash: TameFlash | null;
+}
+
+export const STATE_LABEL: Record<UnitState, string> = {
+  idle: '대기',
+  moving: '이동',
+  attacking: '공격',
+  casting: '시전 중',
+  defeated: '쓰러짐',
+};
+
+export const SIDE_LABEL: Record<BattleSide, string> = { allied: '아군', hostile: '적' };
+
+/** A tame attempt is flashed on the field for this many ticks after it happened. */
+export const TAME_FLASH_TICKS = 4;
+
+/** Display names by unit id: "나" for the player, "아군 2" / "적 1" numbered in start order. */
+export function unitLabels(start: BattleStartInfo): Map<EntityId, string> {
+  const count: Record<BattleSide, number> = { allied: 0, hostile: 0 };
+  return new Map(
+    start.units.map((u) => {
+      count[u.side] += 1;
+      return [u.id, u.is_player ? '나' : `${SIDE_LABEL[u.side]} ${count[u.side]}`];
+    }),
+  );
+}
+
+/** Draw order: the fallen first, the player last, so the player is never hidden. */
+function drawOrder(a: UnitMarker, b: UnitMarker): number {
+  const rank = (u: UnitMarker) => (u.isPlayer ? 2 : u.defeated ? 0 : 1);
+  return rank(a) - rank(b);
+}
+
+function tameFlash(
+  attempts: TameAttempt[],
+  previous: BattleFrame | null,
+  current: BattleFrame,
+  labels: Map<EntityId, string>,
+): TameFlash | null {
+  const last = attempts.at(-1);
+  if (!last || current.tick - last.tick > TAME_FLASH_TICKS) return null;
+  // On success the target has already left the frame, so fall back to where it last stood.
+  const at = [current, previous]
+    .flatMap((f) => f?.units ?? [])
+    .find((u) => u.id === last.target)?.pos;
+  if (!at) return null;
+  const name = labels.get(last.target) ?? '대상';
+  return {
+    pos: at,
+    success: last.success,
+    text: last.success ? `${name} 포획 성공!` : `${name} 포획 실패`,
+  };
+}
+
+/** `t` is the 0..1 progress from `previous` to `current`; HP, MP and state are always `current`'s. */
+export function buildBattleView(
+  start: BattleStartInfo,
+  previous: BattleFrame | null,
+  current: BattleFrame,
+  t: number,
+  attempts: TameAttempt[],
+): BattleFieldView {
+  const labels = unitLabels(start);
+  const info = new Map(start.units.map((u) => [u.id, u]));
+  const units = interpolateUnits(previous, current, t).flatMap<UnitMarker>((u) => {
+    const meta = info.get(u.id);
+    if (!meta) return [];
+    const label = labels.get(u.id) ?? String(u.id);
+    const defeated = u.state === 'defeated' || u.hp <= 0;
+    return [
+      {
+        id: u.id,
+        label,
+        side: meta.side,
+        isPlayer: meta.is_player,
+        pos: u.pos,
+        hp: u.hp,
+        maxHp: meta.max_hp,
+        hpRatio: meta.max_hp > 0 ? Math.min(1, Math.max(0, u.hp / meta.max_hp)) : 0,
+        mp: u.mp,
+        maxMp: meta.max_mp,
+        state: u.state,
+        defeated,
+        casting: u.state === 'casting',
+        cooldowns: u.cd,
+        description: `${SIDE_LABEL[meta.side]} ${label}: HP ${u.hp}/${meta.max_hp}, ${STATE_LABEL[u.state]}`,
+      },
+    ];
+  });
+  return {
+    width: start.map.width,
+    height: start.map.height,
+    fleeZoneWidth: FLEE_ZONE_WIDTH,
+    units: units.sort(drawOrder),
+    flash: tameFlash(attempts, previous, current, labels),
+  };
+}

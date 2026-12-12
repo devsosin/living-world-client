@@ -1,0 +1,87 @@
+import type { UnitMarker } from './fieldView';
+
+const R = 0.65;
+const BAR_W = 2.2;
+const BAR_H = 0.3;
+
+/** Allies are circles, enemies triangles, so the side is readable without colour. */
+function Body({ unit }: { unit: UnitMarker }) {
+  const fill = unit.side === 'allied' ? 'fill-sky-400' : 'fill-rose-500';
+  const stroke = unit.casting ? 'stroke-amber-300' : 'stroke-neutral-950';
+  const cls = `${fill} ${stroke}`;
+  if (unit.side === 'allied') return <circle r={R} strokeWidth={0.15} className={cls} />;
+  const d = R * 1.25;
+  return (
+    <polygon
+      points={`0,${-d} ${d},${d * 0.8} ${-d},${d * 0.8}`}
+      strokeWidth={0.15}
+      className={cls}
+    />
+  );
+}
+
+/** One unit: body, player highlight, casting ring, cooldown pip, HP bar and name. */
+export function UnitGlyph({ unit }: { unit: UnitMarker }) {
+  const [x, y] = unit.pos;
+  const onCooldown = unit.cooldowns.length > 0;
+  return (
+    <g
+      transform={`translate(${x} ${y})`}
+      opacity={unit.defeated ? 0.4 : 1}
+      data-testid={`unit-${unit.id}`}
+      data-side={unit.side}
+      data-x={x.toFixed(2)}
+      data-y={y.toFixed(2)}
+      data-state={unit.state}
+    >
+      {unit.isPlayer && (
+        <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
+      )}
+      {unit.casting && (
+        <circle
+          r={R * 1.35}
+          fill="none"
+          strokeWidth={0.12}
+          strokeDasharray="0.3 0.25"
+          className="stroke-amber-300 motion-safe:animate-pulse"
+        />
+      )}
+      <Body unit={unit} />
+      {unit.defeated && (
+        <text textAnchor="middle" y={0.25} fontSize={0.9} className="fill-white">
+          ✕
+        </text>
+      )}
+      {!unit.defeated && (
+        <g transform={`translate(${-BAR_W / 2} ${-R * 1.7 - 0.55})`}>
+          <rect width={BAR_W} height={BAR_H} className="fill-neutral-800" />
+          <rect
+            width={BAR_W * unit.hpRatio}
+            height={BAR_H}
+            className={unit.hpRatio <= 0.3 ? 'fill-rose-400' : 'fill-emerald-400'}
+          />
+          <rect
+            width={BAR_W}
+            height={BAR_H}
+            fill="none"
+            strokeWidth={0.05}
+            className="stroke-neutral-300"
+          />
+        </g>
+      )}
+      <text
+        textAnchor="middle"
+        y={R * 1.7 + 0.85}
+        fontSize={0.75}
+        className="fill-neutral-100"
+        paintOrder="stroke"
+        strokeWidth={0.18}
+        stroke="#0a0a0a"
+      >
+        {unit.label}
+        {unit.casting ? ' ✦' : ''}
+        {onCooldown && !unit.casting ? ' ⏱' : ''}
+      </text>
+    </g>
+  );
+}

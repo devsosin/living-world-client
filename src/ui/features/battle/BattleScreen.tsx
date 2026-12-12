@@ -1,0 +1,64 @@
+import { useMemo } from 'react';
+import type { BattleStartInfo } from '@/domain/battle';
+import { useBattleStore } from '@/ui/hooks/useBattleStore';
+import { BattleField } from './BattleField';
+import { BattleHud } from './BattleHud';
+import { TextLog } from './TextLog';
+import { BattleResult } from './BattleResult';
+import { buildBattleView } from './fieldView';
+import { useBattleLog } from './useBattleLog';
+import { useFrameProgress } from './useFrameProgress';
+
+/**
+ * The battle screen: field with interpolated units, HUD, text log, and the result once the
+ * server ends the battle. Shown only while the store has a battle (`phase !== 'idle'`); the
+ * view never decides an outcome, it waits for `battle_ended`.
+ */
+export function BattleScreen({ className }: { className?: string }) {
+  const start = useBattleStore((s) => s.start);
+  if (!start) return null;
+  return <Battle key={start.battle_id} start={start} className={className} />;
+}
+
+function Battle({ start, className }: { start: BattleStartInfo; className?: string }) {
+  const { phase, previous, current, receivedAt, end, tameAttempts, clear } = useBattleStore(
+    (s) => s,
+  );
+  const t = useFrameProgress(receivedAt, start.tick_ms);
+  const view = useMemo(
+    () => (current ? buildBattleView(start, previous, current, t, tameAttempts) : null),
+    [start, previous, current, t, tameAttempts],
+  );
+  const log = useBattleLog(start, current);
+  const player = view?.units.find((u) => u.isPlayer) ?? null;
+  const lastAttempt = tameAttempts.at(-1);
+
+  return (
+    <section aria-label="전투 화면" className={`relative flex min-h-0 flex-col ${className ?? ''}`}>
+      <div className="relative min-h-0 flex-1 p-2">
+        {view ? (
+          <BattleField view={view} />
+        ) : (
+          <p className="m-auto text-neutral-400">전투 준비 중…</p>
+        )}
+        {phase === 'ended' && end && (
+          <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
+            <BattleResult end={end} onDismiss={clear} />
+          </div>
+        )}
+      </div>
+      <BattleHud start={start} frame={current} player={player} ended={phase === 'ended'} />
+      {lastAttempt && (
+        <p role="status" className="px-2 text-sm">
+          포획 시도: {lastAttempt.success ? '성공' : '실패'}
+        </p>
+      )}
+      <ul className="sr-only" aria-label="유닛 상태">
+        {view?.units.map((u) => (
+          <li key={u.id}>{u.description}</li>
+        ))}
+      </ul>
+      <TextLog lines={log} className="max-h-24 shrink-0 px-2 pb-2 md:max-h-36" />
+    </section>
+  );
+}
