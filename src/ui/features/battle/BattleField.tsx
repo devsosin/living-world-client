@@ -1,18 +1,37 @@
+import type { MouseEvent } from 'react';
+import type { Vec2 } from '@/domain/battle';
 import type { BattleFieldView } from './fieldView';
 import { UnitGlyph } from './UnitGlyph';
+
+import { pointToMap } from './pointToMap';
 
 const PAD = 1;
 
 /** SVG renderer of a `BattleFieldView`: map rectangle, flee zone, units, tame feedback. */
-export function BattleField({ view, className }: { view: BattleFieldView; className?: string }) {
+interface Props {
+  view: BattleFieldView;
+  className?: string;
+  /** Where the player ordered a manual move (shown until arrival or "자동"). */
+  moveTarget?: Vec2 | null;
+  /** A tap/click on the field, in map units. Omit to make the field read-only. */
+  onMoveTo?: (to: Vec2) => void;
+}
+
+export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
   const { width, height, fleeZoneWidth: z } = view;
+  const onClick = (e: MouseEvent<SVGSVGElement>) => {
+    if (!onMoveTo) return;
+    const to = pointToMap(e.currentTarget.getBoundingClientRect(), view, PAD, e.clientX, e.clientY);
+    if (to) onMoveTo(to);
+  };
   return (
     <svg
       role="img"
       aria-label={`전투 필드 ${width}×${height}. 유닛 ${view.units.length}`}
       viewBox={`${-PAD} ${-PAD} ${width + PAD * 2} ${height + PAD * 2}`}
       preserveAspectRatio="xMidYMid meet"
-      className={`block h-full w-full ${className ?? ''}`}
+      onClick={onClick}
+      className={`block h-full w-full touch-manipulation ${onMoveTo ? 'cursor-crosshair' : ''} ${className ?? ''}`}
     >
       <rect
         width={width}
@@ -46,6 +65,12 @@ export function BattleField({ view, className }: { view: BattleFieldView; classN
       >
         도주 구역
       </text>
+      {moveTarget && (
+        <g data-testid="move-target" transform={`translate(${moveTarget[0]} ${moveTarget[1]})`}>
+          <circle r={0.7} fill="none" strokeWidth={0.12} className="stroke-sky-300" />
+          <path d="M-0.4 0H0.4M0 -0.4V0.4" strokeWidth={0.12} className="stroke-sky-300" />
+        </g>
+      )}
       {view.units.map((u) => (
         <UnitGlyph key={u.id} unit={u} />
       ))}

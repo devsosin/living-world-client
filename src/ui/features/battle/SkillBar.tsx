@@ -1,0 +1,88 @@
+import { useEffect } from 'react';
+import type { ControlButton } from './controls';
+
+interface Props {
+  buttons: ControlButton[];
+  pending: boolean;
+  /** The player is steering by hand; "자동" hands control back. */
+  manual: boolean;
+  error: string | null;
+  onUse: (button: ControlButton) => void;
+  onAuto: () => void;
+}
+
+const btn =
+  'flex min-h-12 min-w-16 flex-1 flex-col items-center justify-center rounded border px-2 py-1 text-sm md:flex-none md:min-w-24';
+const on = 'border-amber-300 bg-neutral-800 hover:bg-neutral-700';
+const off = 'cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500';
+
+/** Keys 1-3 trigger the buttons that are enabled, A returns to auto; ignored while typing. */
+function useShortcuts(
+  buttons: ControlButton[],
+  pending: boolean,
+  onUse: Props['onUse'],
+  auto: () => void,
+) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.ctrlKey || e.metaKey || e.altKey || t?.closest('input,textarea,select')) return;
+      if (e.key.toLowerCase() === 'a') return auto();
+      const hit = buttons.find((b) => b.shortcut === e.key);
+      if (hit?.enabled && !pending) onUse(hit);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [buttons, pending, onUse, auto]);
+}
+
+/**
+ * Skill and tame buttons exactly as the server's candidates allow, plus the "자동" button.
+ * A disabled button is a real `disabled` control, so a click cannot send a request.
+ */
+export function SkillBar({ buttons, pending, manual, error, onUse, onAuto }: Props) {
+  useShortcuts(buttons, pending, onUse, () => manual && onAuto());
+  return (
+    <section aria-label="전투 입력" className="flex flex-col gap-1 px-2 pb-1">
+      <div className="flex flex-wrap gap-2">
+        {buttons.map((b) => (
+          <button
+            key={b.key}
+            type="button"
+            disabled={!b.enabled || pending}
+            aria-keyshortcuts={b.shortcut || undefined}
+            onClick={() => onUse(b)}
+            className={`${btn} ${b.enabled ? on : off}`}
+          >
+            <span>
+              {b.shortcut && <kbd className="mr-1 text-xs text-neutral-400">{b.shortcut}</kbd>}
+              {b.label}
+            </span>
+            {b.cooldownSeconds !== null && (
+              <span className="text-xs">⏱ {b.cooldownSeconds.toFixed(1)}초</span>
+            )}
+            {b.hint && <span className="text-xs">{b.hint}</span>}
+          </button>
+        ))}
+        <button
+          type="button"
+          disabled={!manual || pending}
+          aria-pressed={!manual}
+          aria-keyshortcuts="a"
+          onClick={onAuto}
+          className={`${btn} ${manual ? on : 'border-neutral-600 bg-neutral-900 text-neutral-300'} md:ml-auto`}
+        >
+          <span>
+            <kbd className="mr-1 text-xs text-neutral-400">A</kbd>자동
+          </span>
+          <span className="text-xs">{manual ? '직접 이동 중' : '자동 행동 중'}</span>
+        </button>
+      </div>
+      <p className="min-h-5 text-xs text-neutral-300">
+        {pending && <span role="status">전송 중…</span>}
+        {error && !pending && <span role="alert">거절됨: {error}</span>}
+        {!pending && !error && '맵을 눌러 이동 · 가장자리 구역으로 가면 도주'}
+      </p>
+    </section>
+  );
+}
