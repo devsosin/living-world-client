@@ -1,6 +1,12 @@
 import type { ApiPort } from '@/application/ports';
 import { ApiError } from '@/application/errors';
-import { decodeAccepted, decodeBattleAccepted, decodeRejected, decodeSnapshot } from './decode';
+import {
+  decodeAccepted,
+  decodePathPreview,
+  decodeBattleAccepted,
+  decodeRejected,
+  decodeSnapshot,
+} from './decode';
 
 /** Same-origin API prefix (dev proxy / reverse proxy forwards it to the Rust server). */
 const API_PREFIX = '/api';
@@ -42,6 +48,10 @@ export function createHttpApi(worldId: string): ApiPort {
         idempotency_key: idempotencyKey,
       });
       return decodeAccepted(await apiFetch(`${base}/actions`, { method: 'POST', body }));
+    },
+    async previewPath(target, signal) {
+      const query = new URLSearchParams({ x: String(target.x), y: String(target.y) });
+      return decodePathPreview(await apiFetch(`${base}/path_preview?${query}`, { signal }));
     },
     async submitBattleInput(battleId, input, idempotencyKey = crypto.randomUUID()) {
       const body = JSON.stringify({

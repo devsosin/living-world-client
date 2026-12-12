@@ -1,5 +1,6 @@
 import type { BattleInputAccepted } from '@/domain/battle';
 import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
+import type { PathPreview, PathView } from '@/domain/path';
 import type { WorldSnapshot } from '@/domain/snapshot';
 
 /** Boundary checks: validate the fields the client relies on once, here, then trust the types. */
@@ -36,6 +37,10 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
       (isObject(body.pending_tamed) && Array.isArray(body.pending_tamed.units)),
     'snapshot.pending_tamed',
   );
+  need(
+    body.movement == null || (isObject(body.movement) && isObject(body.movement.path)),
+    'snapshot.movement.path',
+  );
   need(typeof body.tactic === 'string', 'snapshot.tactic');
   need(Array.isArray(body.available_actions), 'snapshot.available_actions');
   return {
@@ -49,6 +54,22 @@ export function decodeAccepted(body: unknown): ActionAccepted {
   need(typeof body.state_version === 'number', 'action.state_version');
   need(typeof body.real_duration_seconds === 'number', 'action.real_duration_seconds');
   return body as unknown as ActionAccepted;
+}
+
+export function decodePathPreview(body: unknown): PathPreview {
+  need(isObject(body) && body.status === 'ok', 'path preview status');
+  need(typeof body.state_version === 'number', 'path preview.state_version');
+  const path = body.path;
+  need(
+    isObject(path) && Array.isArray(path.points) && Array.isArray(path.segments),
+    'path preview.path',
+  );
+  need(
+    path.points.length >= 2 && path.segments.length === path.points.length - 1,
+    'path preview.path legs',
+  );
+  need(typeof path.total_seconds === 'number', 'path preview.path.total_seconds');
+  return { path: path as unknown as PathView, state_version: body.state_version };
 }
 
 export function decodeBattleAccepted(body: unknown): BattleInputAccepted {

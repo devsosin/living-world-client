@@ -69,7 +69,7 @@ export function confirm(state: WorldState, body: EventBody, text: string): void 
 
 export function availableActions(state: WorldState): ActionId[] {
   if (state.movement) return ['cancel_move', 'set_tactic'];
-  const actions: ActionId[] = ['move_to_location', 'set_tactic', 'rest'];
+  const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic', 'rest'];
   if (state.pending.length > 0) {
     actions.push(state.units.length < state.slotLimit ? 'enlist_unit' : 'replace_unit');
   }

@@ -12,10 +12,10 @@ function setup(slotLimit?: number) {
       idempotency_key: `k${n++}`,
     });
   const advance = (realSeconds: number) => (t += realSeconds * 1000);
-  /** Walk to the forest (30 game minutes = 300 real seconds) and meet the wolf. */
+  /** Walk to the forest (10 km at 4 km/h = 9000 game s = 1500 real s) and meet the wolf. */
   const toForest = () => {
     send({ action_id: 'move_to_location', target_id: 'north_forest' });
-    advance(300);
+    advance(1500);
     return world.snapshot().encounter!;
   };
   return { world, send, advance, toForest };
@@ -39,21 +39,24 @@ describe('MockWorld', () => {
     expect(res.body).toMatchObject({
       status: 'accepted',
       game_start_seconds: start,
-      game_end_seconds: start + 1800,
-      real_duration_seconds: 300,
+      game_end_seconds: start + 9000,
+      real_duration_seconds: 1500,
     });
 
-    advance(150);
+    advance(750);
     const mid = world.snapshot();
     expect(mid.movement).toMatchObject({
       route: 'gate_north_forest',
       from: 'gate',
       to: 'north_forest',
+      progress: 0.5,
+      point: { x: 30, y: 65 },
+      path: { total_seconds: 9000, segments: [{ seconds: 9000 }] },
     });
     expect(mid.character.position).toMatchObject({ type: 'on_route', departed_at: start });
     expect(mid.available_actions).toEqual(['cancel_move', 'set_tactic']);
 
-    advance(150);
+    advance(750);
     const end = world.snapshot();
     expect(end.character.position).toEqual({ type: 'at_node', location: 'north_forest' });
     expect(end.movement).toBeNull();
@@ -63,25 +66,23 @@ describe('MockWorld', () => {
       'move_completed',
       'encounter_started',
     ]);
+    expect(world.events[1]).toMatchObject({ payload: { location: 'north_forest' } });
     expect(world.events.every((e) => e.text.length > 0)).toBe(true);
   });
 
-  it('cancel_move stops on the route (stopped_on_route) and emits move_cancelled { returned_to }', () => {
+  it('cancel_move stops on the path (at_point) and emits move_cancelled { point }', () => {
     const { world, send, advance } = setup();
     send({ action_id: 'move_to_location', target_id: 'north_forest' });
     advance(60);
     expect(send({ action_id: 'cancel_move' }).status).toBe(200);
     expect(world.snapshot().character.position).toEqual({
-      type: 'stopped_on_route',
-      route: 'gate_north_forest',
-      from: 'gate',
-      to: 'north_forest',
-      traveled_seconds: 360,
+      type: 'at_point',
+      point: { x: 30, y: 69.6 },
     });
     expect(world.snapshot().movement).toBeNull();
     expect(world.events.at(-1)).toMatchObject({
       kind: 'move_cancelled',
-      payload: { returned_to: 'gate' },
+      payload: { point: { x: 30, y: 69.6 } },
     });
     expect(send({ action_id: 'cancel_move' })).toMatchObject({
       status: 422,
@@ -217,7 +218,7 @@ describe('MockWorld', () => {
   it('does not capture a non-tameable orc scout', () => {
     const { send, advance, world } = setup();
     send({ action_id: 'move_to_location', target_id: 'north_forest' });
-    advance(300);
+    advance(1500);
     send({ action_id: 'move_to_location', target_id: 'gray_gorge' });
     advance(900);
     expect(world.snapshot().encounter).toMatchObject({ species: 'orc_scout', tameable: false });

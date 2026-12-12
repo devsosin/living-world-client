@@ -24,7 +24,7 @@ describe('useSnapshot / useSubmitAction', () => {
       result.current.submit.mutate({ action_id: 'move_to_location', target_id: 'north_forest' }),
     );
     await waitFor(() => expect(result.current.snapshot.data?.movement?.to).toBe('north_forest'));
-    expect(result.current.submit.data?.real_duration_seconds).toBe(300);
+    expect(result.current.submit.data?.real_duration_seconds).toBe(1500);
   });
 
   it('does not change game state before the server answers (no optimistic update)', async () => {

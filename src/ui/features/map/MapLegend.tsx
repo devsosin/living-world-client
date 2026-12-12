@@ -1,4 +1,5 @@
 import { NodeGlyph } from './MapSvg';
+import { TERRAIN_ORDER, TERRAIN_STYLE } from './terrainStyle';
 import { SHAPE_LABEL, type NodeShape } from './mapView';
 
 const ENTRIES: [NodeShape, string][] = [
@@ -7,7 +8,7 @@ const ENTRIES: [NodeShape, string][] = [
   ['contested', 'fill-rose-500'],
 ];
 
-export function MapLegend() {
+export function MapLegend({ terrain }: { terrain: boolean }) {
   return (
     <ul aria-label="범례" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-300">
       {ENTRIES.map(([shape, fill]) => (
@@ -38,6 +39,15 @@ export function MapLegend() {
         />
         현재 위치
       </li>
+      {terrain &&
+        TERRAIN_ORDER.map((t) => (
+          <li key={t} className="flex items-center gap-1">
+            <svg viewBox="0 0 10 10" width="12" height="12" aria-hidden="true">
+              <rect width="10" height="10" className={TERRAIN_STYLE[t].fill} />
+            </svg>
+            {TERRAIN_STYLE[t].label}
+          </li>
+        ))}
     </ul>
   );
 }

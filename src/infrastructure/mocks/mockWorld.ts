@@ -1,9 +1,11 @@
-import { ACTION_IDS, type ActionRequest } from '@/domain/actions';
+import { ACTION_IDS, type ActionRequest, type PathPreviewResponse } from '@/domain/actions';
 import { ARMY_SLOT_LIMIT } from '@/domain/army';
 import type { TamedInfo } from '@/domain/battle';
+import type { MapPoint } from '@/domain/map';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { MockResponse } from './idempotency';
 import { cancelMove, settleArrival, startMove } from './moveActions';
+import { previewPath, startPointMove, withProgress } from './pointMoves';
 import { MOCK_MAP, TIME_SCALE } from './seed';
 import { settleTamed, tamedFromEncounter } from './tamedSettle';
 import { enlistUnit, releaseUnit, replaceUnit, rest, setTactic } from './unitActions';
@@ -66,6 +68,12 @@ export class MockWorld {
     return true;
   }
 
+  /** `GET path_preview`: read-only, the world is unchanged. */
+  previewPath(target: MapPoint | undefined): { status: number; body: PathPreviewResponse } {
+    settleArrival(this.ctx);
+    return previewPath(this.ctx, target);
+  }
+
   snapshot(): WorldSnapshot {
     settleArrival(this.ctx);
     const s = this.ctx.state;
@@ -82,7 +90,7 @@ export class MockWorld {
       army: { units: structuredClone(s.units) },
       pending_tamed: { units: structuredClone(s.pending) },
       tactic: s.tactic,
-      movement: s.movement,
+      movement: withProgress(s.movement, this.ctx.gameSeconds()),
       encounter: s.encounter,
       available_actions: availableActions(s),
     };
@@ -94,6 +102,7 @@ export class MockWorld {
       req.action_id,
       req.target_id ?? null,
       req.replace_target_id ?? null,
+      req.target ?? null,
       req.expected_state_version,
     ]);
     const replay = s.idempotency.check(req.idempotency_key, fingerprint);
@@ -125,6 +134,8 @@ export class MockWorld {
     switch (req.action_id) {
       case 'move_to_location':
         return startMove(this.ctx, req.target_id);
+      case 'move_to_point':
+        return startPointMove(this.ctx, req.target);
       case 'cancel_move':
         return cancelMove(this.ctx);
       case 'enlist_unit':

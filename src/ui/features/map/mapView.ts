@@ -1,5 +1,6 @@
-import type { GameMap, LocationKind, MapPoint } from '@/domain/map';
+import type { GameMap, LocationKind, MapPoint, Terrain } from '@/domain/map';
 import type { PlayerPlace } from '@/domain/mapPosition';
+import type { PathView } from '@/domain/path';
 import type { LocationId } from '@/domain/types';
 
 /**
@@ -35,7 +36,30 @@ export interface PlayerMarker {
   moving: boolean;
 }
 
+/** Where the player asked to go. `blocked`: the server said there is no way. */
+export interface TargetMarker {
+  point: MapPoint;
+  status: 'pending' | 'ready' | 'blocked';
+}
+
+/** A polyline the server computed: the preview before confirming, or the active move's path. */
+export interface Trail {
+  kind: 'preview' | 'active';
+  points: MapPoint[];
+}
+
+/** What the move flow adds on top of the static map. */
+export interface MapOverlay {
+  target: TargetMarker | null;
+  preview: PathView | null;
+}
+
+export const NO_OVERLAY: MapOverlay = { target: null, preview: null };
+
 export interface MapView {
+  terrain: Terrain | null;
+  trail: Trail | null;
+  target: TargetMarker | null;
   nodes: NodeMarker[];
   routes: RouteLine[];
   player: PlayerMarker | null;
@@ -59,6 +83,7 @@ export function buildMapView(
   place: PlayerPlace | null,
   selected: LocationId | null,
   locationName: (id: LocationId) => string,
+  overlay: MapOverlay = NO_OVERLAY,
 ): MapView {
   const contested = new Set(map.regions.filter((r) => r.contested).map((r) => r.id));
   const pointOf = new Map(map.locations.map((l) => [l.id, l.point]));
@@ -83,8 +108,24 @@ export function buildMapView(
     ];
   });
   let player: PlayerMarker | null = null;
+  let trail: Trail | null = overlay.preview
+    ? { kind: 'preview', points: overlay.preview.points }
+    : null;
   if (place?.kind === 'node') {
     player = { point: place.point, label: locationName(place.location), moving: false };
+  } else if (place?.kind === 'point') {
+    const { x, y } = place.point;
+    player = {
+      point: place.point,
+      label: `지도 위 (${Math.round(x)}, ${Math.round(y)})`,
+      moving: false,
+    };
+  } else if (place?.kind === 'path') {
+    const pct = Math.round(place.fraction * 100);
+    const ends =
+      place.from && place.to ? ` ${locationName(place.from)} → ${locationName(place.to)}` : '';
+    player = { point: place.point, label: `이동 중${ends} ${pct}%`, moving: true };
+    trail = { kind: 'active', points: place.path.points };
   } else if (place) {
     const pct = Math.round(place.fraction * 100);
     const what = place.moving ? '이동 중' : '경로 위에서 멈춤';
@@ -94,5 +135,12 @@ export function buildMapView(
       moving: place.moving,
     };
   }
-  return { nodes, routes, player };
+  return {
+    terrain: map.terrain ?? null,
+    trail,
+    target: overlay.target,
+    nodes,
+    routes,
+    player,
+  };
 }

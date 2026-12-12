@@ -1,12 +1,19 @@
+import type { MapPoint } from './map';
 import type { Stats } from './stats';
 import type { EntityId, GameSeconds, LocationId, RouteId } from './types';
 
 /**
  * On a node, travelling `from` → `to` on a route since `departed_at`, or stopped on a route after
  * a cancel (`traveled_seconds` game seconds from `from` toward `to`; the clock no longer matters).
+ *
+ * `at_point`: standing on an arbitrary map point (a point move ended, was cancelled or met an
+ * encounter); `on_path`: moving to a point (server PR #44).
  */
 export type Position =
   | { type: 'at_node'; location: LocationId }
+  | { type: 'at_point'; point: MapPoint }
+  /** Moving to a point (server PR #44); the path is in `movement.path`. */
+  | { type: 'on_path'; departed_at: GameSeconds; to: MapPoint }
   | {
       type: 'on_route';
       route: RouteId;

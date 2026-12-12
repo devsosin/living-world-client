@@ -1,9 +1,12 @@
 import { BATTLE_ERROR_STATUS } from './battle/errors';
+import type { MapPoint } from './map';
+import type { MoveMode, PathView } from './path';
 import type { GameSeconds, StateVersion } from './types';
 
 /** Non-combat action ids (battle inputs: `domain/battle/input.ts`). */
 export const ACTION_IDS = [
   'move_to_location',
+  'move_to_point',
   'cancel_move',
   'enlist_unit',
   'release_unit',
@@ -15,13 +18,17 @@ export type ActionId = (typeof ACTION_IDS)[number];
 
 /**
  * What the player intends. `target_id` per action:
- * `move_to_location` = location id; `enlist_unit` = pending capture's entity id (string);
+ * `move_to_location` = location id; `move_to_point` uses `target` instead; `enlist_unit` = pending capture's entity id (string);
  * `release_unit` = army unit's or pending capture's entity id (string);
  * `replace_unit` = pending capture's id, plus `replace_target_id` = the army unit to release;
  * `set_tactic` = `attack|balanced|retreat`; `cancel_move` and `rest` take none.
  */
 export interface ActionDraft {
   action_id: ActionId;
+  /** `move_to_point` destination (0..100 map coordinates). */
+  target?: MapPoint;
+  /** Travel mode of a point move; absent means `walk`. */
+  mode?: MoveMode;
   target_id?: string;
   /** Only `replace_unit` uses it. */
   replace_target_id?: string;
@@ -50,6 +57,8 @@ export const ERROR_STATUS = {
   IDEMPOTENCY_KEY_CONFLICT: 422,
   INVALID_ACTION: 422,
   NOT_ADJACENT: 422,
+  /** No way to the point (water, enclosed); also the path preview's rejection. */
+  UNREACHABLE: 422,
   ALREADY_MOVING: 422,
   NOT_MOVING: 422,
   SQUAD_FULL: 422,
@@ -65,6 +74,11 @@ export interface ApiErrorBody {
   /** Latest `state_version` at rejection. */
   state_version: StateVersion;
 }
+
+/** `GET /worlds/{id}/path_preview?x=&y=`: read-only; 422 + `UNREACHABLE` when there is no way. */
+export type PathPreviewResponse =
+  | { status: 'ok'; path: PathView; state_version: StateVersion }
+  | ({ status: 'rejected' } & ApiErrorBody);
 
 export type ActionResponse =
   ({ status: 'accepted' } & ActionAccepted) | ({ status: 'rejected' } & ApiErrorBody);

@@ -31,7 +31,8 @@ export function useMapZoom() {
       .on('zoom', (event) => {
         layer.setAttribute('transform', event.transform.toString());
       });
-    select(svg).call(behavior);
+    // Double click/tap must not zoom: a second tap is a new target.
+    select(svg).call(behavior).on('dblclick.zoom', null);
     return () => {
       select(svg).on('.zoom', null);
     };

@@ -1,12 +1,14 @@
-import { SPECIES, ENCOUNTER_AT, MOCK_MAP, TIME_SCALE } from './seed';
+import type { Movement } from '@/domain/movement';
+import { routeTravel } from '@/domain/routeTravel';
+import { cancelPointMove, settlePointMove } from './pointMoves';
+import { MOCK_MAP, TIME_SCALE } from './seed';
 import { accept, confirm, reject, type Ctx } from './worldState';
 import type { MockResponse } from './idempotency';
 
 /** move_to_location: target must be a location joined to the current node by an open route. */
 export function startMove({ state, gameSeconds }: Ctx, targetId: string | undefined): MockResponse {
-  if (!MOCK_MAP.locations.some((l) => l.id === targetId)) {
-    return reject(state, 'TARGET_NOT_FOUND', '목적지를 찾을 수 없습니다.');
-  }
+  const target = MOCK_MAP.locations.find((l) => l.id === targetId);
+  if (!target) return reject(state, 'TARGET_NOT_FOUND', '목적지를 찾을 수 없습니다.');
   if (state.movement) return reject(state, 'ALREADY_MOVING', '이미 이동 중입니다.');
   const here = state.character.position;
   const route =
@@ -14,73 +16,58 @@ export function startMove({ state, gameSeconds }: Ctx, targetId: string | undefi
       ? MOCK_MAP.routes.find(
           (r) =>
             !r.blocked &&
-            ((r.a === here.location && r.b === targetId) ||
-              (r.b === here.location && r.a === targetId)),
+            ((r.a === here.location && r.b === target.id) ||
+              (r.b === here.location && r.a === target.id)),
         )
       : undefined;
-  if (here.type !== 'at_node' || !route) {
+  const from =
+    here.type === 'at_node' ? MOCK_MAP.locations.find((l) => l.id === here.location) : undefined;
+  const travel = route && routeTravel(MOCK_MAP, route);
+  if (here.type !== 'at_node' || !route || !from || !travel) {
     return reject(state, 'NOT_ADJACENT', '바로 이동할 수 없는 곳입니다.');
   }
 
   const start = gameSeconds();
-  const end = start + route.duration_minutes * 60;
-  state.movement = {
+  const end = start + travel.seconds;
+  // A location move is a one-leg path (server PR #44) that also names its route and ends.
+  const movement: Movement = {
     route: route.id,
-    from: here.location,
-    to: targetId as string,
+    from: from.id,
+    to: target.id,
+    path: {
+      mode: 'walk',
+      points: [from.point, target.point],
+      segments: [{ distance_km: Math.round(travel.km * 10) / 10, seconds: travel.seconds }],
+      total_seconds: travel.seconds,
+      total_distance_km: Math.round(travel.km * 10) / 10,
+    },
     started_at_seconds: start,
     arrives_at_seconds: end,
   };
+  state.movement = movement;
   state.character.position = {
     type: 'on_route',
     route: route.id,
-    from: here.location,
-    to: targetId as string,
+    from: from.id,
+    to: target.id,
     departed_at: start,
   };
   state.encounter = null;
-  confirm(state, { kind: 'move_started', payload: state.movement }, '이동을 시작했다.');
+  confirm(state, { kind: 'move_started', payload: movement }, '이동을 시작했다.');
   return accept(state, { start, end }, (end - start) / TIME_SCALE);
 }
 
-/** cancel_move: stop where the character is on the route (server: `Position::StoppedOnRoute`). */
-export function cancelMove({ state, gameSeconds }: Ctx): MockResponse {
+/** cancel_move: stop where the character is on the path (`Position::AtPoint`, event `point`). */
+export function cancelMove(ctx: Ctx): MockResponse {
+  const { state } = ctx;
   const m = state.movement;
   if (!m) return reject(state, 'NOT_MOVING', '이동 중이 아닙니다.');
-  const total = m.arrives_at_seconds - m.started_at_seconds;
-  const traveled = Math.min(total, Math.max(0, gameSeconds() - m.started_at_seconds));
-  state.character.position = {
-    type: 'stopped_on_route',
-    route: m.route,
-    from: m.from,
-    to: m.to,
-    traveled_seconds: traveled,
-  };
-  state.movement = null;
-  confirm(state, { kind: 'move_cancelled', payload: { returned_to: m.from } }, '이동을 멈췄다.');
+  cancelPointMove(ctx, m);
   return accept(state, null, 0);
 }
 
-/** Lazy world tick: resolve an arrival whose time has passed, then the encounter at the arrival. */
-export function settleArrival({ state, gameSeconds }: Ctx): void {
-  const m = state.movement;
-  if (!m || gameSeconds() < m.arrives_at_seconds) return;
-  state.character.position = { type: 'at_node', location: m.to };
-  state.movement = null;
-  confirm(state, { kind: 'move_completed', payload: { location: m.to } }, '목적지에 도착했다.');
-  const speciesId = ENCOUNTER_AT[m.to];
-  const species = speciesId ? SPECIES[speciesId] : undefined;
-  if (speciesId && species) {
-    state.encounter = {
-      id: state.nextEntityId++,
-      species: speciesId,
-      name: species.name,
-      tameable: species.capturable,
-    };
-    confirm(
-      state,
-      { kind: 'encounter_started', payload: { encounter: state.encounter } },
-      `${species.name}와(과) 마주쳤다.`,
-    );
-  }
+/** Lazy world tick: resolve what happened on the path since the last look (encounter, arrival). */
+export function settleArrival(ctx: Ctx): void {
+  const m = ctx.state.movement;
+  if (m) settlePointMove(ctx, m);
 }
