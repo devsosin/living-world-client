@@ -1,5 +1,6 @@
 import type { ActionId } from './actions';
 import type { Tactic } from './army';
+import { routeTravel } from './routeTravel';
 import type { WorldSnapshot } from './snapshot';
 
 const ACTION_LABELS: Record<ActionId, string> = {
@@ -68,7 +69,8 @@ export function moveOptions({
     if (r.blocked || (r.a !== pos.location && r.b !== pos.location)) continue;
     const id = r.a === pos.location ? r.b : r.a;
     const name = map.locations.find((l) => l.id === id)?.name ?? id;
-    options.push({ id, name, minutes: r.duration_minutes });
+    const travel = routeTravel(map, r);
+    if (travel) options.push({ id, name, minutes: Math.round(travel.seconds / 60) });
   }
   return options;
 }

@@ -1,4 +1,4 @@
-import type { MapPoint } from '@/domain/map';
+import type { Location, MapPoint } from '@/domain/map';
 import { placePlayer } from '@/domain/mapPosition';
 import type { Movement } from '@/domain/movement';
 import type { PathPreviewResponse } from '@/domain/actions';
@@ -12,7 +12,7 @@ import { accept, confirm, reject, type Ctx, type WorldState } from './worldState
 const GRID = new TerrainGrid(MOCK_MAP);
 /** Encounter check every 10 game minutes (design/04). */
 const CHECK_SECONDS = 600;
-/** Mock rule instead of the server's seeded dice: the first check made in a forest meets a wolf. */
+/** Mock rule instead of the server's seeded dice: the first check made on slow ground (forest/hills) meets a wolf. */
 const ENCOUNTER_SPECIES = ENCOUNTER_AT.north_forest ?? 'wolf';
 const FOREST_SPEED = 0.5;
 
@@ -70,6 +70,7 @@ export function startPointMove(ctx: Ctx, target: MapPoint | undefined): MockResp
     progress: 0,
     point: path.points[0],
   };
+  state.character.position = { type: 'on_path', departed_at: start, to: path.points.at(-1)! };
   state.encounter = null;
   confirm(state, { kind: 'move_started', payload: state.movement }, '이동을 시작했다.');
   return accept(state, { start, end }, (end - start) / TIME_SCALE);
@@ -77,7 +78,7 @@ export function startPointMove(ctx: Ctx, target: MapPoint | undefined): MockResp
 
 /** Snapshot view of a point move: `progress` and `point` as of now (server PR #34 fields). */
 export function withProgress(m: Movement | null, now: number): Movement | null {
-  if (!m?.path) return m;
+  if (!m) return m;
   const elapsed = now - m.started_at_seconds;
   const total = m.arrives_at_seconds - m.started_at_seconds;
   return {
@@ -89,26 +90,43 @@ export function withProgress(m: Movement | null, now: number): Movement | null {
 
 /** cancel_move of a point move: stop where the marker is. */
 export function cancelPointMove({ state, gameSeconds }: Ctx, m: Movement): void {
-  const path = m.path;
-  if (!path) return;
-  const point = sampleAt(path, gameSeconds() - m.started_at_seconds);
+  const point = sampleAt(m.path, gameSeconds() - m.started_at_seconds);
   state.character.position = { type: 'at_point', point };
   state.movement = null;
   confirm(state, { kind: 'move_cancelled', payload: { point } }, '이동을 멈췄다.');
 }
 
-function settleAt(state: WorldState, point: MapPoint): void {
+/** Ends the move at `point`: on a location's coordinates the character is at that node. */
+function settleAt(state: WorldState, point: MapPoint): Location | undefined {
   const node = MOCK_MAP.locations.find((l) => l.point.x === point.x && l.point.y === point.y);
   state.character.position = node
     ? { type: 'at_node', location: node.id }
     : { type: 'at_point', point };
   state.movement = null;
+  return node;
+}
+
+/** Mock rule: a wolf/orc waits at some locations (old arrival encounter). */
+function meetAtNode(state: WorldState, node: Location): void {
+  const speciesId = ENCOUNTER_AT[node.id];
+  const species = speciesId ? SPECIES[speciesId] : undefined;
+  if (!speciesId || !species) return;
+  state.encounter = {
+    id: state.nextEntityId++,
+    species: speciesId,
+    name: species.name,
+    tameable: species.capturable,
+  };
+  confirm(
+    state,
+    { kind: 'encounter_started', payload: { encounter: state.encounter } },
+    `${species.name}와(과) 마주쳤다.`,
+  );
 }
 
 /** Lazy tick of a point move: encounter checks every 10 game minutes, then arrival. */
 export function settlePointMove({ state, gameSeconds }: Ctx, m: Movement): void {
   const path = m.path;
-  if (!path) return;
   const now = gameSeconds();
   const last = Math.min(now, m.arrives_at_seconds);
   for (let t = m.started_at_seconds + CHECK_SECONDS; t <= last; t += CHECK_SECONDS) {
@@ -134,6 +152,8 @@ export function settlePointMove({ state, gameSeconds }: Ctx, m: Movement): void 
   if (now < m.arrives_at_seconds) return;
   const end = path.points[path.points.length - 1];
   if (!end) return;
-  settleAt(state, end);
-  confirm(state, { kind: 'move_completed', payload: { point: end } }, '목적지에 도착했다.');
+  const node = settleAt(state, end);
+  const payload = node ? { location: node.id } : { point: end };
+  confirm(state, { kind: 'move_completed', payload }, '목적지에 도착했다.');
+  if (node) meetAtNode(state, node);
 }

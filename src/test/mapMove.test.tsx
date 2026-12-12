@@ -58,7 +58,7 @@ describe('map move flow: select → preview → confirm', () => {
 
   it('unreachable shows the server reason and marks the clicked spot; no confirm possible', async () => {
     renderMap();
-    await tap(50, 55);
+    await tap(60, 50);
     expect(await screen.findByRole('alert')).toHaveTextContent('그곳에는 갈 수 없습니다.');
     expect(screen.getByTestId('target')).toHaveAttribute('data-status', 'blocked');
     expect(screen.getByRole('button', { name: '이동 확인' })).toBeDisabled();
@@ -69,7 +69,7 @@ describe('map move flow: select → preview → confirm', () => {
     renderMap();
     const node = await screen.findByRole('button', { name: /북쪽 숲, 탐험 지역/ });
     fireEvent.keyDown(node, { key: 'Enter' });
-    expect(await screen.findByText(/\(30, 35\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/\(30, 60\)/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: '이동 확인' })).toBeEnabled());
     expect(node).toHaveAttribute('aria-pressed', 'true');
   });
@@ -121,5 +121,34 @@ describe('map move flow: select → preview → confirm', () => {
     fireEvent.click(confirm);
     expect(await screen.findByText('길이 막혔다')).toBeInTheDocument();
     await svg();
+  });
+});
+
+describe('map move flow enablement', () => {
+  it('is off when the server does not offer move_to_point', async () => {
+    server.use(
+      http.get('/api/worlds/:worldId/snapshot', () =>
+        HttpResponse.json({ ...mockWorld.snapshot(), available_actions: ['rest'] }),
+      ),
+    );
+    renderMap();
+    expect(await screen.findByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+    await tap(36, 74);
+    expect(screen.queryByTestId('target')).toBeNull();
+  });
+
+  it('is on after stopping at a point (at_point), starting from that point', async () => {
+    server.use(
+      http.get('/api/worlds/:worldId/snapshot', () => {
+        const s = mockWorld.snapshot();
+        return HttpResponse.json({
+          ...s,
+          character: { ...s.character, position: { type: 'at_point', point: { x: 36, y: 74 } } },
+        });
+      }),
+    );
+    renderMap();
+    expect(await screen.findByTestId('player-marker')).toHaveAttribute('data-moving', 'false');
+    expect(screen.getByText('지도를 눌러 목적지를 고르세요.')).toBeInTheDocument();
   });
 });

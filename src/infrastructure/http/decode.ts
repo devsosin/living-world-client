@@ -37,6 +37,10 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
       (isObject(body.pending_tamed) && Array.isArray(body.pending_tamed.units)),
     'snapshot.pending_tamed',
   );
+  need(
+    body.movement == null || (isObject(body.movement) && isObject(body.movement.path)),
+    'snapshot.movement.path',
+  );
   need(typeof body.tactic === 'string', 'snapshot.tactic');
   need(Array.isArray(body.available_actions), 'snapshot.available_actions');
   return {

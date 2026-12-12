@@ -3,14 +3,15 @@ import type { PathView } from './path';
 import type { EntityId, GameSeconds, LocationId, RouteId, SpeciesId } from './types';
 
 /**
- * Move in progress. A route move has `route`/`from`/`to`; a move to a point has `path` (the
- * server's polyline). Position comes from the clock; arrival is the server's call.
+ * Move in progress: always a server `path` polyline. A location move also names `route`/`from`/`to`;
+ * a move to a point has none of them. Position comes from the clock; arrival is the server's call.
  */
 export interface Movement {
   route?: RouteId;
   from?: LocationId;
   to?: LocationId;
-  path?: PathView;
+  /** Always present (a location move is a one-leg path). */
+  path: PathView;
   started_at_seconds: GameSeconds;
   arrives_at_seconds: GameSeconds;
   /** 0..1 and position when the snapshot was read; later positions come from the clock. */

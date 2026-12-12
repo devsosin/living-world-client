@@ -17,6 +17,7 @@ export function characterStatus(
 export function positionLabel(position: Position, map: GameMap): string {
   const name = (id: string) => map.locations.find((l) => l.id === id)?.name ?? id;
   if (position.type === 'at_node') return name(position.location);
+  if (position.type === 'on_path') return '지도 위 이동 중';
   if (position.type === 'at_point') {
     return `지도 위 (${Math.round(position.point.x)}, ${Math.round(position.point.y)})`;
   }

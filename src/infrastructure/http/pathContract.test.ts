@@ -6,6 +6,7 @@ import ok from '@/infrastructure/mocks/path/fixtures/path_preview_ok.json';
 import unreachable from '@/infrastructure/mocks/path/fixtures/path_preview_unreachable.json';
 import polyline from '@/infrastructure/mocks/path/fixtures/movement_polyline.json';
 import cancelled from '@/infrastructure/mocks/path/fixtures/event_move_cancelled_point.json';
+import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
 import { createHttpApi } from './api';
 
@@ -57,5 +58,37 @@ describe('path contract (server fixtures)', () => {
 
   it('move_cancelled carries the stop point', () => {
     expect(cancelled.payload.point).toEqual({ x: 53, y: 50 });
+  });
+});
+
+describe('snapshot movement (server PR #44)', () => {
+  const snapshotWith = (movement: unknown) =>
+    HttpResponse.json({ ...mockWorld.snapshot(), movement });
+
+  it('requires movement.path when a move is in progress', async () => {
+    server.use(
+      http.get('/api/worlds/:worldId/snapshot', () => snapshotWith({ started_at_seconds: 1 })),
+    );
+    await expect(createHttpApi('dev').getSnapshot()).rejects.toThrow(/movement\.path/);
+  });
+
+  it('accepts a point move with no route/from/to and an on_path position', async () => {
+    const m = polyline as unknown as Movement;
+    server.use(
+      http.get('/api/worlds/:worldId/snapshot', () => {
+        const s = mockWorld.snapshot();
+        return HttpResponse.json({
+          ...s,
+          character: {
+            ...s.character,
+            position: { type: 'on_path', departed_at: 1000, to: { x: 62.5, y: 41 } },
+          },
+          movement: m,
+        });
+      }),
+    );
+    const snap = await createHttpApi('dev').getSnapshot();
+    expect(snap.character.position.type).toBe('on_path');
+    expect(snap.movement?.route).toBeUndefined();
   });
 });

@@ -30,7 +30,7 @@ describe('mock path preview and move_to_point', () => {
 
   it('answers UNREACHABLE (422) for water and INVALID_ACTION off the map', () => {
     const { world } = setup();
-    expect(world.previewPath({ x: 50, y: 55 })).toMatchObject({
+    expect(world.previewPath({ x: 60, y: 50 })).toMatchObject({
       status: 422,
       body: { status: 'rejected', code: 'UNREACHABLE' },
     });
@@ -39,7 +39,7 @@ describe('mock path preview and move_to_point', () => {
       body: { code: 'INVALID_ACTION' },
     });
     const { send } = setup();
-    expect(send({ action_id: 'move_to_point', target: { x: 50, y: 55 } })).toMatchObject({
+    expect(send({ action_id: 'move_to_point', target: { x: 60, y: 50 } })).toMatchObject({
       status: 422,
       body: { code: 'UNREACHABLE' },
     });

@@ -122,7 +122,9 @@ export function buildMapView(
     };
   } else if (place?.kind === 'path') {
     const pct = Math.round(place.fraction * 100);
-    player = { point: place.point, label: `이동 중 ${pct}%`, moving: true };
+    const ends =
+      place.from && place.to ? ` ${locationName(place.from)} → ${locationName(place.to)}` : '';
+    player = { point: place.point, label: `이동 중${ends} ${pct}%`, moving: true };
     trail = { kind: 'active', points: place.path.points };
   } else if (place) {
     const pct = Math.round(place.fraction * 100);
