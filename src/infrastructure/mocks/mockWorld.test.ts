@@ -106,53 +106,122 @@ describe('MockWorld', () => {
     });
   });
 
-  it('enlists the encountered wolf (unit keeps the encounter id), then releases it', () => {
-    const { world, send, toForest } = setup();
-    const enc = toForest();
-    expect(send({ action_id: 'enlist_unit', target_id: String(enc.id) }).status).toBe(200);
-    const [unit] = world.snapshot().army.units;
-    expect(unit).toMatchObject({ id: enc.id, kind: { type: 'captured_monster', species: 'wolf' } });
-    expect(world.snapshot().encounter).toBeNull();
+  it('auto-enlists a capture while a slot is free, with the unit_enlisted event', () => {
+    const { world, toForest } = setup();
+    toForest();
+    expect(world.captureEncounter()).toBe(true);
+    const snap = world.snapshot();
+    expect(snap.army.units).toHaveLength(1);
+    expect(snap.army.units[0]).toMatchObject({
+      kind: { type: 'captured_monster', species: 'wolf' },
+    });
+    expect(snap.pending_tamed.units).toEqual([]);
+    expect(snap.encounter).toBeNull();
     expect(world.events.at(-1)).toMatchObject({ kind: 'unit_enlisted' });
+  });
 
-    expect(send({ action_id: 'release_unit', target_id: String(enc.id) }).status).toBe(200);
-    expect(world.snapshot().army.units).toEqual([]);
+  it('keeps a capture pending when the army is full and offers replace, not enlist', () => {
+    const { world, toForest } = setup(0);
+    toForest();
+    world.captureEncounter();
+    const snap = world.snapshot();
+    expect(snap.army.units).toEqual([]);
+    expect(snap.pending_tamed.units).toHaveLength(1);
+    expect(snap.available_actions).toEqual(
+      expect.arrayContaining(['replace_unit', 'release_unit']),
+    );
+    expect(snap.available_actions).not.toContain('enlist_unit');
     expect(world.events.at(-1)).toMatchObject({
       kind: 'state_changed',
-      payload: { cause: { type: 'unit_released', unit_id: enc.id } },
+      payload: { cause: { type: 'tamed_pending', unit_id: snap.pending_tamed.units[0]!.id } },
     });
-    expect(send({ action_id: 'release_unit', target_id: String(enc.id) })).toMatchObject({
+  });
+
+  it('enlists a pending capture once there is room; SQUAD_FULL while full', () => {
+    const { world, send, toForest } = setup(1);
+    toForest();
+    world.captureEncounter(); // fills the only slot
+    world.settleTamed([{ id: 2, species: 'wolf', hp: 10, max_hp: 40 }]); // waits
+    const [waiting] = world.snapshot().pending_tamed.units;
+    expect(send({ action_id: 'enlist_unit', target_id: String(waiting!.id) })).toMatchObject({
+      status: 422,
+      body: { code: 'SQUAD_FULL' },
+    });
+    const [member] = world.snapshot().army.units;
+    send({ action_id: 'release_unit', target_id: String(member!.id) });
+    expect(send({ action_id: 'enlist_unit', target_id: String(waiting!.id) }).status).toBe(200);
+    expect(world.snapshot().army.units.map((u) => u.id)).toEqual([waiting!.id]);
+    expect(world.snapshot().pending_tamed.units).toEqual([]);
+  });
+
+  it('replace_unit swaps a pending capture with the chosen army unit', () => {
+    const { world, send } = setup(1);
+    world.settleTamed([{ id: 1, species: 'wolf', hp: 40, max_hp: 40 }]);
+    world.settleTamed([{ id: 2, species: 'wolf', hp: 5, max_hp: 40 }]);
+    const [member] = world.snapshot().army.units;
+    const [waiting] = world.snapshot().pending_tamed.units;
+    const missing = send({
+      action_id: 'replace_unit',
+      target_id: String(waiting!.id),
+      replace_target_id: '9999',
+    });
+    expect(missing).toMatchObject({ status: 404, body: { code: 'TARGET_NOT_FOUND' } });
+    const ok = send({
+      action_id: 'replace_unit',
+      target_id: String(waiting!.id),
+      replace_target_id: String(member!.id),
+    });
+    expect(ok.status).toBe(200);
+    expect(world.snapshot().army.units.map((u) => u.id)).toEqual([waiting!.id]);
+    expect(world.snapshot().pending_tamed.units).toEqual([]);
+    expect(world.events.at(-2)).toMatchObject({
+      payload: { cause: { type: 'unit_released', unit_id: member!.id } },
+    });
+    expect(world.events.at(-1)).toMatchObject({ kind: 'unit_enlisted' });
+  });
+
+  it('releases a pending capture', () => {
+    const { world, send } = setup(0);
+    world.settleTamed([{ id: 1, species: 'wolf', hp: 40, max_hp: 40 }]);
+    const [waiting] = world.snapshot().pending_tamed.units;
+    expect(send({ action_id: 'release_unit', target_id: String(waiting!.id) }).status).toBe(200);
+    expect(world.snapshot().pending_tamed.units).toEqual([]);
+    expect(send({ action_id: 'release_unit', target_id: String(waiting!.id) })).toMatchObject({
       status: 404,
       body: { code: 'TARGET_NOT_FOUND' },
     });
   });
 
-  it('a full army rejects enlisting with SQUAD_FULL', () => {
-    const { world, send, advance, toForest } = setup(1);
-    send({ action_id: 'enlist_unit', target_id: String(toForest().id) });
-    send({ action_id: 'move_to_location', target_id: 'gate' });
-    advance(300);
-    const again = toForest();
-    expect(send({ action_id: 'enlist_unit', target_id: String(again.id) })).toMatchObject({
-      status: 422,
-      body: { code: 'SQUAD_FULL' },
+  it('a 4th waiting capture auto-releases the oldest with pending_auto_released', () => {
+    const { world } = setup(0);
+    for (let i = 1; i <= 4; i++) {
+      world.settleTamed([{ id: i, species: 'wolf', hp: 40, max_hp: 40 }]);
+    }
+    const ids = world.snapshot().pending_tamed.units.map((u) => u.id);
+    expect(ids).toHaveLength(3);
+    const first = world.events.find((e) => e.kind === 'state_changed')!;
+    const firstId = (first.payload as { cause: { unit_id: number } }).cause.unit_id;
+    expect(ids).not.toContain(firstId);
+    expect(world.events.at(-1)).toMatchObject({
+      kind: 'state_changed',
+      payload: { cause: { type: 'pending_auto_released', unit_id: firstId } },
     });
-    expect(world.snapshot().army.units).toHaveLength(1);
   });
 
-  it('refuses to enlist a non-tameable orc scout', () => {
+  it('does not block moves while captures wait', () => {
+    const { world, send } = setup(0);
+    world.settleTamed([{ id: 1, species: 'wolf', hp: 40, max_hp: 40 }]);
+    expect(send({ action_id: 'move_to_location', target_id: 'north_forest' }).status).toBe(200);
+  });
+
+  it('does not capture a non-tameable orc scout', () => {
     const { send, advance, world } = setup();
-    // gate -> north_forest -> gray_gorge (90 game minutes)
     send({ action_id: 'move_to_location', target_id: 'north_forest' });
     advance(300);
     send({ action_id: 'move_to_location', target_id: 'gray_gorge' });
     advance(900);
-    const enc = world.snapshot().encounter!;
-    expect(enc).toMatchObject({ species: 'orc_scout', tameable: false });
-    expect(send({ action_id: 'enlist_unit', target_id: String(enc.id) })).toMatchObject({
-      status: 422,
-      body: { code: 'INVALID_ACTION' },
-    });
+    expect(world.snapshot().encounter).toMatchObject({ species: 'orc_scout', tameable: false });
+    expect(world.captureEncounter()).toBe(false);
   });
 
   it('set_tactic and rest are state_changed events with a cause', () => {

@@ -7,6 +7,7 @@ export const ACTION_IDS = [
   'cancel_move',
   'enlist_unit',
   'release_unit',
+  'replace_unit',
   'set_tactic',
   'rest',
 ] as const;
@@ -14,13 +15,16 @@ export type ActionId = (typeof ACTION_IDS)[number];
 
 /**
  * What the player intends. `target_id` per action:
- * `move_to_location` = location id; `enlist_unit` = encountered unit's entity id (string);
- * `release_unit` = army unit's entity id (string); `set_tactic` = `attack|balanced|retreat`;
- * `cancel_move` and `rest` take none.
+ * `move_to_location` = location id; `enlist_unit` = pending capture's entity id (string);
+ * `release_unit` = army unit's or pending capture's entity id (string);
+ * `replace_unit` = pending capture's id, plus `replace_target_id` = the army unit to release;
+ * `set_tactic` = `attack|balanced|retreat`; `cancel_move` and `rest` take none.
  */
 export interface ActionDraft {
   action_id: ActionId;
   target_id?: string;
+  /** Only `replace_unit` uses it. */
+  replace_target_id?: string;
 }
 
 /** Wire request body of `POST /worlds/{id}/actions`. */

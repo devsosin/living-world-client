@@ -1,5 +1,5 @@
 import type { ActionId } from './actions';
-import type { Army, Tactic } from './army';
+import type { Army, PendingTamed, Tactic } from './army';
 import type { Character } from './character';
 import type { WorldClock } from './clock';
 import type { GameMap } from './map';
@@ -15,6 +15,8 @@ export interface WorldSnapshot {
   map: GameMap;
   character: Character;
   army: Army;
+  /** Captures waiting for a decision; empty when the field is absent (pre-PR #27 servers). */
+  pending_tamed: PendingTamed;
   tactic: Tactic;
   /** Null when not moving. */
   movement: Movement | null;

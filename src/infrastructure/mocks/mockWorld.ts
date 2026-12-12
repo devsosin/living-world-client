@@ -1,10 +1,12 @@
 import { ACTION_IDS, type ActionRequest } from '@/domain/actions';
 import { ARMY_SLOT_LIMIT } from '@/domain/army';
+import type { TamedInfo } from '@/domain/battle';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { MockResponse } from './idempotency';
 import { cancelMove, settleArrival, startMove } from './moveActions';
 import { MOCK_MAP, TIME_SCALE } from './seed';
-import { enlistUnit, releaseUnit, rest, setTactic } from './unitActions';
+import { settleTamed, tamedFromEncounter } from './tamedSettle';
+import { enlistUnit, releaseUnit, replaceUnit, rest, setTactic } from './unitActions';
 import {
   availableActions,
   createState,
@@ -26,14 +28,15 @@ export interface MockWorldOptions {
  */
 export class MockWorld {
   private readonly now: () => number;
+  private readonly slotLimit: number;
   private readonly ctx: Ctx;
 
   constructor(options: MockWorldOptions = {}) {
     this.now = options.now ?? Date.now;
-    const state = createState(this.now());
+    this.slotLimit = options.slotLimit ?? ARMY_SLOT_LIMIT;
+    const state = createState(this.now(), this.slotLimit);
     this.ctx = {
       state,
-      slotLimit: options.slotLimit ?? ARMY_SLOT_LIMIT,
       gameSeconds: () => gameSecondsAt(this.ctx.state, this.now()),
     };
   }
@@ -43,7 +46,24 @@ export class MockWorld {
   }
 
   reset(): void {
-    this.ctx.state = createState(this.now());
+    this.ctx.state = createState(this.now(), this.slotLimit);
+  }
+
+  /**
+   * What the server does with `battle_ended.tamed`: enlist while there is a slot, otherwise keep
+   * them waiting (max 3, the oldest auto-released). Mock stand-in until battles feed this world.
+   */
+  settleTamed(tamed: TamedInfo[]): void {
+    settleTamed(this.ctx, tamed);
+  }
+
+  /** Dev/test shortcut for "the encountered monster was captured in battle". */
+  captureEncounter(): boolean {
+    const tamed = tamedFromEncounter(this.ctx.state);
+    if (!tamed) return false;
+    this.ctx.state.encounter = null;
+    this.settleTamed([tamed]);
+    return true;
   }
 
   snapshot(): WorldSnapshot {
@@ -60,6 +80,7 @@ export class MockWorld {
       map: MOCK_MAP,
       character: structuredClone(s.character),
       army: { units: structuredClone(s.units) },
+      pending_tamed: { units: structuredClone(s.pending) },
       tactic: s.tactic,
       movement: s.movement,
       encounter: s.encounter,
@@ -72,6 +93,7 @@ export class MockWorld {
     const fingerprint = JSON.stringify([
       req.action_id,
       req.target_id ?? null,
+      req.replace_target_id ?? null,
       req.expected_state_version,
     ]);
     const replay = s.idempotency.check(req.idempotency_key, fingerprint);
@@ -109,6 +131,8 @@ export class MockWorld {
         return enlistUnit(this.ctx, req.target_id);
       case 'release_unit':
         return releaseUnit(this.ctx, req.target_id);
+      case 'replace_unit':
+        return replaceUnit(this.ctx, req.target_id, req.replace_target_id);
       case 'set_tactic':
         return setTactic(this.ctx, req.target_id);
       case 'rest':

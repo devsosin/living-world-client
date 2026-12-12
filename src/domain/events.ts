@@ -7,6 +7,10 @@ import type { EntityId, EventSeq, LocationId, StateVersion } from './types';
 export type StateChangeCause =
   | { type: 'rested'; hp: number; mp: number }
   | { type: 'unit_released'; unit_id: EntityId }
+  /** Captured but the army was full: waiting in `pending_tamed`. */
+  | { type: 'tamed_pending'; unit_id: EntityId }
+  /** A 4th waiting capture pushed out the oldest one (not a manual release). */
+  | { type: 'pending_auto_released'; unit_id: EntityId }
   | { type: 'tactic_set'; tactic: Tactic };
 
 /** `kind` + `payload` adjacent tag, as the server serializes it. */

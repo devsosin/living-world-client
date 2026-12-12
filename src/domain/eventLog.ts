@@ -1,4 +1,4 @@
-import type { EventKind, WorldEvent } from './events';
+import type { EventKind, StateChangeCause, WorldEvent } from './events';
 
 /** Keep the log bounded; older entries scroll out of memory, not out of the server's record. */
 export const MAX_LOG_ENTRIES = 200;
@@ -36,4 +36,27 @@ export function isHighlighted(kind: EventKind): boolean {
     kind === 'battle_started' ||
     kind === 'battle_ended'
   );
+}
+
+const CAUSE_LABELS: Partial<Record<StateChangeCause['type'], string>> = {
+  tamed_pending: '보류',
+  pending_auto_released: '자동 방생',
+  unit_released: '방생',
+};
+
+/** Chip label of a log entry; `state_changed` is refined by its cause (pending flow). */
+export function eventTag(event: WorldEvent): string {
+  if (event.kind === 'state_changed') {
+    return CAUSE_LABELS[event.payload.cause.type] ?? eventLabel(event.kind);
+  }
+  return eventLabel(event.kind);
+}
+
+/** Like `isHighlighted`, plus the pending-flow causes the player has to act on or notice. */
+export function isEventHighlighted(event: WorldEvent): boolean {
+  if (event.kind === 'state_changed') {
+    const { type } = event.payload.cause;
+    return type === 'tamed_pending' || type === 'pending_auto_released';
+  }
+  return isHighlighted(event.kind);
 }

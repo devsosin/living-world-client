@@ -23,6 +23,17 @@ export interface Army {
   units: Unit[];
 }
 
+/** The server keeps at most this many waiting captures; a 4th auto-releases the oldest (SRV-20). */
+export const PENDING_LIMIT = 3;
+
+/**
+ * Captured monsters waiting for enlist / release / replace because the army was full. They use
+ * no slot and keep their id. Oldest capture first. Absent on the wire means empty.
+ */
+export interface PendingTamed {
+  units: Unit[];
+}
+
 /** Delegated-combat preset. */
 export type Tactic = 'attack' | 'balanced' | 'retreat';
 export const TACTICS: readonly Tactic[] = ['attack', 'balanced', 'retreat'];

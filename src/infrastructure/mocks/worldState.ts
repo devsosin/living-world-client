@@ -9,12 +9,16 @@ import { INITIAL_CHARACTER, START_GAME_SECONDS, START_LOCATION, TIME_SCALE } fro
 /** Mutable state of the mock world; the action modules change it, `MockWorld` serves it. */
 export interface WorldState {
   startedAtMs: number;
+  /** Command slots; the army is full at this many units. */
+  slotLimit: number;
   version: number;
   seq: number;
   jobs: number;
   nextEntityId: number;
   character: Character;
   units: Unit[];
+  /** Waiting captures, oldest first. */
+  pending: Unit[];
   tactic: Tactic;
   movement: Movement | null;
   encounter: Encounter | null;
@@ -23,17 +27,17 @@ export interface WorldState {
   events: WorldEvent[];
 }
 
-/** What the action modules need: the state, the slot limit and the clock. */
+/** What the action modules need: the state and the clock. */
 export interface Ctx {
   state: WorldState;
-  slotLimit: number;
   /** Current game time in whole seconds. */
   gameSeconds(): number;
 }
 
-export function createState(now: number): WorldState {
+export function createState(now: number, slotLimit: number): WorldState {
   return {
     startedAtMs: now,
+    slotLimit,
     version: 1,
     seq: 0,
     jobs: 0,
@@ -43,6 +47,7 @@ export function createState(now: number): WorldState {
       position: { type: 'at_node', location: START_LOCATION },
     } as Character),
     units: [],
+    pending: [],
     tactic: 'balanced',
     movement: null,
     encounter: null,
@@ -65,8 +70,10 @@ export function confirm(state: WorldState, body: EventBody, text: string): void 
 export function availableActions(state: WorldState): ActionId[] {
   if (state.movement) return ['cancel_move', 'set_tactic'];
   const actions: ActionId[] = ['move_to_location', 'set_tactic', 'rest'];
-  if (state.encounter?.tameable) actions.push('enlist_unit');
-  if (state.units.length > 0) actions.push('release_unit');
+  if (state.pending.length > 0) {
+    actions.push(state.units.length < state.slotLimit ? 'enlist_unit' : 'replace_unit');
+  }
+  if (state.units.length > 0 || state.pending.length > 0) actions.push('release_unit');
   return actions;
 }
 

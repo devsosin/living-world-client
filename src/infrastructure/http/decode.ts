@@ -31,9 +31,17 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
   need(isObject(body.map) && Array.isArray(body.map.locations), 'snapshot.map');
   need(isObject(body.character) && isObject(body.character.position), 'snapshot.character');
   need(isObject(body.army) && Array.isArray(body.army.units), 'snapshot.army');
+  need(
+    body.pending_tamed === undefined ||
+      (isObject(body.pending_tamed) && Array.isArray(body.pending_tamed.units)),
+    'snapshot.pending_tamed',
+  );
   need(typeof body.tactic === 'string', 'snapshot.tactic');
   need(Array.isArray(body.available_actions), 'snapshot.available_actions');
-  return body as unknown as WorldSnapshot;
+  return {
+    ...body,
+    pending_tamed: body.pending_tamed ?? { units: [] },
+  } as unknown as WorldSnapshot;
 }
 
 export function decodeAccepted(body: unknown): ActionAccepted {
