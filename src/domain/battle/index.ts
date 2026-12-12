@@ -1,3 +1,4 @@
+export * from './candidates';
 export * from './errors';
 export * from './input';
 export * from './interpolation';

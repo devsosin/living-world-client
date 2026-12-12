@@ -97,3 +97,28 @@ describe('MockBattle', () => {
     expect(tamed?.tamed[0]!.hp).toBeLessThanOrEqual(20);
   });
 });
+
+describe('MockBattle available_actions', () => {
+  const find = (f: BattleFrame, id: string) =>
+    f.available_actions!.find((c) => (c.skill_id ?? c.action_id) === id)!;
+
+  it('offers candidates that match what submit would accept', () => {
+    const b = new MockBattle(7, 1);
+    const first = b.frame();
+    expect(find(first, 'tame')).toMatchObject({ enabled: false, reason: 'OUT_OF_RANGE' });
+    expect(find(first, 'fireball')).toMatchObject({ enabled: false, reason: 'OUT_OF_RANGE' });
+    expect(find(first, 'guard').enabled).toBe(true);
+    let f = first;
+    for (let i = 0; i < 12; i++) f = b.step().frame;
+    expect(find(f, 'tame').enabled).toBe(true);
+    expect(b.submit({ action_id: 'tame', target_id: 2 }).status).toBe(200);
+  });
+
+  it('puts a used skill on cooldown and offers no actions once the battle is over', () => {
+    const b = new MockBattle(7, 1);
+    b.submit({ action_id: 'use_skill', skill_id: 'guard' });
+    const f = b.step().frame;
+    expect(find(f, 'guard')).toMatchObject({ enabled: false, reason: 'ON_COOLDOWN' });
+    expect(run(b).frames.at(-1)!.available_actions).toEqual([]);
+  });
+});

@@ -1,4 +1,5 @@
 import type { EntityId, SpeciesId } from '../types';
+import type { BattleActionCandidate } from './candidates';
 
 /**
  * Battle contract, mirroring the server's `protocol::battle` crate (server PR #24/#25,
@@ -71,6 +72,8 @@ export interface BattleFrame {
   units: FrameUnit[];
   /** Omitted on the wire when empty; the decoder fills `[]`. */
   events: FrameEvent[];
+  /** What the player can do now, per the server; omitted when the server sends none. */
+  available_actions?: BattleActionCandidate[];
 }
 
 /** WebSocket battle messages, tagged on `kind`. Not replayed after a reconnect. */

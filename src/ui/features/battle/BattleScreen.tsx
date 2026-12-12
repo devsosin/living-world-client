@@ -1,9 +1,12 @@
 import { useMemo } from 'react';
 import type { BattleStartInfo } from '@/domain/battle';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
+import { buildControls } from './controls';
 import { BattleField } from './BattleField';
 import { BattleHud } from './BattleHud';
 import { TextLog } from './TextLog';
+import { SkillBar } from './SkillBar';
+import { useBattleControls } from './useBattleControls';
 import { BattleResult } from './BattleResult';
 import { buildBattleView } from './fieldView';
 import { useBattleLog } from './useBattleLog';
@@ -31,13 +34,27 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   );
   const log = useBattleLog(start, current);
   const player = view?.units.find((u) => u.isPlayer) ?? null;
+  const controls = useBattleControls(start.battle_id, player?.pos ?? null);
+  const active = phase === 'active';
+  const buttons = useMemo(
+    () => buildControls(start, current, player?.id ?? null),
+    [start, current, player?.id],
+  );
   const lastAttempt = tameAttempts.at(-1);
 
   return (
     <section aria-label="전투 화면" className={`relative flex min-h-0 flex-col ${className ?? ''}`}>
       <div className="relative min-h-0 flex-1 p-2">
         {view ? (
-          <BattleField view={view} />
+          <BattleField
+            view={view}
+            moveTarget={controls.target}
+            onMoveTo={
+              active
+                ? ([x, y]) => controls.send({ action_id: 'move_unit', to: { x, y } })
+                : undefined
+            }
+          />
         ) : (
           <p className="m-auto text-neutral-400">전투 준비 중…</p>
         )}
@@ -48,6 +65,16 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
         )}
       </div>
       <BattleHud start={start} frame={current} player={player} ended={phase === 'ended'} />
+      {active && (
+        <SkillBar
+          buttons={buttons}
+          pending={controls.pending}
+          manual={controls.manual}
+          error={controls.error}
+          onUse={(b) => b.draft && controls.send(b.draft)}
+          onAuto={() => controls.send({ action_id: 'set_auto' })}
+        />
+      )}
       {lastAttempt && (
         <p role="status" className="px-2 text-sm">
           포획 시도: {lastAttempt.success ? '성공' : '실패'}

@@ -9,6 +9,8 @@ export const FLEE_MARGIN = 1.5;
 export const ATTACK_DAMAGE = { player: 6, wolf: 4 } as const;
 export const HIT_CHANCE = 0.8;
 export const FIREBALL = { range: 6, mp: 12, cooldownTicks: 25, damage: 9 } as const;
+/** Shield guard: no MP, the wolf's hits do half damage for a while. */
+export const GUARD = { cooldownTicks: 20, durationTicks: 8, damageRatio: 0.5 } as const;
 export const TAME_COOLDOWN_TICKS = 15;
 /** Tame succeeds at or below this share of the target's max HP (deterministic in the mock). */
 export const TAME_HP_RATIO = 0.5;
