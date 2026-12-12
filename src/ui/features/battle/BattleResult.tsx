@@ -1,0 +1,87 @@
+import { useEffect, useRef } from 'react';
+import type { BattleEnd, BattleResult as Result, TamedInfo } from '@/domain/battle';
+
+const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
+
+const TITLE: Record<Result['type'], string> = {
+  victory: '승리',
+  defeat: '패배',
+  fled: '도주 성공',
+  draw: '무승부',
+};
+
+function Details({ result }: { result: Result }) {
+  switch (result.type) {
+    case 'victory':
+      return (
+        <ul>
+          <li>경험치 +{result.experience}</li>
+          <li>골드 +{result.gold}</li>
+          <li>드롭: {result.drops.length ? result.drops.join(', ') : '없음'}</li>
+        </ul>
+      );
+    case 'defeat':
+      return (
+        <ul>
+          <li>경험치 {percent(result.experience_loss_ratio)} 잃음 (레벨은 내려가지 않음)</li>
+          <li>HP {percent(result.hp_recovery_ratio)} 회복 후 시작 거점으로 후송</li>
+          <li>부상한 부대 유닛 {result.injured_units.length}</li>
+        </ul>
+      );
+    case 'fled':
+      return <p>보상 없이 전투에서 벗어났습니다. 월드 위치는 그대로입니다.</p>;
+    case 'draw':
+      return (
+        <p>틱 상한에 도달했고 승부가 나지 않았습니다. 보상은 없고 월드 위치는 그대로입니다.</p>
+      );
+  }
+}
+
+function Tamed({ tamed }: { tamed: TamedInfo[] }) {
+  if (tamed.length === 0) return null;
+  return (
+    <section aria-label="포획한 몬스터">
+      <h3 className="font-semibold">포획한 몬스터</h3>
+      <ul>
+        {tamed.map((t) => (
+          <li key={t.id}>
+            {t.species ?? '몬스터'} (HP {t.hp}/{t.max_hp})
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+interface Props {
+  end: BattleEnd;
+  onDismiss: () => void;
+}
+
+/** What the server confirmed at the end. Nothing here is computed on the client. */
+export function BattleResult({ end, onDismiss }: Props) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => button.current?.focus(), []);
+  return (
+    <section
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="battle-result-title"
+      className="flex max-h-full w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-lg border border-neutral-500 bg-neutral-900 p-4 shadow-xl"
+    >
+      <h2 id="battle-result-title" className="text-xl font-bold">
+        {TITLE[end.result.type]}
+      </h2>
+      <Details result={end.result} />
+      <Tamed tamed={end.tamed} />
+      <button
+        ref={button}
+        type="button"
+        onClick={onDismiss}
+        className="min-h-11 rounded border border-neutral-400 bg-neutral-800 px-4 hover:bg-neutral-700"
+      >
+        확인
+      </button>
+    </section>
+  );
+}

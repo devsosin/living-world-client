@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import type { MobileTabId } from '@/domain/tabs';
+import { BattleScreen } from '@/ui/features/battle/BattleScreen';
 import { ActionRail } from '@/ui/features/actions/ActionRail';
 import { Bestiary } from '@/ui/features/bestiary/Bestiary';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
@@ -7,6 +8,7 @@ import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
+import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { useRealtime } from '@/ui/hooks/useRealtime';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MobileTabs } from './MobileTabs';
@@ -40,6 +42,12 @@ function Pane({
 export function AppShell() {
   useRealtime();
   const active = useUiStore((s) => s.mobileTab);
+  const setTab = useUiStore((s) => s.setMobileTab);
+  const battleId = useBattleStore((s) => s.start?.battle_id ?? null);
+  // A battle that starts (or is resumed by a snapshot) pulls a phone user back to the game tab.
+  useEffect(() => {
+    if (battleId !== null) setTab('game');
+  }, [battleId, setTab]);
   return (
     <div className="flex h-dvh flex-col md:block">
       <main className="min-h-0 flex-1 md:grid md:h-full md:grid-cols-[var(--split-game)_var(--split-reference)]">
@@ -49,6 +57,7 @@ export function AppShell() {
             character={<CharacterPanel />}
             log={<PlayLog className="flex-1" />}
             rail={<ActionRail />}
+            battle={<BattleScreen className="flex-1" />}
           />
         </Pane>
         {/* Reference area: stacked on desktop, one tab each on mobile. */}

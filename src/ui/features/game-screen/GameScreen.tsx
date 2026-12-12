@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { ConnectionBadge } from './ConnectionBadge';
 
 interface Props {
@@ -9,9 +10,15 @@ interface Props {
   log: ReactNode;
   /** Floats over the top center of the log. */
   rail: ReactNode;
+  /** Replaces the whole world screen (character, log, rail) while a battle is on. */
+  battle: ReactNode;
 }
 
-export function GameScreen({ className, character, log, rail }: Props) {
+export function GameScreen({ className, character, log, rail, battle }: Props) {
+  const inBattle = useBattleStore((s) => s.phase !== 'idle');
+  if (inBattle) {
+    return <div className={`flex min-h-0 flex-col ${className ?? ''}`}>{battle}</div>;
+  }
   return (
     <section
       aria-label="게임 화면"
