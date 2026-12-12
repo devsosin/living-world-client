@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { PendingNotice } from './PendingNotice';
 import type { BattleEnd, BattleResult as Result, TamedInfo } from '@/domain/battle';
 
 const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
@@ -74,6 +75,7 @@ export function BattleResult({ end, onDismiss }: Props) {
       </h2>
       <Details result={end.result} />
       <Tamed tamed={end.tamed} />
+      {end.tamed.length > 0 && <PendingNotice />}
       <button
         ref={button}
         type="button"

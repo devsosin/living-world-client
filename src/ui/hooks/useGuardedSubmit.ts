@@ -7,7 +7,7 @@ import { useSubmitAction } from '@/ui/hooks/useSubmitAction';
  * so a fast double click sends one request. A rejection keeps the server's reason on screen
  * until the next attempt; the snapshot refetch is done by `useSubmitAction`.
  */
-export function useRailSubmit() {
+export function useGuardedSubmit() {
   const mutation = useSubmitAction();
   const busy = useRef(false);
   const [rejection, setRejection] = useState<string | null>(null);

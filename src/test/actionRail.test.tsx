@@ -54,7 +54,7 @@ describe('ActionRail + PlayLog', () => {
     expect(screen.queryByRole('button', { name: '편입' })).not.toBeInTheDocument();
   });
 
-  it('plays move → encounter → enlist with buttons only; the log shows server text', async () => {
+  it('plays move → encounter → capture with buttons only; the log shows server text', async () => {
     const user = userEvent.setup();
     let nowMs = Date.now();
     const world = new MockWorld({ now: () => nowMs });
@@ -71,10 +71,8 @@ describe('ActionRail + PlayLog', () => {
     // Time passes on the server; the next snapshot settles the arrival and the encounter.
     nowMs += 3_600_000;
     await queryClient.invalidateQueries({ queryKey: ['snapshot'] });
-    await user.click(await screen.findByRole('button', { name: '편입' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('button', { name: '편입' })).not.toBeInTheDocument(),
-    );
+    await screen.findByRole('button', { name: '이동' });
+    world.captureEncounter(); // the battle's capture, settled by the server
 
     await user.click(button('이벤트 수신'));
     const log = await screen.findByRole('log');

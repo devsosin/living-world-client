@@ -1,18 +1,11 @@
 import { useState } from 'react';
-import { actionLabel, needsTarget } from '@/domain/actionView';
-import type { ActionDraft, ActionId } from '@/domain/actions';
+import { actionLabel, needsTarget, railActions } from '@/domain/actionView';
+import type { ActionId } from '@/domain/actions';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MovePicker } from './MovePicker';
 import { ReleasePicker, TacticPicker } from './pickers';
-import { useRailSubmit } from './useRailSubmit';
-
-/** `enlist_unit` targets the encountered unit; the rest of these take no target. */
-function plainDraft(id: ActionId, encounterId: number | undefined): ActionDraft {
-  return id === 'enlist_unit' && encounterId !== undefined
-    ? { action_id: id, target_id: String(encounterId) }
-    : { action_id: id };
-}
+import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 
 const buttonClass =
   'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-4 text-sm hover:bg-neutral-700 disabled:opacity-50';
@@ -25,11 +18,11 @@ export function ActionRail({ className }: { className?: string }) {
   const { data } = useSnapshot();
   const open = useUiStore((s) => s.railOpen);
   const setOpen = useUiStore((s) => s.setRailOpen);
-  const { submit, pending, rejection } = useRailSubmit();
+  const { submit, pending, rejection } = useGuardedSubmit();
   const [picking, setPicking] = useState<ActionId | null>(null);
 
-  if (!data || data.available_actions.length === 0) return null;
-  const actions = data.available_actions;
+  const actions = data ? railActions(data) : [];
+  if (!data || actions.length === 0) return null;
   const active = picking && actions.includes(picking) ? picking : null;
   const close = () => setPicking(null);
   const send = (id: ActionId) => (targetId: string) =>
@@ -61,7 +54,7 @@ export function ActionRail({ className }: { className?: string }) {
                 aria-pressed={needsTarget(id) ? active === id : undefined}
                 onClick={() => {
                   if (needsTarget(id)) setPicking(active === id ? null : id);
-                  else submit(plainDraft(id, data.encounter?.id));
+                  else submit({ action_id: id });
                 }}
                 className={buttonClass}
               >

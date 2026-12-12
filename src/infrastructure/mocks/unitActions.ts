@@ -1,51 +1,70 @@
 import { TACTICS, type Tactic } from '@/domain/army';
 import type { MockResponse } from './idempotency';
-import { SPECIES } from './seed';
 import { accept, confirm, reject, type Ctx } from './worldState';
 
-/**
- * enlist_unit: add the encountered unit to the army. Mock stand-in for "capture succeeded";
- * real taming happens in combat (client#8). The unit keeps the encounter's entity id.
- */
-export function enlistUnit({ state, slotLimit }: Ctx, targetId: string | undefined): MockResponse {
-  const enc = state.encounter;
-  if (!enc || String(enc.id) !== targetId) {
-    return reject(state, 'TARGET_NOT_FOUND', '대상 조우가 없습니다.');
-  }
-  const species = SPECIES[enc.species];
-  if (!species || !enc.tameable) {
-    return reject(state, 'INVALID_ACTION', '편입할 수 없는 대상입니다.');
-  }
-  if (state.units.length >= slotLimit) {
-    return reject(state, 'SQUAD_FULL', '지휘 슬롯이 가득 찼습니다. 방생하거나 교체하세요.');
-  }
-  const unit = {
-    id: enc.id,
-    name: enc.name,
-    kind: { type: 'captured_monster', species: enc.species },
-    stats: species.stats,
-    hp: species.stats.max_hp,
-    status: 'ready',
-  } as const;
+const SQUAD_FULL_MESSAGE = '지휘 슬롯이 가득 찼습니다. 방생하거나 교체하세요.';
+
+const pendingIndex = (state: Ctx['state'], id: string | undefined) =>
+  state.pending.findIndex((u) => String(u.id) === id);
+
+/** enlist_unit: move a waiting capture into the army; a full army answers SQUAD_FULL. */
+export function enlistUnit({ state }: Ctx, targetId: string | undefined): MockResponse {
+  const index = pendingIndex(state, targetId);
+  const unit = state.pending[index];
+  if (!unit) return reject(state, 'TARGET_NOT_FOUND', '보류 중인 포획 개체가 아닙니다.');
+  if (state.units.length >= state.slotLimit) return reject(state, 'SQUAD_FULL', SQUAD_FULL_MESSAGE);
+  state.pending.splice(index, 1);
   state.units.push(unit);
-  state.encounter = null;
   confirm(
     state,
     { kind: 'unit_enlisted', payload: { unit } },
-    `${enc.name}을(를) 부대에 편입했다.`,
+    `${unit.name}을(를) 부대에 편입했다.`,
   );
   return accept(state, null, 0);
 }
 
+/** release_unit: an army unit or a waiting capture; both are removed for good. */
 export function releaseUnit({ state }: Ctx, targetId: string | undefined): MockResponse {
-  const index = state.units.findIndex((u) => String(u.id) === targetId);
-  const unit = state.units[index];
-  if (!unit) return reject(state, 'TARGET_NOT_FOUND', '부대에 그런 유닛이 없습니다.');
-  state.units.splice(index, 1);
+  const list = state.units.some((u) => String(u.id) === targetId) ? state.units : state.pending;
+  const index = list.findIndex((u) => String(u.id) === targetId);
+  const unit = list[index];
+  if (!unit) return reject(state, 'TARGET_NOT_FOUND', '부대나 보류 목록에 그런 개체가 없습니다.');
+  list.splice(index, 1);
   confirm(
     state,
     { kind: 'state_changed', payload: { cause: { type: 'unit_released', unit_id: unit.id } } },
     `${unit.name}을(를) 방생했다.`,
+  );
+  return accept(state, null, 0);
+}
+
+/** replace_unit: release an army unit and enlist the waiting capture in its place (full army). */
+export function replaceUnit(
+  { state }: Ctx,
+  targetId: string | undefined,
+  replaceTargetId: string | undefined,
+): MockResponse {
+  const pendingAt = pendingIndex(state, targetId);
+  const incoming = state.pending[pendingAt];
+  const outAt = state.units.findIndex((u) => String(u.id) === replaceTargetId);
+  const outgoing = state.units[outAt];
+  if (!incoming || !outgoing) {
+    return reject(state, 'TARGET_NOT_FOUND', '보류 개체나 교체할 부대원을 찾을 수 없습니다.');
+  }
+  if (state.units.length < state.slotLimit) {
+    return reject(state, 'INVALID_ACTION', '자리가 있으면 교체 대신 편입하세요.');
+  }
+  state.pending.splice(pendingAt, 1);
+  state.units.splice(outAt, 1, incoming);
+  confirm(
+    state,
+    { kind: 'state_changed', payload: { cause: { type: 'unit_released', unit_id: outgoing.id } } },
+    `${outgoing.name}을(를) 방생했다.`,
+  );
+  confirm(
+    state,
+    { kind: 'unit_enlisted', payload: { unit: incoming } },
+    `${incoming.name}을(를) 부대에 편입했다.`,
   );
   return accept(state, null, 0);
 }
