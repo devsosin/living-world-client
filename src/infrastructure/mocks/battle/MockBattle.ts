@@ -1,4 +1,5 @@
 import type {
+  BattleActionCandidate,
   BattleEnd,
   BattleFrame,
   BattleInputDraft,
@@ -15,6 +16,7 @@ import {
   dist,
   FIREBALL,
   FLEE_MARGIN,
+  GUARD,
   HIT_CHANCE,
   MAP,
   MAX_TICKS,
@@ -63,6 +65,7 @@ export class MockBattle {
   private tick = 0;
   private finished = false;
   private moveTarget: Vec2 | null = null;
+  private guardTicks = 0;
   private queue: BattleInputDraft[] = [];
   private units: Unit[] = [
     { id: PLAYER, pos: [4, 8], hp: 60, maxHp: 60, mp: 20, cd: [], state: 'idle' },
@@ -106,30 +109,59 @@ export class MockBattle {
         cd: u.cd.map((c) => ({ ...c })),
       })),
       events,
+      available_actions: this.candidates(),
     };
+  }
+
+  /** The server's own rule check for a skill/tame input; null means it would be accepted. */
+  private check(input: BattleInputDraft): ReturnType<typeof rejected> | null {
+    const err = (code: Parameters<typeof rejected>[0], msg: string) => rejected(code, msg, 0);
+    if (this.finished) return err('BATTLE_ENDED', '전투가 이미 끝났다.');
+    if (!isValidInput(input)) return err('INVALID_ACTION', '잘못된 전투 입력');
+    const { player, wolf } = this;
+    if (input.action_id === 'use_skill') {
+      if (input.skill_id !== 'fireball' && input.skill_id !== 'guard')
+        return err('INVALID_ACTION', '알 수 없는 스킬');
+      if (player.cd.some((c) => c.skill === input.skill_id))
+        return err('ON_COOLDOWN', '재사용 대기 중');
+      if (input.skill_id === 'fireball') {
+        if (input.target_id !== WOLF) return err('TARGET_NOT_FOUND', '대상이 없다.');
+        if (player.mp < FIREBALL.mp) return err('NOT_ENOUGH_MP', 'MP 가 부족하다.');
+        if (dist(player.pos, wolf.pos) > FIREBALL.range) return err('OUT_OF_RANGE', '사거리 밖');
+      }
+    }
+    if (input.action_id === 'tame') {
+      if (input.target_id !== WOLF || !this.units.includes(wolf))
+        return err('TARGET_NOT_FOUND', '대상이 없다.');
+      if (player.cd.some((c) => c.skill === 'tame')) return err('ON_COOLDOWN', '재사용 대기 중');
+      if (dist(player.pos, wolf.pos) > TAME_RANGE) return err('OUT_OF_RANGE', '너무 멀다.');
+    }
+    return null;
+  }
+
+  /** Candidates with the same checks as `submit`, so a button is enabled exactly when it would pass. */
+  private candidates(): BattleActionCandidate[] {
+    if (this.finished || this.units.length < 2) return [];
+    const options: BattleActionCandidate[] = [
+      { action_id: 'use_skill', skill_id: 'fireball', target_id: WOLF, enabled: true },
+      { action_id: 'use_skill', skill_id: 'guard', enabled: true },
+      { action_id: 'tame', target_id: WOLF, enabled: true },
+    ];
+    return options.map((c) => {
+      const failure = this.check(
+        c.action_id === 'tame'
+          ? { action_id: 'tame', target_id: WOLF }
+          : { action_id: 'use_skill', skill_id: c.skill_id!, target_id: c.target_id },
+      );
+      const reason = failure?.body.code as BattleActionCandidate['reason'];
+      return failure ? { ...c, enabled: false, reason } : c;
+    });
   }
 
   /** Validates in the server's order; accepted inputs are queued for the next tick. */
   submit(input: BattleInputDraft): BattleInputResult {
-    const err = (code: Parameters<typeof rejected>[0], msg: string) => rejected(code, msg, 0);
-    if (this.finished) return err('BATTLE_ENDED', '전투가 이미 끝났다.');
-    if (!isValidInput(input)) return err('INVALID_ACTION', '잘못된 전투 입력');
-    if (input.action_id === 'use_skill') {
-      if (input.skill_id !== 'fireball') return err('INVALID_ACTION', '알 수 없는 스킬');
-      if (input.target_id !== WOLF) return err('TARGET_NOT_FOUND', '대상이 없다.');
-      if (this.player.cd.some((c) => c.skill === 'fireball'))
-        return err('ON_COOLDOWN', '재사용 대기 중');
-      if (this.player.mp < FIREBALL.mp) return err('NOT_ENOUGH_MP', 'MP 가 부족하다.');
-      if (dist(this.player.pos, this.wolf.pos) > FIREBALL.range)
-        return err('OUT_OF_RANGE', '사거리 밖');
-    }
-    if (input.action_id === 'tame') {
-      if (input.target_id !== WOLF) return err('TARGET_NOT_FOUND', '대상이 없다.');
-      if (this.player.cd.some((c) => c.skill === 'tame'))
-        return err('ON_COOLDOWN', '재사용 대기 중');
-      if (dist(this.player.pos, this.wolf.pos) > TAME_RANGE)
-        return err('OUT_OF_RANGE', '너무 멀다.');
-    }
+    const failure = this.check(input);
+    if (failure) return failure;
     this.queue.push(input);
     return accepted(this.battleId, this.tick + 1);
   }
@@ -153,11 +185,17 @@ export class MockBattle {
         this.moveTarget = null;
       } else if (input.action_id === 'use_skill' && !acted) {
         acted = true;
-        p.mp -= FIREBALL.mp;
-        p.cd.push({ skill: 'fireball', ticks: FIREBALL.cooldownTicks });
-        w.hp = Math.max(0, w.hp - FIREBALL.damage);
-        p.state = 'casting';
-        events.push({ type: 'skill_used', unit: PLAYER, skill: 'fireball', target: WOLF });
+        if (input.skill_id === 'guard') {
+          p.cd.push({ skill: 'guard', ticks: GUARD.cooldownTicks });
+          this.guardTicks = GUARD.durationTicks;
+          events.push({ type: 'skill_used', unit: PLAYER, skill: 'guard' });
+        } else {
+          p.mp -= FIREBALL.mp;
+          p.cd.push({ skill: 'fireball', ticks: FIREBALL.cooldownTicks });
+          w.hp = Math.max(0, w.hp - FIREBALL.damage);
+          p.state = 'casting';
+          events.push({ type: 'skill_used', unit: PLAYER, skill: 'fireball', target: WOLF });
+        }
       } else if (input.action_id === 'tame' && !acted) {
         acted = true;
         p.cd.push({ skill: 'tame', ticks: TAME_COOLDOWN_TICKS });
@@ -170,7 +208,12 @@ export class MockBattle {
       if (this.moveTarget && dist(p.pos, this.moveTarget) < 1e-9) this.moveTarget = null;
       this.move(w, p.pos, MELEE_RANGE);
       if (!acted) this.attack(p, w, ATTACK_DAMAGE.player, events);
-      this.attack(w, p, ATTACK_DAMAGE.wolf, events);
+      const bite =
+        this.guardTicks > 0
+          ? Math.ceil(ATTACK_DAMAGE.wolf * GUARD.damageRatio)
+          : ATTACK_DAMAGE.wolf;
+      this.attack(w, p, bite, events);
+      this.guardTicks = Math.max(0, this.guardTicks - 1);
     }
     for (const u of this.units) {
       if (u.hp === 0 && u.state !== 'defeated') {
@@ -183,7 +226,8 @@ export class MockBattle {
       ? [{ id: WOLF, species: 'wolf', hp: w.hp, max_hp: w.maxHp }]
       : [];
     if (tamed) this.units = this.units.filter((u) => u.id !== WOLF);
-    return { frame: this.frame(events), end: this.resolve(tamed, taken) };
+    const end = this.resolve(tamed, taken);
+    return { frame: this.frame(events), end };
   }
 
   private move(u: Unit, goal: Vec2, stopAt: number): void {

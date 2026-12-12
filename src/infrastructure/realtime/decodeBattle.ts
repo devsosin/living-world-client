@@ -1,4 +1,5 @@
 import type {
+  BattleActionCandidate,
   BattleEnd,
   BattleFrame,
   BattleMessage,
@@ -26,6 +27,17 @@ function decodeUnit(u: unknown): FrameUnit | null {
 /** Frame events are display data; unknown `type`s (newer server) are dropped, not fatal. */
 const FRAME_EVENT_TYPES = new Set(['attacked', 'defeated', 'skill_used', 'tame_attempted']);
 
+/** Malformed candidates are dropped one by one; a missing list stays missing (server sent none). */
+function decodeCandidates(raw: unknown): BattleActionCandidate[] | null {
+  if (!Array.isArray(raw)) return null;
+  return raw.filter(
+    (c): c is BattleActionCandidate =>
+      isObject(c) &&
+      (c.action_id === 'use_skill' || c.action_id === 'tame') &&
+      typeof c.enabled === 'boolean',
+  );
+}
+
 export function decodeFrame(body: unknown): BattleFrame | null {
   if (!isObject(body) || !isNum(body.battle_id) || !isNum(body.tick)) return null;
   if (!Array.isArray(body.units)) return null;
@@ -40,7 +52,9 @@ export function decodeFrame(body: unknown): BattleFrame | null {
   const events = rawEvents.filter(
     (e): e is FrameEvent => isObject(e) && FRAME_EVENT_TYPES.has(e.type as string),
   );
-  return { battle_id: body.battle_id, tick: body.tick, units, events };
+  const frame: BattleFrame = { battle_id: body.battle_id, tick: body.tick, units, events };
+  const actions = decodeCandidates(body.available_actions);
+  return actions ? { ...frame, available_actions: actions } : frame;
 }
 
 export function isBattleStart(v: unknown): v is BattleStartInfo {

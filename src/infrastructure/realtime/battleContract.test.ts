@@ -77,3 +77,13 @@ describe('server battle fixtures (protocol/fixtures/battle)', () => {
     expect(fx.responses.accepted).toEqual({ status: 'accepted', battle_id: 7, applied_tick: 13 });
   });
 });
+
+describe('available_actions', () => {
+  it('decodes valid candidates, drops malformed ones, and stays absent when not sent', () => {
+    const ok = { action_id: 'tame', target_id: 2, enabled: false, reason: 'OUT_OF_RANGE' };
+    type Out = { message: { available_actions?: unknown } };
+    const m = decode({ ...fx.frame, available_actions: [ok, { action_id: 'fly', enabled: true }] });
+    expect((m as unknown as Out).message.available_actions).toEqual([ok]);
+    expect((decode(fx.frame) as unknown as Out).message.available_actions).toBeUndefined();
+  });
+});
