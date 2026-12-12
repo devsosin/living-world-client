@@ -1,0 +1,132 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { act } from 'react';
+import type { BattleEnd } from '@/domain/battle';
+import { BattleStream } from '@/infrastructure/mocks/battle/BattleStream';
+import { MockBattle } from '@/infrastructure/mocks/battle/MockBattle';
+import { battleFixtures } from '@/infrastructure/mocks/battle/fixtures';
+import { battleStore } from '@/state/battleStore';
+import { createWrapper } from '@/test/queryWrapper';
+import { createRealtimeHandlers } from '@/ui/hooks/realtimeHandlers';
+import { AppShell } from '@/ui/layout/AppShell';
+import { uiStore } from '@/state/uiStore';
+
+function setup() {
+  const { Wrapper, queryClient } = createWrapper();
+  render(<AppShell />, { wrapper: Wrapper });
+  const handlers = createRealtimeHandlers({ queryClient, sink: () => {}, setConnection: () => {} });
+  const stream = new BattleStream({ handlers, battle: new MockBattle(7, 1) });
+  return { stream, handlers };
+}
+
+/** Starts the mock battle without its timer; ticks are driven by hand. */
+function begin(stream: BattleStream) {
+  act(() => {
+    stream.start();
+    stream.stop();
+  });
+}
+const tick = (stream: BattleStream, n = 1) =>
+  act(() => {
+    for (let i = 0; i < n && !stream.battle.ended; i++) stream.tick();
+  });
+
+describe('battle view', () => {
+  it('shows the world screen with its action rail until a battle starts', async () => {
+    setup();
+    expect(await screen.findByRole('region', { name: '행동' })).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: '전투 화면' })).toBeNull();
+  });
+
+  it('switches to the battle screen on start, hides the rail, and waits for frames', async () => {
+    const { stream } = setup();
+    await screen.findByRole('region', { name: '행동' });
+    begin(stream);
+    const view = screen.getByRole('region', { name: '전투 화면' });
+    expect(screen.queryByRole('region', { name: '행동' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '캐릭터' })).toBeNull();
+    expect(within(view).getByText('전투 준비 중…', { selector: 'strong' })).toBeInTheDocument();
+  });
+
+  it('renders units, HP, the flee zone and the timer from the frames', () => {
+    const { stream } = setup();
+    begin(stream);
+    tick(stream, 3);
+    const player = screen.getByTestId('unit-1');
+    const wolf = screen.getByTestId('unit-2');
+    expect(player).toHaveAttribute('data-side', 'allied');
+    expect(wolf).toHaveAttribute('data-side', 'hostile');
+    expect(screen.getByTestId('flee-zone')).toBeInTheDocument();
+    expect(screen.getByRole('meter', { name: 'HP' })).toHaveAttribute('aria-valuemax', '60');
+    expect(screen.getByRole('progressbar', { name: '틱 상한까지' })).toHaveAttribute(
+      'aria-valuenow',
+      '3',
+    );
+    expect(screen.getByText(/남은 시간/)).toHaveTextContent('29.4초');
+    expect(screen.getByRole('list', { name: '유닛 상태' })).toHaveTextContent('아군 나: HP 60/60');
+    expect(screen.getByRole('log', { name: '전투 기록' })).toBeInTheDocument();
+  });
+
+  it('does not invent an outcome when frames stop; the result comes only from the server', () => {
+    const { stream } = setup();
+    begin(stream);
+    tick(stream, 5);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('region', { name: '전투 화면' })).toBeInTheDocument();
+  });
+
+  it('shows the result after battle_ended, and returns to the world on dismiss', async () => {
+    const { stream } = setup();
+    await screen.findByRole('region', { name: '행동' });
+    begin(stream);
+    tick(stream, 200);
+    expect(stream.battle.ended).toBe(true);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(/승리|패배|무승부|도주/);
+    await userEvent.click(within(dialog).getByRole('button', { name: '확인' }));
+    expect(screen.queryByRole('region', { name: '전투 화면' })).toBeNull();
+    expect(await screen.findByRole('region', { name: '행동' })).toBeInTheDocument();
+  });
+
+  it('lists tamed monsters and a defeat summary from the end event', () => {
+    const { handlers } = setup();
+    const end = battleFixtures.endedTamed.payload as unknown as BattleEnd;
+    act(() => {
+      handlers.onEvent({
+        seq: 1,
+        state_version: 1,
+        text: '',
+        kind: 'battle_started',
+        payload: battleFixtures.started.payload,
+      } as never);
+      handlers.onEvent({
+        seq: 2,
+        state_version: 2,
+        text: '',
+        kind: 'battle_ended',
+        payload: end,
+      } as never);
+    });
+    expect(screen.getByRole('region', { name: '포획한 몬스터' })).toBeInTheDocument();
+  });
+
+  it('resumes a battle in progress from a reconnect snapshot', () => {
+    const { stream } = setup();
+    tick(stream, 0);
+    act(() => {
+      stream.battle.step();
+      stream.sendSnapshot();
+    });
+    expect(screen.getByRole('region', { name: '전투 화면' })).toBeInTheDocument();
+    expect(screen.getByTestId('unit-1')).toBeInTheDocument();
+  });
+
+  it('pulls the phone back to the game tab when a battle starts', () => {
+    const { stream } = setup();
+    act(() => uiStore.getState().setMobileTab('map'));
+    begin(stream);
+    expect(uiStore.getState().mobileTab).toBe('game');
+  });
+});
+
+afterEach(() => battleStore.getState().clear());
