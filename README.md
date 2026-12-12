@@ -54,10 +54,21 @@ tests/e2e/           # Playwright
 | `pnpm typecheck`    | `tsc -b`                                                                                  |
 | `pnpm test`         | Vitest 단위·컴포넌트 테스트                                                               |
 | `pnpm e2e`          | Playwright 스모크 테스트 (데스크톱·모바일)                                                |
+| `pnpm e2e:real`     | 실서버(world-engine) 연결 PHASE 0 시나리오 (아래 "실서버 e2e")                            |
 | `pnpm format`       | Prettier 적용                                                                             |
-| `scripts/verify.sh` | typecheck, lint, test, build 일괄 실행 (`--e2e` 로 Playwright 포함)                       |
+| `scripts/verify.sh` | typecheck, lint, test, build 일괄 실행 (`--e2e` Playwright, `--e2e-real` 실서버 e2e 포함) |
 
 처음 한 번은 `pnpm exec playwright install chromium` 이 필요합니다.
+
+## 실서버 e2e
+
+`pnpm e2e:real` (`scripts/e2e-real.sh`) 은 서버 저장소의 `world-engine` 을 빌드해 띄우고(`cargo build -p world-engine`), 같은 월드를 처음부터 끝까지 플레이합니다. 개발 전용이며 `scripts/verify.sh` 기본 실행에는 들어가지 않습니다(`--e2e-real` 로 선택).
+
+- 데스크톱·폰 뷰포트마다 엔진과 Vite 개발 서버를 따로 띄웁니다(엔진 18181/18182, 웹 4191/4192). 엔진은 매번 새로 시작하므로 메모리 월드가 초기 상태에서 출발합니다. 엔진은 `WORLD_ENGINE_SEED`(기본 7), `WORLD_ENGINE_TIME_SCALE`(기본 600)로 뜹니다.
+- 시나리오(`tests/e2e-real/phase0.spec.ts`): 로드 → 지도에서 이동(미리보기 → 확인, 더블 클릭은 한 번만 반영) → 조우 → 전투 화면(전투 중 새로고침 복구, 게임 시각 정지) → 화염구·탭 이동·포획 → 결과 패널 → 부대 패널에 편입 → 새로고침 → 부대 유닛과 함께 전투 → 가장자리 도주.
+- 시드는 조우·전투 난수를 고정하지만 전투는 실시간이라 입력 타이밍에 따라 포획이 실패하거나 적이 먼저 쓰러질 수 있습니다. 시나리오는 이 경우 다음 조우로 다시 시도합니다(최대 5회).
+- 환경변수: `SERVER_DIR`(서버 체크아웃, 기본 `../server`; 깨끗한 `develop` 권장), `CARGO_TARGET_DIR`(서버 빌드 캐시), `WORLD_ENGINE_BIN`(빌드 생략), `CHROMIUM_PATH`(번들 Chromium 이 없을 때 미리 설치된 Chromium 실행 파일). 추가 인자는 `playwright test` 로 전달됩니다(예: `pnpm e2e:real --project=desktop`).
+- 실패 시 스크린샷·trace 는 `test-results/real/` 에, 서버 이벤트 기록은 테스트 출력(`trail`)에 남습니다. 단계별 스크린샷도 같은 폴더에 저장됩니다(커밋하지 않음).
 
 ## 라이선스
 
