@@ -1,12 +1,21 @@
+import type { MapPoint } from './map';
+import type { PathView } from './path';
 import type { EntityId, GameSeconds, LocationId, RouteId, SpeciesId } from './types';
 
-/** Move in progress along one route. Position comes from the clock; arrival is the server's call. */
+/**
+ * Move in progress. A route move has `route`/`from`/`to`; a move to a point has `path` (the
+ * server's polyline). Position comes from the clock; arrival is the server's call.
+ */
 export interface Movement {
-  route: RouteId;
-  from: LocationId;
-  to: LocationId;
+  route?: RouteId;
+  from?: LocationId;
+  to?: LocationId;
+  path?: PathView;
   started_at_seconds: GameSeconds;
   arrives_at_seconds: GameSeconds;
+  /** 0..1 and position when the snapshot was read; later positions come from the clock. */
+  progress?: number;
+  point?: MapPoint;
 }
 
 /** Someone met on arrival. Combat and taming are a separate contract (client#8). */

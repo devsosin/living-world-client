@@ -1,5 +1,7 @@
 import type { BattleInputAccepted, BattleInputDraft, BattleMessage } from '@/domain/battle';
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
+import type { MapPoint } from '@/domain/map';
+import type { PathPreview } from '@/domain/path';
 import type { WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { ConnectionStatus, EventSeq, StateVersion } from '@/domain/types';
@@ -25,6 +27,11 @@ export interface ApiPort {
    * Sends a battle input (same endpoint, with `battle_id`). Accepted means "applied at
    * `applied_tick`"; the effect is only visible in later frames. Rejections throw `ApiError`.
    */
+  /**
+   * Read-only path preview to `target` from the character's position (state unchanged, safe to
+   * repeat). A target with no way throws `ApiError` with code `UNREACHABLE`.
+   */
+  previewPath(target: MapPoint, signal?: AbortSignal): Promise<PathPreview>;
   submitBattleInput(
     battleId: number,
     input: BattleInputDraft,

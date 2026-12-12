@@ -1,10 +1,14 @@
 import type { Position } from './character';
 import type { GameMap, Location, MapPoint, Route } from './map';
+import type { Movement } from './movement';
+import { pathFraction, sampleAt, type PathView } from './path';
 import type { GameSeconds, LocationId } from './types';
 
-/** Where the player is drawn: on a node, or part-way along a route. */
+/** Where the player is drawn: on a node, on a bare point, or part-way along a route or path. */
 export type PlayerPlace =
   | { kind: 'node'; location: LocationId; point: MapPoint }
+  | { kind: 'point'; point: MapPoint }
+  | { kind: 'path'; path: PathView; fraction: number; moving: true; point: MapPoint }
   | {
       kind: 'route';
       route: Route;
@@ -40,7 +44,19 @@ export function placePlayer(
   map: GameMap,
   position: Position,
   gameSeconds: GameSeconds,
+  movement: Movement | null = null,
 ): PlayerPlace | null {
+  if (movement?.path) {
+    const elapsed = gameSeconds - movement.started_at_seconds;
+    return {
+      kind: 'path',
+      path: movement.path,
+      fraction: pathFraction(movement.path, elapsed),
+      moving: true,
+      point: sampleAt(movement.path, elapsed),
+    };
+  }
+  if (position.type === 'at_point') return { kind: 'point', point: position.point };
   if (position.type === 'at_node') {
     const loc = findLocation(map, position.location);
     return loc ? { kind: 'node', location: loc.id, point: loc.point } : null;

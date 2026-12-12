@@ -38,7 +38,25 @@ export interface Route {
   blocked: boolean;
 }
 
+export type TerrainKind = 'plain' | 'forest' | 'hills' | 'mountains' | 'swamp' | 'water';
+
+/** Paints cells `x`/`y` (inclusive ranges) with `terrain`; later rects cover earlier ones. */
+export interface TerrainRect {
+  terrain: TerrainKind;
+  x: [number, number];
+  y: [number, number];
+}
+
+/** Terrain layer (server PR #42): a base kind plus painted rectangles over a `size` x `size` grid. */
+export interface Terrain {
+  size: number;
+  base: TerrainKind;
+  rects: TerrainRect[];
+}
+
 export interface GameMap {
+  /** Absent on servers/mocks without the terrain layer; the map then draws a plain background. */
+  terrain?: Terrain;
   regions: Region[];
   locations: Location[];
   routes: Route[];

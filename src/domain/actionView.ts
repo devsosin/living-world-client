@@ -4,6 +4,7 @@ import type { WorldSnapshot } from './snapshot';
 
 const ACTION_LABELS: Record<ActionId, string> = {
   move_to_location: '이동',
+  move_to_point: '지점 이동',
   cancel_move: '이동 취소',
   enlist_unit: '편입',
   release_unit: '방생',
@@ -25,6 +26,9 @@ export function actionLabel(id: ActionId): string {
 /** Actions on waiting captures; they live in the army panel, not in the rail. */
 export const PENDING_ACTIONS: readonly ActionId[] = ['enlist_unit', 'replace_unit'];
 
+/** Chosen on the map panel (select → preview → confirm), so the rail does not list it. */
+const MAP_ACTIONS: readonly ActionId[] = ['move_to_point'];
+
 /**
  * Rail buttons: what the server offers minus the pending-capture actions (army panel). Release
  * stays only when the army has someone to release; pending releases are in the army panel.
@@ -34,7 +38,10 @@ export function railActions({
   army,
 }: Pick<WorldSnapshot, 'available_actions' | 'army'>): ActionId[] {
   return available_actions.filter(
-    (id) => !PENDING_ACTIONS.includes(id) && (id !== 'release_unit' || army.units.length > 0),
+    (id) =>
+      !PENDING_ACTIONS.includes(id) &&
+      !MAP_ACTIONS.includes(id) &&
+      (id !== 'release_unit' || army.units.length > 0),
   );
 }
 

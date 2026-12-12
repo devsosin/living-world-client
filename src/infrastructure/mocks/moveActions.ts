@@ -1,4 +1,5 @@
 import { SPECIES, ENCOUNTER_AT, MOCK_MAP, TIME_SCALE } from './seed';
+import { cancelPointMove, settlePointMove } from './pointMoves';
 import { accept, confirm, reject, type Ctx } from './worldState';
 import type { MockResponse } from './idempotency';
 
@@ -44,9 +45,16 @@ export function startMove({ state, gameSeconds }: Ctx, targetId: string | undefi
 }
 
 /** cancel_move: stop where the character is on the route (server: `Position::StoppedOnRoute`). */
-export function cancelMove({ state, gameSeconds }: Ctx): MockResponse {
+export function cancelMove(ctx: Ctx): MockResponse {
+  const { state, gameSeconds } = ctx;
   const m = state.movement;
   if (!m) return reject(state, 'NOT_MOVING', '이동 중이 아닙니다.');
+  if (m.path) {
+    cancelPointMove(ctx, m);
+    return accept(state, null, 0);
+  }
+  if (!m.route || !m.from || !m.to)
+    return reject(state, 'INVALID_ACTION', '이동 정보가 올바르지 않습니다.');
   const total = m.arrives_at_seconds - m.started_at_seconds;
   const traveled = Math.min(total, Math.max(0, gameSeconds() - m.started_at_seconds));
   state.character.position = {
@@ -62,9 +70,11 @@ export function cancelMove({ state, gameSeconds }: Ctx): MockResponse {
 }
 
 /** Lazy world tick: resolve an arrival whose time has passed, then the encounter at the arrival. */
-export function settleArrival({ state, gameSeconds }: Ctx): void {
+export function settleArrival(ctx: Ctx): void {
+  const { state, gameSeconds } = ctx;
   const m = state.movement;
-  if (!m || gameSeconds() < m.arrives_at_seconds) return;
+  if (m?.path) return settlePointMove(ctx, m);
+  if (!m?.to || gameSeconds() < m.arrives_at_seconds) return;
   state.character.position = { type: 'at_node', location: m.to };
   state.movement = null;
   confirm(state, { kind: 'move_completed', payload: { location: m.to } }, '목적지에 도착했다.');

@@ -27,6 +27,14 @@ export function createHandlers(world: MockWorld, battles: BattleRegistry = mockB
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
     http.get('/api/worlds/:worldId/snapshot', () => HttpResponse.json(world.snapshot())),
+    http.get('/api/worlds/:worldId/path_preview', ({ request }) => {
+      const q = new URL(request.url).searchParams;
+      const x = q.get('x');
+      const y = q.get('y');
+      const target = x !== null && y !== null ? { x: Number(x), y: Number(y) } : undefined;
+      const { status, body } = world.previewPath(target);
+      return HttpResponse.json(body, { status });
+    }),
     http.post('/api/worlds/:worldId/actions', async ({ request }) => {
       const body: unknown = await request.json().catch(() => null);
       if (isBattleInput(body)) {

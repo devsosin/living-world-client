@@ -1,5 +1,6 @@
 import type { Character } from '@/domain/character';
 import type { GameMap } from '@/domain/map';
+import { MOCK_TERRAIN } from './path/mockTerrain';
 import type { Stats } from '@/domain/stats';
 
 /** Mock data mirrors the server's `static_world.json` (names and numbers are design hypotheses). */
@@ -8,6 +9,7 @@ export const START_GAME_SECONDS = 63189600;
 export const TIME_SCALE = 6;
 
 export const MOCK_MAP: GameMap = {
+  terrain: MOCK_TERRAIN,
   regions: [
     {
       id: 'arden_kingdom',

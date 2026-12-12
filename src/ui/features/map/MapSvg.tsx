@@ -1,11 +1,17 @@
 import type { KeyboardEvent } from 'react';
+import type { MapPoint } from '@/domain/map';
 import type { LocationId } from '@/domain/types';
+import { PathLayer } from './PathLayer';
+import { TerrainLayer } from './TerrainLayer';
+import { screenToMap } from './screenToMap';
 import { SHAPE_LABEL, type MapView, type NodeMarker, type NodeShape } from './mapView';
 import { MAP_VIEWBOX, useMapZoom } from './useMapZoom';
 
 interface Props {
   view: MapView;
   onSelectNode: (id: LocationId) => void;
+  /** A tap/click on open ground (not on a node), in map coordinates. */
+  onPickPoint: (point: MapPoint) => void;
 }
 
 const R = 3.2;
@@ -45,7 +51,10 @@ function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId)
       aria-label={label}
       aria-pressed={node.selected}
       className="cursor-pointer outline-none focus-visible:[&>.focus]:stroke-white"
-      onClick={() => onSelect(node.id)}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelect(node.id);
+      }}
       onKeyDown={onKey}
     >
       <circle r={R * 2} className="focus fill-transparent stroke-transparent" strokeWidth={0.6} />
@@ -60,8 +69,11 @@ function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId)
   );
 }
 
-/** SVG renderer for a `MapView`. Read-only: node clicks only select, nothing is sent to the server. */
-export function MapSvg({ view, onSelectNode }: Props) {
+/**
+ * SVG renderer for a `MapView`. Clicks only choose a target; the move itself is confirmed in the
+ * panel below the map and nothing here is sent to the server.
+ */
+export function MapSvg({ view, onSelectNode, onPickPoint }: Props) {
   const { svgRef, layerRef } = useMapZoom();
   const { x, y, size } = MAP_VIEWBOX;
   return (
@@ -71,8 +83,14 @@ export function MapSvg({ view, onSelectNode }: Props) {
       role="group"
       aria-label="월드 지도"
       className="h-full w-full touch-none select-none"
+      onClick={(e) => {
+        const layer = layerRef.current;
+        const point = layer && screenToMap(layer, e.clientX, e.clientY);
+        if (point) onPickPoint(point);
+      }}
     >
       <g ref={layerRef}>
+        <TerrainLayer terrain={view.terrain} />
         {view.routes.map((r) => (
           <line
             key={r.id}
@@ -86,6 +104,7 @@ export function MapSvg({ view, onSelectNode }: Props) {
             className={r.highlighted ? 'stroke-amber-300' : 'stroke-neutral-500'}
           />
         ))}
+        <PathLayer trail={view.trail} target={view.target} />
         {view.nodes.map((n) => (
           <Node key={n.id} node={n} onSelect={onSelectNode} />
         ))}

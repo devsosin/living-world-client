@@ -16,9 +16,11 @@ export function characterStatus(
 /** "아르덴 성문" or "아르덴 성문 → 북쪽 숲 (이동 중)". Unknown ids fall back to the id. */
 export function positionLabel(position: Position, map: GameMap): string {
   const name = (id: string) => map.locations.find((l) => l.id === id)?.name ?? id;
-  return position.type === 'at_node'
-    ? name(position.location)
-    : `${name(position.from)} → ${name(position.to)} (이동 중)`;
+  if (position.type === 'at_node') return name(position.location);
+  if (position.type === 'at_point') {
+    return `지도 위 (${Math.round(position.point.x)}, ${Math.round(position.point.y)})`;
+  }
+  return `${name(position.from)} → ${name(position.to)} (이동 중)`;
 }
 
 /** Fill ratio 0..1 for a bar; guards a zero or missing max. */

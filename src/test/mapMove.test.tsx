@@ -1,0 +1,125 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { http, HttpResponse } from 'msw';
+import { mockWorld } from '@/infrastructure/mocks/handlers';
+import { server } from '@/infrastructure/mocks/server';
+import { battleStore } from '@/state/battleStore';
+import { createWrapper } from '@/test/queryWrapper';
+import { WorldMap } from '@/ui/features/map/WorldMap';
+
+/** jsdom has no layout: an identity screen matrix makes client coordinates = map coordinates. */
+beforeAll(() => {
+  const identity = { inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) };
+  Object.defineProperty(SVGElement.prototype, 'getScreenCTM', { value: () => identity });
+});
+
+function renderMap() {
+  const { Wrapper, queryClient } = createWrapper();
+  return { queryClient, ...render(<WorldMap />, { wrapper: Wrapper }) };
+}
+
+const svg = async () => within(await screen.findByRole('group', { name: '월드 지도' }));
+const tap = async (x: number, y: number) => {
+  const map = await screen.findByRole('group', { name: '월드 지도' });
+  fireEvent.click(map, { clientX: x, clientY: y });
+};
+const confirmButton = () => screen.findByRole('button', { name: '이동 확인' });
+
+describe('map move flow: select → preview → confirm', () => {
+  it('shows a preview with time and distance, and sends nothing until confirmed', async () => {
+    const posted = vi.fn();
+    server.use(http.post('/api/worlds/:worldId/actions', () => (posted(), HttpResponse.json({}))));
+    renderMap();
+    await tap(36, 74);
+    const confirm = await confirmButton();
+    await waitFor(() => expect(confirm).toBeEnabled());
+    expect(screen.getByRole('status')).toHaveTextContent(/\(36, 74\) · 게임 .*분 · .* km/);
+    expect(await screen.findByTestId('trail-preview')).toBeInTheDocument();
+    expect(screen.getByTestId('target')).toHaveAttribute('data-status', 'ready');
+    expect(posted).not.toHaveBeenCalled();
+    expect(mockWorld.snapshot().movement).toBeNull();
+  });
+
+  it('confirm sends move_to_point; the marker then follows the server path', async () => {
+    renderMap();
+    await tap(36, 74);
+    const confirm = await confirmButton();
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    expect(await screen.findByTestId('trail-active')).toBeInTheDocument();
+    expect(screen.getByTestId('destination')).toBeInTheDocument();
+    expect(screen.getByTestId('player-marker')).toHaveAttribute('data-moving', 'true');
+    expect(screen.getByTestId('player-marker')).toHaveAccessibleName(/이동 중 \d+%/);
+    expect(screen.queryByTestId('trail-preview')).toBeNull();
+    // while moving, the map does not offer a new move
+    expect(screen.getByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+    await tap(10, 10);
+    expect(screen.queryByRole('button', { name: '이동 확인' })).toBeNull();
+  });
+
+  it('unreachable shows the server reason and marks the clicked spot; no confirm possible', async () => {
+    renderMap();
+    await tap(50, 55);
+    expect(await screen.findByRole('alert')).toHaveTextContent('그곳에는 갈 수 없습니다.');
+    expect(screen.getByTestId('target')).toHaveAttribute('data-status', 'blocked');
+    expect(screen.getByRole('button', { name: '이동 확인' })).toBeDisabled();
+    expect(screen.queryByTestId('trail-preview')).toBeNull();
+  });
+
+  it('a node click selects its coordinates as the target (keyboard works too)', async () => {
+    renderMap();
+    const node = await screen.findByRole('button', { name: /북쪽 숲, 탐험 지역/ });
+    fireEvent.keyDown(node, { key: 'Enter' });
+    expect(await screen.findByText(/\(30, 35\)/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByRole('button', { name: '이동 확인' })).toBeEnabled());
+    expect(node).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('cancelling the selection clears the preview', async () => {
+    renderMap();
+    await tap(36, 74);
+    await screen.findByTestId('trail-preview');
+    fireEvent.click(screen.getByRole('button', { name: '선택 취소' }));
+    expect(screen.queryByTestId('trail-preview')).toBeNull();
+    expect(screen.queryByTestId('target')).toBeNull();
+  });
+
+  it('a newer target replaces the earlier one', async () => {
+    renderMap();
+    await tap(36, 74);
+    await screen.findByTestId('trail-preview');
+    await tap(30, 60);
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('(30, 60)'));
+  });
+
+  it('is disabled in a battle (move_to_point not offered or battle running)', async () => {
+    act(() =>
+      battleStore
+        .getState()
+        .startBattle({ battle_id: 1 } as Parameters<
+          ReturnType<typeof battleStore.getState>['startBattle']
+        >[0]),
+    );
+    renderMap();
+    expect(await screen.findByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+    await tap(36, 74);
+    expect(screen.queryByTestId('target')).toBeNull();
+  });
+
+  it('shows the server rejection of the confirm request (e.g. stale state)', async () => {
+    server.use(
+      http.post('/api/worlds/:worldId/actions', () =>
+        HttpResponse.json(
+          { status: 'rejected', code: 'UNREACHABLE', message: '길이 막혔다', state_version: 1 },
+          { status: 422 },
+        ),
+      ),
+    );
+    renderMap();
+    await tap(36, 74);
+    const confirm = await confirmButton();
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    expect(await screen.findByText('길이 막혔다')).toBeInTheDocument();
+    await svg();
+  });
+});

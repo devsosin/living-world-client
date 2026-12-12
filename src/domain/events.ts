@@ -1,5 +1,6 @@
 import type { Tactic, Unit } from './army';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
+import type { MapPoint } from './map';
 import type { Encounter, Movement } from './movement';
 import type { EntityId, EventSeq, LocationId, StateVersion } from './types';
 
@@ -16,9 +17,16 @@ export type StateChangeCause =
 /** `kind` + `payload` adjacent tag, as the server serializes it. */
 export type EventBody =
   | { kind: 'move_started'; payload: Movement }
-  | { kind: 'move_completed'; payload: { location: LocationId } }
-  | { kind: 'move_cancelled'; payload: { returned_to: LocationId } }
-  | { kind: 'encounter_started'; payload: { encounter: Encounter } }
+  | { kind: 'move_completed'; payload: { location?: LocationId; point?: MapPoint } }
+  /** `point`: where a point move stopped (`position` is the node/route form, unused here). */
+  | {
+      kind: 'move_cancelled';
+      payload: { returned_to?: LocationId; position?: unknown; point?: MapPoint };
+    }
+  | {
+      kind: 'encounter_started';
+      payload: { encounter: Encounter; position?: unknown; point?: MapPoint };
+    }
   | { kind: 'unit_enlisted'; payload: { unit: Unit } }
   | { kind: 'state_changed'; payload: { cause: StateChangeCause } }
   | { kind: 'battle_started'; payload: BattleStartInfo }
