@@ -125,7 +125,7 @@ describe('battle view', () => {
     const { stream } = setup();
     act(() => uiStore.getState().setMobileTab('map'));
     begin(stream);
-    expect(uiStore.getState().mobileTab).toBe('game');
+    expect(uiStore.getState().mobileTab).toBe('play');
   });
 });
 

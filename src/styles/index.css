@@ -4,6 +4,9 @@
   /* Desktop split: left game screen : right reference area */
   --split-game: 1fr;
   --split-reference: 1fr;
+  /* Left game screen: character column : play (log) column */
+  --game-character: minmax(16rem, 1fr);
+  --game-play: 3fr;
   /* Reference area rows: world news : map : bestiary */
   --ref-news: 1fr;
   --ref-map: 3fr;

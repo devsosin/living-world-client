@@ -5,10 +5,17 @@ import { server } from '@/infrastructure/mocks/server';
 import { createWrapper } from '@/test/queryWrapper';
 import { SNAPSHOT_KEY } from '@/ui/hooks/useSnapshot';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
+import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 
 function setup() {
   const { Wrapper, queryClient, api } = createWrapper();
-  render(<CharacterPanel />, { wrapper: Wrapper });
+  render(
+    <>
+      <CharacterPanel />
+      <ArmyPanel />
+    </>,
+    { wrapper: Wrapper },
+  );
   return { queryClient, api };
 }
 

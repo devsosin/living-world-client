@@ -1,6 +1,5 @@
 import { characterStatus, positionLabel } from '@/domain/characterView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
-import { ArmySummary } from './ArmySummary';
 import { GameClock } from './GameClock';
 import { StatMeter } from './StatMeter';
 
@@ -30,7 +29,7 @@ export function CharacterPanel() {
     );
   }
 
-  const { character: c, army, clock, map } = data;
+  const { character: c, clock, map } = data;
   return (
     <section aria-label="캐릭터" className="flex flex-col gap-3 p-3">
       <header>
@@ -52,7 +51,6 @@ export function CharacterPanel() {
         <dt className="text-neutral-400">위치</dt>
         <dd>{positionLabel(c.position, map)}</dd>
       </dl>
-      <ArmySummary army={army} />
     </section>
   );
 }

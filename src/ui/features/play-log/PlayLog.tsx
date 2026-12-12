@@ -12,7 +12,7 @@ export function PlayLog({ className }: { className?: string }) {
         ref={ref}
         onScroll={onScroll}
         tabIndex={0}
-        className="min-h-0 flex-1 overflow-y-auto px-3 pt-16 pb-3"
+        className="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-3 md:pt-16"
       >
         {events.length === 0 ? (
           <p className="text-neutral-500">아직 기록이 없습니다. 행동을 골라 보세요.</p>
