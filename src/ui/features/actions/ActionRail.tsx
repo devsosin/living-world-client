@@ -4,7 +4,7 @@ import type { ActionId } from '@/domain/actions';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MovePicker } from './MovePicker';
-import { ReleasePicker, TacticPicker } from './pickers';
+import { ReleasePicker } from './pickers';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 
 const buttonClass =
@@ -62,7 +62,6 @@ export function ActionRail({ className }: { className?: string }) {
           {active === 'release_unit' && (
             <ReleasePicker {...pickerProps} onPick={send('release_unit')} />
           )}
-          {active === 'set_tactic' && <TacticPicker {...pickerProps} onPick={send('set_tactic')} />}
           {pending && (
             <p role="status" className="text-center text-sm text-neutral-400">
               서버 확인을 기다리는 중…

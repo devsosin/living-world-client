@@ -161,3 +161,18 @@ describe('pending captures in the army panel', () => {
     expect(log).toHaveTextContent('자동으로 방생했다');
   });
 });
+
+describe('tactic setting in the army panel', () => {
+  it('sets the tactic from the 부대 panel; the rail no longer offers it', async () => {
+    const user = userEvent.setup();
+    const { world } = setup(1, 0);
+    const section = await screen.findByRole('region', { name: '전술' });
+    expect(within(section).getByText('균형')).toBeInTheDocument();
+    await user.click(within(section).getByRole('button', { name: '전술 설정' }));
+    const group = within(section).getByRole('group', { name: '전술 프리셋' });
+    await user.click(within(group).getByRole('button', { name: '공격 우선' }));
+    await waitFor(() => expect(world.snapshot().tactic).toBe('attack'));
+    await waitFor(() => expect(within(section).getByText('공격 우선')).toBeInTheDocument());
+    expect(within(section).queryByRole('group', { name: '전술 프리셋' })).not.toBeInTheDocument();
+  });
+});

@@ -98,9 +98,10 @@ describe('CharacterPanel', () => {
     expect(await screen.findByRole('heading', { name: '레온' })).toBeInTheDocument();
   });
 
-  it('has no button that sends a command', async () => {
+  it('has no command button except the tactic entry of the army panel', async () => {
     setup();
     await screen.findByRole('heading', { name: '레온' });
-    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    const names = screen.queryAllByRole('button').map((b) => b.textContent);
+    expect(names.filter((n) => n !== '전술 설정')).toEqual([]);
   });
 });
