@@ -34,12 +34,6 @@ export const BATTLE_REASON_TEXT: Record<string, string> = {
 export const reasonText = (code: string | null | undefined): string =>
   (code && BATTLE_REASON_TEXT[code]) || '입력이 거절되었다';
 
-/** Display data of a skill id (labels only; costs and cooldowns come from the server). */
-export const SKILL_LABEL: Record<string, string> = {
-  fireball: '화염구',
-  guard: '방패 방어',
-};
-
 /** The input a candidate stands for; the caller sends it only when `enabled`. */
 export function draftOf(c: BattleActionCandidate): BattleInputDraft | null {
   if (c.action_id === 'tame') {

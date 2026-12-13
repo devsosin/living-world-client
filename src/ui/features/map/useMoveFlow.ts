@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { moveOptions } from '@/domain/actionView';
 import type { MapPoint } from '@/domain/map';
+import { findLocation } from '@/domain/mapPosition';
+import type { LocationId } from '@/domain/types';
 import type { PathView } from '@/domain/path';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
@@ -20,6 +23,10 @@ export type MoveStep =
 export interface MoveFlow {
   step: MoveStep;
   target: MapPoint | null;
+  /** Set when the target is a location: confirming sends `move_to_location` (arrives at the node). */
+  location: LocationId | null;
+  /** Name of the chosen location, for the panel text. */
+  targetName: string | null;
   path: PathView | null;
   /** Server reason for `blocked`, or the rejection of the confirm request. */
   message: string | null;
@@ -28,19 +35,28 @@ export interface MoveFlow {
   sending: boolean;
   marker: TargetMarker | null;
   select(point: MapPoint): void;
+  /** A tap on a location marker: a location move when the server offers one, else a point move there. */
+  selectNode(id: LocationId): void;
   confirm(): void;
   clear(): void;
 }
 
 /**
  * Select → preview → confirm. The only thing sent is the target; nothing changes on screen until
- * the next snapshot confirms the move (no optimistic update).
+ * the next snapshot confirms the move (no optimistic update). A location marker is sent as
+ * `move_to_location` when the server offers it for that place (so the character arrives at the
+ * node), anything else as `move_to_point`. The preview is the server's path to the same point.
  */
 export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
   const inBattle = useBattleStore((s) => s.start !== null);
-  const enabled = !inBattle && snapshot.available_actions.includes('move_to_point');
-  const [picked, setPicked] = useState<MapPoint | null>(null);
-  const target = enabled ? picked : null;
+  const offered = (id: 'move_to_point' | 'move_to_location') =>
+    snapshot.available_actions.includes(id);
+  const enabled = !inBattle && (offered('move_to_point') || offered('move_to_location'));
+  const [picked, setPicked] = useState<{ point: MapPoint; location: LocationId | null } | null>(
+    null,
+  );
+  const target = enabled ? (picked?.point ?? null) : null;
+  const location = target ? (picked?.location ?? null) : null;
   const preview = usePathPreview(target, snapshot.state_version);
   const { submit, pending, rejection } = useGuardedSubmit();
 
@@ -53,17 +69,29 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
   return {
     step,
     target,
+    location,
+    targetName: location ? (findLocation(snapshot.map, location)?.name ?? location) : null,
     path,
     message: step === 'blocked' || rejection ? message : null,
     enabled,
     sending: pending,
     marker,
-    select: setPicked,
+    select: (point) => setPicked({ point, location: null }),
+    selectNode(id) {
+      const loc = findLocation(snapshot.map, id);
+      if (!loc) return;
+      const reachable =
+        offered('move_to_location') && moveOptions(snapshot).some((o) => o.id === id);
+      if (reachable) setPicked({ point: loc.point, location: id });
+      else if (offered('move_to_point')) setPicked({ point: loc.point, location: null });
+    },
     clear: () => setPicked(null),
     confirm() {
-      if (target && step === 'ready') {
-        submit({ action_id: 'move_to_point', target }, () => setPicked(null));
-      }
+      if (!target || step !== 'ready') return;
+      const draft = location
+        ? ({ action_id: 'move_to_location', target_id: location } as const)
+        : ({ action_id: 'move_to_point', target } as const);
+      submit(draft, () => setPicked(null));
     },
   };
 }

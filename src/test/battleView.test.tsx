@@ -153,3 +153,46 @@ describe('battle view', () => {
 });
 
 afterEach(() => battleStore.getState().clear());
+
+describe('battle view: no raw ids', () => {
+  it('names skills in the HUD cooldowns and buttons', () => {
+    const { stream } = setup();
+    begin(stream);
+    tick(stream, 1);
+    act(() => {
+      stream.battle.submit({ action_id: 'use_skill', skill_id: 'guard' });
+    });
+    tick(stream, 2);
+    const view = screen.getByRole('region', { name: '전투 화면' });
+    expect(view).toHaveTextContent('⏱ 방패 방어');
+    expect(view).not.toHaveTextContent(/fireball|guard|tame|forest_boar/);
+  });
+
+  it('hides zero rewards and says nothing was gained', () => {
+    const { handlers } = setup();
+    const end = {
+      ...battleFixtures.ended.payload,
+      result: { type: 'victory', experience: 0, gold: 0, drops: [] },
+      tamed: [],
+    };
+    act(() => {
+      handlers.onEvent({
+        seq: 1,
+        state_version: 1,
+        text: '',
+        kind: 'battle_started',
+        payload: battleFixtures.started.payload,
+      } as never);
+      handlers.onEvent({
+        seq: 2,
+        state_version: 2,
+        text: '',
+        kind: 'battle_ended',
+        payload: end,
+      } as never);
+    });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('얻은 것은 없다');
+    expect(dialog).not.toHaveTextContent(/경험치|골드/);
+  });
+});

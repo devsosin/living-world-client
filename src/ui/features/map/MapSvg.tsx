@@ -4,7 +4,7 @@ import type { LocationId } from '@/domain/types';
 import { Fixed } from './Fixed';
 import { PathLayer } from './PathLayer';
 import { TerrainLayer } from './TerrainLayer';
-import { screenToMap } from './screenToMap';
+import { nearestMarker, screenToMap } from './screenToMap';
 import { SHAPE_LABEL, type MapView, type NodeMarker, type NodeShape } from './mapView';
 import { LABEL_PX, placeLabels, type PlacedLabel } from './labelLayout';
 import { MAP_VIEWBOX, useMapZoom } from './useMapZoom';
@@ -130,7 +130,24 @@ export function MapSvg({ view, onSelectNode, onPickPoint }: Props) {
         className="h-full w-full touch-none select-none"
         onClick={(e) => {
           const layer = layerRef.current;
-          const point = layer && screenToMap(layer, e.clientX, e.clientY);
+          if (!layer) return;
+          // A tap within the hit radius of a marker is a tap on that place, whatever is drawn on top.
+          const ctm = layer.getScreenCTM();
+          const hit =
+            ctm &&
+            nearestMarker(
+              view.nodes,
+              (p) => ({
+                x: ctm.a * p.x + ctm.c * p.y + ctm.e,
+                y: ctm.b * p.x + ctm.d * p.y + ctm.f,
+              }),
+              { x: e.clientX, y: e.clientY },
+            );
+          if (hit) {
+            onSelectNode(hit.id);
+            return;
+          }
+          const point = screenToMap(layer, e.clientX, e.clientY);
           if (point) onPickPoint(point);
         }}
       >

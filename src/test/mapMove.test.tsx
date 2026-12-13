@@ -32,7 +32,7 @@ describe('map move flow: select → preview → confirm', () => {
     await tap(36, 74);
     const confirm = await confirmButton();
     await waitFor(() => expect(confirm).toBeEnabled());
-    expect(screen.getByRole('status')).toHaveTextContent(/\(36, 74\) · 게임 .*분 · .* km/);
+    expect(screen.getByRole('status')).toHaveTextContent(/\(36, 74\) · 게임 .*분 · \d+\.\d km$/);
     expect(await screen.findByTestId('trail-preview')).toBeInTheDocument();
     expect(screen.getByTestId('target')).toHaveAttribute('data-status', 'ready');
     expect(posted).not.toHaveBeenCalled();
@@ -65,13 +65,31 @@ describe('map move flow: select → preview → confirm', () => {
     expect(screen.queryByTestId('trail-preview')).toBeNull();
   });
 
-  it('a node click selects its coordinates as the target (keyboard works too)', async () => {
+  it('a node click picks that place; confirm sends move_to_location and arrives at the node (CLT-17)', async () => {
     renderMap();
     const node = await screen.findByRole('button', { name: /북쪽 숲, 탐험 지역/ });
-    fireEvent.keyDown(node, { key: 'Enter' });
-    expect(await screen.findByText(/\(30, 60\)/)).toBeInTheDocument();
-    await waitFor(() => expect(screen.getByRole('button', { name: '이동 확인' })).toBeEnabled());
+    fireEvent.keyDown(node, { key: 'Enter' }); // keyboard works too
+    expect(await screen.findByText(/북쪽 숲 · /)).toBeInTheDocument();
+    const confirm = screen.getByRole('button', { name: '이동 확인' });
+    await waitFor(() => expect(confirm).toBeEnabled());
     expect(node).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(confirm);
+    await waitFor(() => expect(mockWorld.snapshot().movement).not.toBeNull());
+    const { character, movement } = mockWorld.snapshot();
+    expect(character.position).toMatchObject({ type: 'on_route', to: 'north_forest' });
+    expect(movement?.to).toBe('north_forest');
+  });
+
+  it('a node far from the current one (no route) falls back to a point move at its coordinates', async () => {
+    renderMap();
+    const node = await screen.findByRole('button', { name: /회색 협곡, 분쟁 지역/ });
+    fireEvent.click(node);
+    expect(await screen.findByText(/\(32, 55\)/)).toBeInTheDocument();
+    const confirm = screen.getByRole('button', { name: '이동 확인' });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await waitFor(() => expect(mockWorld.snapshot().movement).not.toBeNull());
+    expect(mockWorld.snapshot().character.position.type).toBe('on_path');
   });
 
   it('cancelling the selection clears the preview', async () => {

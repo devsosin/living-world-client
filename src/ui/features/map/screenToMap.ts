@@ -26,3 +26,30 @@ export function screenToMap(layer: SVGGraphicsElement, clientX: number, clientY:
   const ctm = layer.getScreenCTM();
   return ctm ? applyToMap(ctm.inverse(), clientX, clientY) : null;
 }
+
+/** Tap radius around a location marker, in screen px (design: marker hits beat the open ground). */
+export const MARKER_HIT_PX = 16;
+
+/**
+ * The marker closest to a click within `radiusPx` on screen, or null. Distances are measured in
+ * screen px through `toScreen` (map → client), so the radius is the same at every zoom and a
+ * label or route drawn over a marker cannot take the tap away from it.
+ */
+export function nearestMarker<T extends { id: string; point: MapPoint }>(
+  markers: readonly T[],
+  toScreen: (p: MapPoint) => { x: number; y: number },
+  click: { x: number; y: number },
+  radiusPx: number = MARKER_HIT_PX,
+): T | null {
+  let best: T | null = null;
+  let bestDist = radiusPx;
+  for (const m of markers) {
+    const s = toScreen(m.point);
+    const d = Math.hypot(s.x - click.x, s.y - click.y);
+    if (d <= bestDist) {
+      best = m;
+      bestDist = d;
+    }
+  }
+  return best;
+}

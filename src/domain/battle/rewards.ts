@@ -1,0 +1,13 @@
+import { itemName } from '../labels';
+import type { BattleResult } from './types';
+
+type Victory = Extract<BattleResult, { type: 'victory' }>;
+
+/** Reward lines of a victory: zero amounts are left out; nothing at all reads as one sentence. */
+export function rewardLines(result: Victory): string[] {
+  const lines: string[] = [];
+  if (result.experience > 0) lines.push(`경험치 +${result.experience}`);
+  if (result.gold > 0) lines.push(`골드 +${result.gold}`);
+  if (result.drops.length > 0) lines.push(`드롭: ${result.drops.map(itemName).join(', ')}`);
+  return lines.length > 0 ? lines : ['얻은 것은 없다'];
+}
