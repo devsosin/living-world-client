@@ -1,4 +1,5 @@
 import type { BattleFrame, BattleStartInfo, FrameEvent } from '@/domain/battle';
+import { skillName } from '@/domain/labels';
 import type { EntityId } from '@/domain/types';
 import { unitLabels } from './fieldView';
 
@@ -20,8 +21,8 @@ function describe(event: FrameEvent, name: (id: EntityId) => string): string {
       return `${name(event.unit)} 쓰러짐`;
     case 'skill_used':
       return event.target !== undefined
-        ? `${name(event.unit)} 스킬 ${event.skill} → ${name(event.target)}`
-        : `${name(event.unit)} 스킬 ${event.skill}`;
+        ? `${name(event.unit)} 스킬 ${skillName(event.skill)} → ${name(event.target)}`
+        : `${name(event.unit)} 스킬 ${skillName(event.skill)}`;
     case 'tame_attempted':
       return `${name(event.unit)} → ${name(event.target)} 포획 ${event.success ? '성공' : '실패'}`;
   }

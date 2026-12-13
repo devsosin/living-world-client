@@ -1,6 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { PendingNotice } from './PendingNotice';
-import type { BattleEnd, BattleResult as Result, TamedInfo } from '@/domain/battle';
+import {
+  rewardLines,
+  type BattleEnd,
+  type BattleResult as Result,
+  type TamedInfo,
+} from '@/domain/battle';
+import { speciesName } from '@/domain/labels';
 
 const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
 
@@ -16,9 +22,9 @@ function Details({ result }: { result: Result }) {
     case 'victory':
       return (
         <ul>
-          <li>경험치 +{result.experience}</li>
-          <li>골드 +{result.gold}</li>
-          <li>드롭: {result.drops.length ? result.drops.join(', ') : '없음'}</li>
+          {rewardLines(result).map((line) => (
+            <li key={line}>{line}</li>
+          ))}
         </ul>
       );
     case 'defeat':
@@ -46,7 +52,7 @@ function Tamed({ tamed }: { tamed: TamedInfo[] }) {
       <ul>
         {tamed.map((t) => (
           <li key={t.id}>
-            {t.species ?? '몬스터'} (HP {t.hp}/{t.max_hp})
+            {t.species ? speciesName(t.species) : '몬스터'} (HP {t.hp}/{t.max_hp})
           </li>
         ))}
       </ul>
