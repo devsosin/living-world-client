@@ -1,5 +1,6 @@
 import { remainingSeconds, type BattleFrame, type BattleStartInfo } from '@/domain/battle';
 import type { UnitMarker } from './fieldView';
+import { skillName } from '@/domain/labels';
 import { Meter } from './Meter';
 
 interface Props {
@@ -54,7 +55,7 @@ export function BattleHud({ start, frame, player, ended }: Props) {
             <ul aria-label="재사용 대기" className="flex flex-wrap gap-2 text-xs">
               {player.cooldowns.map((c) => (
                 <li key={c.skill} className="rounded border border-neutral-600 px-2 py-0.5">
-                  ⏱ {c.skill} {((c.ticks * start.tick_ms) / 1000).toFixed(1)}초
+                  ⏱ {skillName(c.skill)} {((c.ticks * start.tick_ms) / 1000).toFixed(1)}초
                 </li>
               ))}
             </ul>

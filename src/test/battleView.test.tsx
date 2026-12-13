@@ -127,6 +127,72 @@ describe('battle view', () => {
     begin(stream);
     expect(uiStore.getState().mobileTab).toBe('play');
   });
+
+  it('always marks a selected tab during a battle, before and after it', async () => {
+    const { stream } = setup();
+    const selected = () =>
+      screen
+        .getAllByRole('tab')
+        .filter((t) => t.getAttribute('aria-selected') === 'true')
+        .map((t) => t.textContent);
+    await screen.findByRole('region', { name: '행동' });
+    act(() => uiStore.getState().setMobileTab('army'));
+    expect(selected()).toEqual(['부대']);
+    begin(stream);
+    expect(selected()).toEqual(['플레이']);
+    // The battle covers the character/army tabs, so tapping one keeps the play tab marked.
+    await userEvent.click(screen.getByRole('tab', { name: '캐릭터' }));
+    expect(selected()).toEqual(['플레이']);
+    await userEvent.click(screen.getByRole('tab', { name: '지도' }));
+    expect(selected()).toEqual(['지도']);
+    await userEvent.click(screen.getByRole('tab', { name: '플레이' }));
+    tick(stream, 200);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '확인' }));
+    expect(selected()).toEqual(['플레이']);
+  });
 });
 
 afterEach(() => battleStore.getState().clear());
+
+describe('battle view: no raw ids', () => {
+  it('names skills in the HUD cooldowns and buttons', () => {
+    const { stream } = setup();
+    begin(stream);
+    tick(stream, 1);
+    act(() => {
+      stream.battle.submit({ action_id: 'use_skill', skill_id: 'guard' });
+    });
+    tick(stream, 2);
+    const view = screen.getByRole('region', { name: '전투 화면' });
+    expect(view).toHaveTextContent('⏱ 방패 방어');
+    expect(view).not.toHaveTextContent(/fireball|guard|tame|forest_boar/);
+  });
+
+  it('hides zero rewards and says nothing was gained', () => {
+    const { handlers } = setup();
+    const end = {
+      ...battleFixtures.ended.payload,
+      result: { type: 'victory', experience: 0, gold: 0, drops: [] },
+      tamed: [],
+    };
+    act(() => {
+      handlers.onEvent({
+        seq: 1,
+        state_version: 1,
+        text: '',
+        kind: 'battle_started',
+        payload: battleFixtures.started.payload,
+      } as never);
+      handlers.onEvent({
+        seq: 2,
+        state_version: 2,
+        text: '',
+        kind: 'battle_ended',
+        payload: end,
+      } as never);
+    });
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('얻은 것은 없다');
+    expect(dialog).not.toHaveTextContent(/경험치|골드/);
+  });
+});

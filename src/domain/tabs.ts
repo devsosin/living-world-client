@@ -15,3 +15,12 @@ export const GAME_TABS: readonly MobileTabId[] = ['play', 'character', 'army'];
 export function isGameTab(tab: MobileTabId): boolean {
   return GAME_TABS.includes(tab);
 }
+
+/**
+ * The tab to mark as selected. A battle replaces every game-column tab (play, character, army)
+ * with the battle screen, so those all read as the play tab while it lasts; map and bestiary
+ * still show their own content.
+ */
+export function shownTab(selected: MobileTabId, inBattle: boolean): MobileTabId {
+  return inBattle && isGameTab(selected) ? 'play' : selected;
+}

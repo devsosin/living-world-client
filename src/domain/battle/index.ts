@@ -5,3 +5,4 @@ export * from './interpolation';
 export * from './tame';
 export * from './timing';
 export * from './types';
+export * from './rewards';

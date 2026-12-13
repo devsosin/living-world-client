@@ -32,7 +32,7 @@ describe('map move flow: select → preview → confirm', () => {
     await tap(36, 74);
     const confirm = await confirmButton();
     await waitFor(() => expect(confirm).toBeEnabled());
-    expect(screen.getByRole('status')).toHaveTextContent(/\(36, 74\) · 게임 .*분 · .* km/);
+    expect(screen.getByRole('status')).toHaveTextContent(/\(36, 74\) · 게임 .*분 · \d+\.\d km$/);
     expect(await screen.findByTestId('trail-preview')).toBeInTheDocument();
     expect(screen.getByTestId('target')).toHaveAttribute('data-status', 'ready');
     expect(posted).not.toHaveBeenCalled();
