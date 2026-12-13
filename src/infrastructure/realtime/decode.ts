@@ -83,7 +83,8 @@ export function decodeEvent(body: unknown): WorldEvent | null {
   if (!isObject(body) || typeof body.kind !== 'string' || !EVENT_KINDS.has(body.kind)) return null;
   if (
     !isSeq(body.seq) ||
-    !isSeq(body.state_version) ||
+    // narration does not bump state_version, so it is not required there
+    (body.kind !== 'narration' && !isSeq(body.state_version)) ||
     !isObject(body.payload) ||
     typeof body.text !== 'string' ||
     (body.kind === 'battle_started' && !isBattleStart(body.payload))

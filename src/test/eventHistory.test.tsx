@@ -101,3 +101,31 @@ describe('play log restore', () => {
     await expect(createHttpApi('dev').getEvents()).rejects.toThrow(/Unexpected server response/);
   });
 });
+
+describe('narration lines', () => {
+  it('restores narration from history in seq order as quiet lines', async () => {
+    server.use(
+      http.get('/api/worlds/:id/events', () =>
+        HttpResponse.json({
+          events: [
+            {
+              seq: 31,
+              state_version: 5,
+              kind: 'narration',
+              text: '숲이 깊어졌다.',
+              payload: { trigger: 'new_trigger', text: '숲이 깊어졌다.' },
+            },
+            ev(30, '출발'),
+          ],
+          next_before_seq: null,
+          state_version: 5,
+        }),
+      ),
+    );
+    const { Wrapper } = createWrapper();
+    render(<Probe />, { wrapper: Wrapper });
+    await screen.findByRole('log');
+    expect(texts()).toEqual(['도착출발', '·여정: 숲이 깊어졌다.']);
+    expect(document.querySelectorAll('[data-narration]')).toHaveLength(1);
+  });
+});
