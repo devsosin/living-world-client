@@ -1,10 +1,12 @@
-import type { KeyboardEvent } from 'react';
+import { useMemo, type KeyboardEvent } from 'react';
 import type { MapPoint } from '@/domain/map';
 import type { LocationId } from '@/domain/types';
+import { Fixed } from './Fixed';
 import { PathLayer } from './PathLayer';
 import { TerrainLayer } from './TerrainLayer';
 import { screenToMap } from './screenToMap';
 import { SHAPE_LABEL, type MapView, type NodeMarker, type NodeShape } from './mapView';
+import { LABEL_PX, placeLabels, type PlacedLabel } from './labelLayout';
 import { MAP_VIEWBOX, useMapZoom } from './useMapZoom';
 
 interface Props {
@@ -57,14 +59,45 @@ function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId)
       }}
       onKeyDown={onKey}
     >
-      <circle r={R * 2} className="focus fill-transparent stroke-transparent" strokeWidth={0.6} />
-      <NodeGlyph
-        shape={node.shape}
-        className={`${FILL[node.shape]} ${node.selected ? 'stroke-white' : 'stroke-neutral-900'}`}
-      />
-      <text y={R + 4.5} textAnchor="middle" className="fill-neutral-200 text-[3.4px]">
-        {node.name}
-      </text>
+      <Fixed>
+        <circle r={R * 2} className="focus fill-transparent stroke-transparent" strokeWidth={0.6} />
+        <NodeGlyph
+          shape={node.shape}
+          className={`${FILL[node.shape]} ${node.selected ? 'stroke-white' : 'stroke-neutral-900'}`}
+        />
+      </Fixed>
+    </g>
+  );
+}
+
+/** Name with a dark halo so it stays readable over terrain and route lines. */
+function NodeLabel({
+  label,
+  node,
+  selected,
+}: {
+  label: PlacedLabel;
+  node: NodeMarker;
+  selected: boolean;
+}) {
+  return (
+    <g transform={`translate(${node.point.x} ${node.point.y})`}>
+      <Fixed px>
+        <text
+          data-testid={`label-${label.id}`}
+          x={label.dx}
+          y={label.dy}
+          textAnchor={label.anchor}
+          fontSize={LABEL_PX}
+          fontWeight={selected ? 700 : 500}
+          strokeWidth={LABEL_PX * 0.3}
+          strokeLinejoin="round"
+          paintOrder="stroke"
+          className={`stroke-neutral-950 ${selected ? 'fill-amber-200' : 'fill-neutral-100'}`}
+        >
+          {node.name}
+        </text>
+      </Fixed>
     </g>
   );
 }
@@ -74,54 +107,87 @@ function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId)
  * panel below the map and nothing here is sent to the server.
  */
 export function MapSvg({ view, onSelectNode, onPickPoint }: Props) {
-  const { svgRef, layerRef } = useMapZoom();
+  const fitPoints = useMemo(
+    () => [...view.nodes.map((n) => n.point), ...(view.player ? [view.player.point] : [])],
+    [view.nodes, view.player],
+  );
+  const { svgRef, layerRef, k, pxPerUnit, showFit, showAll } = useMapZoom(fitPoints);
+  const labels = useMemo(
+    () => placeLabels(view.nodes, view.player?.point ?? null, pxPerUnit, k),
+    [view.nodes, view.player, pxPerUnit, k],
+  );
+  const nodeOf = useMemo(() => new Map(view.nodes.map((n) => [n.id, n])), [view.nodes]);
+  const selectedId = view.nodes.find((n) => n.selected)?.id;
   const { x, y, size } = MAP_VIEWBOX;
+  const zoomedIn = k > 1.2;
   return (
-    <svg
-      ref={svgRef}
-      viewBox={`${x} ${y} ${size} ${size}`}
-      role="group"
-      aria-label="월드 지도"
-      className="h-full w-full touch-none select-none"
-      onClick={(e) => {
-        const layer = layerRef.current;
-        const point = layer && screenToMap(layer, e.clientX, e.clientY);
-        if (point) onPickPoint(point);
-      }}
-    >
-      <g ref={layerRef}>
-        <TerrainLayer terrain={view.terrain} />
-        {view.routes.map((r) => (
-          <line
-            key={r.id}
-            data-testid={`route-${r.id}`}
-            x1={r.from.x}
-            y1={r.from.y}
-            x2={r.to.x}
-            y2={r.to.y}
-            strokeDasharray={r.blocked ? '0.8 1.6' : '2 1.4'}
-            strokeWidth={r.highlighted ? 1 : 0.6}
-            className={r.highlighted ? 'stroke-amber-300' : 'stroke-neutral-500'}
-          />
-        ))}
-        <PathLayer trail={view.trail} target={view.target} />
-        {view.nodes.map((n) => (
-          <Node key={n.id} node={n} onSelect={onSelectNode} />
-        ))}
-        {view.player && (
-          <g
-            data-testid="player-marker"
-            data-moving={view.player.moving}
-            transform={`translate(${view.player.point.x} ${view.player.point.y})`}
-            role="img"
-            aria-label={`현재 위치: ${view.player.label}`}
-            pointerEvents="none"
-          >
-            <circle r={R * 1.9} className="fill-none stroke-amber-300" strokeWidth={0.7} />
-            <circle r={1.6} className="fill-amber-300 stroke-neutral-900" strokeWidth={0.4} />
+    <div className="relative h-full w-full">
+      <svg
+        ref={svgRef}
+        viewBox={`${x} ${y} ${size} ${size}`}
+        role="group"
+        aria-label="월드 지도"
+        className="h-full w-full touch-none select-none"
+        onClick={(e) => {
+          const layer = layerRef.current;
+          const point = layer && screenToMap(layer, e.clientX, e.clientY);
+          if (point) onPickPoint(point);
+        }}
+      >
+        <g ref={layerRef}>
+          <TerrainLayer terrain={view.terrain} />
+          {view.routes.map((r) => (
+            <line
+              key={r.id}
+              data-testid={`route-${r.id}`}
+              x1={r.from.x}
+              y1={r.from.y}
+              x2={r.to.x}
+              y2={r.to.y}
+              vectorEffect="non-scaling-stroke"
+              strokeDasharray={r.blocked ? '2 6' : '7 4'}
+              strokeWidth={r.highlighted ? 3 : 1.5}
+              className={r.highlighted ? 'stroke-amber-300' : 'stroke-neutral-500'}
+            />
+          ))}
+          <PathLayer trail={view.trail} target={view.target} />
+          {view.nodes.map((n) => (
+            <Node key={n.id} node={n} onSelect={onSelectNode} />
+          ))}
+          <g pointerEvents="none" aria-hidden="true">
+            {labels.map((l) => {
+              const node = nodeOf.get(l.id);
+              return (
+                node && (
+                  <NodeLabel key={l.id} label={l} node={node} selected={l.id === selectedId} />
+                )
+              );
+            })}
           </g>
-        )}
-      </g>
-    </svg>
+          {view.player && (
+            <g
+              data-testid="player-marker"
+              data-moving={view.player.moving}
+              transform={`translate(${view.player.point.x} ${view.player.point.y})`}
+              role="img"
+              aria-label={`현재 위치: ${view.player.label}`}
+              pointerEvents="none"
+            >
+              <Fixed>
+                <circle r={R * 1.9} className="fill-none stroke-amber-300" strokeWidth={0.7} />
+                <circle r={1.6} className="fill-amber-300 stroke-neutral-900" strokeWidth={0.4} />
+              </Fixed>
+            </g>
+          )}
+        </g>
+      </svg>
+      <button
+        type="button"
+        onClick={zoomedIn ? showAll : showFit}
+        className="absolute top-1 right-1 min-h-11 rounded border border-neutral-500 bg-neutral-900/90 px-3 text-sm hover:bg-neutral-800"
+      >
+        {zoomedIn ? '전체 보기' : '내 위치'}
+      </button>
+    </div>
   );
 }

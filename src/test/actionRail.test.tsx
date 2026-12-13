@@ -49,7 +49,7 @@ describe('ActionRail + PlayLog', () => {
     const names = within(rail)
       .getAllByRole('button')
       .map((b) => b.textContent);
-    expect(names).toEqual(['행동 접기 ▴', '이동', '전술 설정', '휴식']);
+    expect(names).toEqual(['이동', '휴식', '행동 ▾']);
     expect(screen.queryByRole('button', { name: '이동 취소' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '편입' })).not.toBeInTheDocument();
   });

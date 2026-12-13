@@ -27,11 +27,14 @@ export function actionLabel(id: ActionId): string {
 /** Actions on waiting captures; they live in the army panel, not in the rail. */
 export const PENDING_ACTIONS: readonly ActionId[] = ['enlist_unit', 'replace_unit'];
 
+/** Tactic is set in the army panel (부대 tab), not in the rail. */
+const ARMY_ACTIONS: readonly ActionId[] = ['set_tactic'];
+
 /** Chosen on the map panel (select → preview → confirm), so the rail does not list it. */
 const MAP_ACTIONS: readonly ActionId[] = ['move_to_point'];
 
 /**
- * Rail buttons: what the server offers minus the pending-capture actions (army panel). Release
+ * Rail buttons: what the server offers minus the pending-capture and tactic actions (army panel). Release
  * stays only when the army has someone to release; pending releases are in the army panel.
  */
 export function railActions({
@@ -42,13 +45,14 @@ export function railActions({
     (id) =>
       !PENDING_ACTIONS.includes(id) &&
       !MAP_ACTIONS.includes(id) &&
+      !ARMY_ACTIONS.includes(id) &&
       (id !== 'release_unit' || army.units.length > 0),
   );
 }
 
 /** Actions that need a target first: the player picks one before anything is sent. */
 export function needsTarget(id: ActionId): boolean {
-  return id === 'move_to_location' || id === 'release_unit' || id === 'set_tactic';
+  return id === 'move_to_location' || id === 'release_unit';
 }
 
 export interface MoveOption {

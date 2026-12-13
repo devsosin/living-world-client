@@ -9,14 +9,14 @@ interface Props {
   character: ReactNode;
   army: ReactNode;
   log: ReactNode;
-  /** Floating over the top center of the log on desktop, a bottom action area on mobile. */
+  /** Floating button group over the bottom-right corner of the log (all sizes). */
   rail: ReactNode;
   /** Replaces the whole world screen (character, log, rail) while a battle is on. */
   battle: ReactNode;
 }
 
 /**
- * Desktop: character column | play column (log with the rail floating above it); the width
+ * Desktop: character column | play column (log with the rail floating at its bottom-right); the width
  * ratio is `--game-character : --game-play`. Mobile: the panes the layout passes in are shown
  * one tab at a time, so the DOM wrappers here collapse (`contents`).
  */
@@ -39,8 +39,8 @@ export function GameScreen({ className, character, army, log, rail, battle }: Pr
         <div className="pointer-events-none absolute top-2 left-2 hidden md:block">
           <ConnectionBadge />
         </div>
-        <div className="order-last px-2 pb-2 md:pointer-events-none md:absolute md:inset-x-0 md:top-2 md:flex md:justify-center md:pb-0">
-          <div className="md:pointer-events-auto md:max-w-full">{rail}</div>
+        <div className="pointer-events-none absolute right-2 bottom-2 z-10 flex justify-end">
+          <div className="pointer-events-auto">{rail}</div>
         </div>
       </div>
     </section>

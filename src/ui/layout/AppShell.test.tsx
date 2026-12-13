@@ -17,7 +17,7 @@ const selected = () =>
     .map((t) => t.textContent);
 
 describe('AppShell', () => {
-  beforeEach(() => uiStore.setState({ mobileTab: 'play' }));
+  beforeEach(() => uiStore.setState({ mobileTab: 'play', railOpen: true }));
 
   it('has the designed mobile tabs: play, character, map, army, bestiary', () => {
     renderShell();
