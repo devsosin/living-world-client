@@ -2,6 +2,10 @@ import type { EventKind, StateChangeCause, WorldEvent } from './events';
 
 /** Keep the log bounded; older entries scroll out of memory, not out of the server's record. */
 export const MAX_LOG_ENTRIES = 200;
+/** Ambient narration has its own cap so a long trip cannot push action/battle lines out of the log. */
+export const MAX_NARRATION_ENTRIES = 40;
+
+export const isNarration = (e: WorldEvent): boolean => e.kind === 'narration';
 
 /** Merge confirmed events into the log: ordered by `seq`, duplicates (replays) dropped. */
 export function mergeEvents(
@@ -10,7 +14,14 @@ export function mergeEvents(
 ): WorldEvent[] {
   const bySeq = new Map<number, WorldEvent>();
   for (const e of [...log, ...incoming]) bySeq.set(e.seq, e);
-  return [...bySeq.values()].sort((a, b) => a.seq - b.seq).slice(-MAX_LOG_ENTRIES);
+  const sorted = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
+  const keepNarration = new Set(
+    sorted
+      .filter(isNarration)
+      .slice(-MAX_NARRATION_ENTRIES)
+      .map((e) => e.seq),
+  );
+  return sorted.filter((e) => !isNarration(e) || keepNarration.has(e.seq)).slice(-MAX_LOG_ENTRIES);
 }
 
 const KIND_LABELS: Record<EventKind, string> = {
