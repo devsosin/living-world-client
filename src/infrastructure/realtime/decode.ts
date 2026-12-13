@@ -53,21 +53,29 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
     }
   }
   if (EVENT_KINDS.has(kind)) {
-    if (
-      isSeq(body.seq) &&
-      isSeq(body.state_version) &&
-      isObject(body.payload) &&
-      typeof body.text === 'string' &&
-      (kind !== 'battle_started' || isBattleStart(body.payload))
-    ) {
-      if (kind === 'battle_ended') {
-        const payload = decodeBattleEnd(body.payload);
-        if (!payload) return { type: 'ignored', reason: 'malformed battle_ended event' };
-        return { type: 'event', event: { ...body, payload } as unknown as WorldEvent };
-      }
-      return { type: 'event', event: body as unknown as WorldEvent };
-    }
-    return { type: 'ignored', reason: `malformed ${kind} event` };
+    const event = decodeEvent(body);
+    return event
+      ? { type: 'event', event }
+      : { type: 'ignored', reason: `malformed ${kind} event` };
   }
   return { type: 'ignored', reason: `unknown kind ${kind}` };
+}
+
+/** One confirmed event in the shared envelope (WebSocket frame or `GET /events` item); null if malformed. */
+export function decodeEvent(body: unknown): WorldEvent | null {
+  if (!isObject(body) || typeof body.kind !== 'string' || !EVENT_KINDS.has(body.kind)) return null;
+  if (
+    !isSeq(body.seq) ||
+    !isSeq(body.state_version) ||
+    !isObject(body.payload) ||
+    typeof body.text !== 'string' ||
+    (body.kind === 'battle_started' && !isBattleStart(body.payload))
+  ) {
+    return null;
+  }
+  if (body.kind === 'battle_ended') {
+    const payload = decodeBattleEnd(body.payload);
+    return payload ? ({ ...body, payload } as unknown as WorldEvent) : null;
+  }
+  return body as unknown as WorldEvent;
 }
