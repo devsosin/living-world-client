@@ -17,7 +17,7 @@ export interface UiState {
 export const uiStore = createStore<UiState>()((set) => ({
   mobileTab: 'play',
   setMobileTab: (mobileTab) => set({ mobileTab }),
-  railOpen: true,
+  railOpen: false,
   setRailOpen: (railOpen) => set({ railOpen }),
   connection: 'idle',
   setConnection: (connection) => set({ connection }),

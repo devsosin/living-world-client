@@ -8,10 +8,10 @@ import { ReleasePicker, TacticPicker } from './pickers';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 
 const buttonClass =
-  'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-4 text-sm hover:bg-neutral-700 disabled:opacity-50';
+  'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-3 text-sm hover:bg-neutral-700 disabled:opacity-50';
 
 /**
- * Floating, collapsible rail of the actions the server currently offers. Nothing is added
+ * Compact floating button group (bottom-right of the log), collapsible of the actions the server currently offers. Nothing is added
  * client-side. Hidden while the server offers none (e.g. in a battle, client#9).
  */
 export function ActionRail({ className }: { className?: string }) {
@@ -32,19 +32,13 @@ export function ActionRail({ className }: { className?: string }) {
   return (
     <section
       aria-label="행동"
-      className={`rounded-lg border border-neutral-600 bg-neutral-900/95 p-2 shadow-lg ${className ?? ''}`}
+      className={`flex max-w-[min(20rem,calc(100vw-1rem))] flex-col items-end gap-2 ${className ?? ''}`}
     >
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="action-rail-body"
-        onClick={() => setOpen(!open)}
-        className="min-h-11 w-full rounded px-3 text-sm font-semibold hover:bg-neutral-800"
-      >
-        행동 {open ? '접기 ▴' : '펼치기 ▾'}
-      </button>
       {open && (
-        <div id="action-rail-body" className="mt-2 flex flex-col gap-2">
+        <div
+          id="action-rail-body"
+          className="flex max-h-[50vh] flex-col gap-2 overflow-y-auto rounded-lg border border-neutral-600 bg-neutral-900/95 p-2 shadow-lg"
+        >
           <div className="flex flex-wrap justify-center gap-2">
             {actions.map((id) => (
               <button
@@ -81,6 +75,16 @@ export function ActionRail({ className }: { className?: string }) {
           )}
         </div>
       )}
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="action-rail-body"
+        aria-label={open ? '행동 접기' : '행동 펼치기'}
+        onClick={() => setOpen(!open)}
+        className="min-h-11 rounded-full border border-amber-300/70 bg-neutral-900/95 px-4 text-sm font-semibold shadow-lg hover:bg-neutral-800"
+      >
+        행동 {open ? '▾' : '▴'}
+      </button>
     </section>
   );
 }
