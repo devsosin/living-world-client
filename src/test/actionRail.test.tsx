@@ -79,7 +79,8 @@ describe('ActionRail + PlayLog', () => {
     expect(
       within(log)
         .getAllByRole('listitem')
-        .map((li) => li.textContent),
+        .map((li) => li.textContent)
+        .filter((text) => !text?.startsWith('길')), // travel narration, see nearbyContract.test.ts
     ).toEqual([
       '이동이동을 시작했다.',
       '도착목적지에 도착했다.',

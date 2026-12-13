@@ -137,6 +137,10 @@ export class GameSocket implements RealtimePort {
       case 'battle':
         this.handlers.onBattle?.(msg.message);
         break;
+      case 'nearby':
+        // Outside the seq line on purpose: no gap check, no hold during a resync, no lastSeq change.
+        this.handlers.onNearby?.(msg.nearby);
+        break;
       case 'snapshot':
         this.applySnapshot(msg.snapshot);
         break;

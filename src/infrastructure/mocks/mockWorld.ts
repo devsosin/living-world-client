@@ -2,12 +2,15 @@ import { ACTION_IDS, type ActionRequest, type PathPreviewResponse } from '@/doma
 import { ARMY_SLOT_LIMIT } from '@/domain/army';
 import type { TamedInfo } from '@/domain/battle';
 import type { MapPoint } from '@/domain/map';
+import type { Nearby } from '@/domain/nearby';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { MockResponse } from './idempotency';
 import { cancelMove, settleArrival, startMove } from './moveActions';
 import { previewPath, startPointMove, withProgress } from './pointMoves';
 import { MOCK_MAP, TIME_SCALE } from './seed';
 import { settleTamed, tamedFromEncounter } from './tamedSettle';
+import { approachNearby } from './nearbyActions';
+import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
 import { enlistUnit, releaseUnit, replaceUnit, rest, setTactic } from './unitActions';
 import {
@@ -37,11 +40,11 @@ export class MockWorld {
   constructor(options: MockWorldOptions = {}) {
     this.now = options.now ?? Date.now;
     this.slotLimit = options.slotLimit ?? ARMY_SLOT_LIMIT;
-    const state = createState(this.now(), this.slotLimit);
     this.ctx = {
-      state,
+      state: this.newState(),
       gameSeconds: () => gameSecondsAt(this.ctx.state, this.now()),
     };
+    this.ctx.state.clock = this.ctx.gameSeconds;
   }
 
   get events(): WorldState['events'] {
@@ -49,7 +52,12 @@ export class MockWorld {
   }
 
   reset(): void {
-    this.ctx.state = createState(this.now(), this.slotLimit);
+    this.ctx.state = this.newState();
+    this.ctx.state.clock = this.ctx.gameSeconds;
+  }
+
+  private newState(): WorldState {
+    return createState(this.now(), this.slotLimit);
   }
 
   /**
@@ -67,6 +75,14 @@ export class MockWorld {
     this.ctx.state.encounter = null;
     this.settleTamed([tamed]);
     return true;
+  }
+
+  /**
+   * The `nearby_updated` frame the server would push now (the mock has no socket; the dev app
+   * gets the same list from the next snapshot).
+   */
+  nearbyUpdated(): { kind: 'nearby_updated'; payload: Nearby } {
+    return { kind: 'nearby_updated', payload: nearbyAt(this.ctx) };
   }
 
   /** Dev/test shortcut: one step of the world scenario (event starts, war report, territory change). */
@@ -100,6 +116,7 @@ export class MockWorld {
       encounter: s.encounter,
       available_actions: availableActions(s),
       world: structuredClone(s.world),
+      nearby: nearbyAt(this.ctx),
     };
   }
 
@@ -158,6 +175,8 @@ export class MockWorld {
         return setTactic(this.ctx, req.target_id);
       case 'rest':
         return rest(this.ctx);
+      case 'approach_nearby':
+        return approachNearby(this.ctx, req.target_id);
       case 'contribute_event':
         return contributeEvent(this.ctx, req.target_id, req.amount);
     }

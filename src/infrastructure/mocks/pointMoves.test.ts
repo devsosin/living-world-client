@@ -61,8 +61,9 @@ describe('mock path preview and move_to_point', () => {
     const done = world.snapshot();
     expect(done.movement).toBeNull();
     expect(done.character.position).toEqual({ type: 'at_point', point: { x: 36, y: 74 } });
-    expect(world.events.map((e) => e.kind)).toEqual(['move_started', 'move_completed']);
-    expect(world.events[1]).toMatchObject({ payload: { point: { x: 36, y: 74 } } });
+    const confirmed = world.events.filter((e) => e.kind !== 'narration');
+    expect(confirmed.map((e) => e.kind)).toEqual(['move_started', 'move_completed']);
+    expect(confirmed[1]).toMatchObject({ payload: { point: { x: 36, y: 74 } } });
   });
 
   it('cancel stops on the path with the stop point in the event', () => {

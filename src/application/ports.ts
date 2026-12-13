@@ -1,6 +1,7 @@
 import type { BattleInputAccepted, BattleInputDraft, BattleMessage } from '@/domain/battle';
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
 import type { MapPoint } from '@/domain/map';
+import type { Nearby } from '@/domain/nearby';
 import type { PathPreview } from '@/domain/path';
 import type { WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
@@ -45,6 +46,8 @@ export interface RealtimeHandlers {
   onStatus(status: ConnectionStatus): void;
   /** Battle frames/snapshots (no seq, not replayed); ignored when omitted. The battle store applies them. */
   onBattle?(message: BattleMessage): void;
+  /** `nearby_updated` (no seq; never moves the resume point). Ignored when omitted. */
+  onNearby?(nearby: Nearby): void;
 }
 
 /** Subscription to server-confirmed events with resume-from-seq / snapshot resync. */

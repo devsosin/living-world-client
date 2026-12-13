@@ -13,6 +13,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   set_tactic: '전술 설정',
   rest: '휴식',
   contribute_event: '사건 기여',
+  approach_nearby: '접근하기',
 };
 
 export const TACTIC_LABELS: Record<Tactic, string> = {
@@ -34,8 +35,8 @@ const ARMY_ACTIONS: readonly ActionId[] = ['set_tactic'];
 /** Chosen on the map panel (select → preview → confirm), so the rail does not list it. */
 const MAP_ACTIONS: readonly ActionId[] = ['move_to_point'];
 
-/** Needs an event, kind and amount: chosen on the world-news panel, not a rail button. */
-const WORLD_ACTIONS: readonly ActionId[] = ['contribute_event'];
+/** Need a target picked on their own panel (world news, nearby), so the rail does not list them. */
+const WORLD_ACTIONS: readonly ActionId[] = ['contribute_event', 'approach_nearby'];
 
 /**
  * Rail buttons: what the server offers minus the pending-capture and tactic actions (army panel). Release

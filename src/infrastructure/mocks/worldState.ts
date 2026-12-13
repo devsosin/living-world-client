@@ -1,11 +1,18 @@
 import { ERROR_STATUS, type ActionId, type ErrorCode } from '@/domain/actions';
 import type { Tactic, Unit } from '@/domain/army';
 import type { Character } from '@/domain/character';
-import type { EventBody, WorldEvent } from '@/domain/events';
+import type { EventBody, Narration, WorldEvent } from '@/domain/events';
 import type { WorldView } from '@/domain/world';
 import type { Encounter, Movement } from '@/domain/movement';
+import { canApproach } from './nearbyWorld';
 import { Idempotency, type MockResponse } from './idempotency';
-import { INITIAL_CHARACTER, MOCK_WORLD, START_GAME_SECONDS, START_LOCATION, TIME_SCALE } from './seed';
+import {
+  INITIAL_CHARACTER,
+  MOCK_WORLD,
+  START_GAME_SECONDS,
+  START_LOCATION,
+  TIME_SCALE,
+} from './seed';
 
 /** Mutable state of the mock world; the action modules change it, `MockWorld` serves it. */
 export interface WorldState {
@@ -24,6 +31,12 @@ export interface WorldState {
   movement: Movement | null;
   encounter: Encounter | null;
   idempotency: Idempotency;
+  /** Current game seconds; set by `MockWorld` so state-only helpers (available actions) can ask. */
+  clock: () => number;
+  /** Narration kinds already said during the current move. */
+  narrated: Set<string>;
+  /** Game second of the last check that was narrated (the tick is lazy and re-walks the path). */
+  narratedUntil: number;
   /** Factions, territories and events (PHASE 1). */
   world: WorldView;
   /** Mock war scenario step: 0 not started, 1 ongoing, 2 ended. */
@@ -57,6 +70,9 @@ export function createState(now: number, slotLimit: number): WorldState {
     movement: null,
     encounter: null,
     idempotency: new Idempotency(),
+    clock: () => START_GAME_SECONDS,
+    narrated: new Set(),
+    narratedUntil: 0,
     world: structuredClone(MOCK_WORLD),
     warPhase: 0,
     events: [],
@@ -74,6 +90,20 @@ export function confirm(state: WorldState, body: EventBody, text: string): void 
   state.events.push({ seq: state.seq, state_version: state.version, text, ...body });
 }
 
+/**
+ * Confirmed narration: takes a `seq` but does not bump `state_version` (it changes no state).
+ */
+export function narrate(state: WorldState, payload: Narration): void {
+  state.seq += 1;
+  state.events.push({
+    seq: state.seq,
+    state_version: state.version,
+    text: payload.text,
+    kind: 'narration',
+    payload,
+  });
+}
+
 export function availableActions(state: WorldState): ActionId[] {
   if (state.movement) return ['cancel_move', 'set_tactic'];
   const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic', 'rest'];
@@ -82,6 +112,7 @@ export function availableActions(state: WorldState): ActionId[] {
   }
   if (state.units.length > 0 || state.pending.length > 0) actions.push('release_unit');
   if (state.world.events.some((e) => e.state === 'active')) actions.push('contribute_event');
+  if (canApproach({ state, gameSeconds: state.clock })) actions.push('approach_nearby');
   return actions;
 }
 

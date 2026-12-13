@@ -1,6 +1,8 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { RealtimeHandlers } from '@/application/ports';
 import type { WorldEvent } from '@/domain/events';
+import { replaceNearby } from '@/domain/nearby';
+import type { WorldSnapshot } from '@/domain/snapshot';
 import type { ConnectionStatus } from '@/domain/types';
 import { battleStore as defaultBattleStore, type BattleState } from '@/state/battleStore';
 import type { StoreApi } from 'zustand/vanilla';
@@ -26,6 +28,7 @@ export function createRealtimeHandlers({
   setConnection,
   battleStore = defaultBattleStore,
 }: Deps): RealtimeHandlers {
+  let wasDown = false;
   return {
     onEvent(event) {
       sink(event);
@@ -36,7 +39,18 @@ export function createRealtimeHandlers({
     onSnapshot(snapshot) {
       queryClient.setQueryData(SNAPSHOT_KEY, snapshot);
     },
-    onStatus: setConnection,
+    onStatus(status) {
+      // `nearby_updated` is not replayed: after a drop the snapshot is the way back to the truth.
+      if (status === 'open' && wasDown)
+        void queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+      wasDown = status === 'reconnecting';
+      setConnection(status);
+    },
+    onNearby(nearby) {
+      queryClient.setQueryData<WorldSnapshot | undefined>(SNAPSHOT_KEY, (s) =>
+        s ? { ...s, nearby: replaceNearby(s.nearby, nearby) } : s,
+      );
+    },
     onBattle: (message) => battleStore.getState().receive(message),
   };
 }

@@ -15,6 +15,7 @@ export const ACTION_IDS = [
   'set_tactic',
   'rest',
   'contribute_event',
+  'approach_nearby',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -24,6 +25,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `release_unit` = army unit's or pending capture's entity id (string);
  * `replace_unit` = pending capture's id, plus `replace_target_id` = the army unit to release;
  * `set_tactic` = `attack|balanced|retreat`; `cancel_move` and `rest` take none.
+ * `approach_nearby`: `target_id` = `nearby.entries[].id`.
  */
 export interface ActionDraft {
   action_id: ActionId;
