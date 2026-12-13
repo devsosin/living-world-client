@@ -11,6 +11,7 @@ import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
+import { useEventHistory } from '@/ui/hooks/useEventLog';
 import { useRealtime } from '@/ui/hooks/useRealtime';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MobileTabs } from './MobileTabs';
@@ -20,6 +21,7 @@ const border = 'border border-neutral-700';
 
 export function AppShell() {
   useRealtime();
+  useEventHistory();
   const selected = useUiStore((s) => s.mobileTab);
   const setTab = useUiStore((s) => s.setMobileTab);
   const battleId = useBattleStore((s) => s.start?.battle_id ?? null);

@@ -5,6 +5,7 @@ import {
   decodeAccepted,
   decodePathPreview,
   decodeBattleAccepted,
+  decodeEventsPage,
   decodeRejected,
   decodeSnapshot,
 } from './decode';
@@ -41,6 +42,13 @@ export function createHttpApi(worldId: string): ApiPort {
   return {
     async getSnapshot() {
       return decodeSnapshot(await apiFetch(`${base}/snapshot`));
+    },
+    async getEvents({ limit, beforeSeq } = {}) {
+      const query = new URLSearchParams();
+      if (limit !== undefined) query.set('limit', String(limit));
+      if (beforeSeq !== undefined) query.set('before_seq', String(beforeSeq));
+      const qs = query.size > 0 ? `?${query}` : '';
+      return decodeEventsPage(await apiFetch(`${base}/events${qs}`));
     },
     async submitAction(draft, expectedStateVersion, idempotencyKey = newUuid()) {
       const body = JSON.stringify({
