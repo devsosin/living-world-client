@@ -1,10 +1,11 @@
-import type { KeyboardEvent } from 'react';
+import { useMemo, type KeyboardEvent } from 'react';
 import type { MapPoint } from '@/domain/map';
 import type { LocationId } from '@/domain/types';
 import { PathLayer } from './PathLayer';
 import { TerrainLayer } from './TerrainLayer';
 import { screenToMap } from './screenToMap';
 import { SHAPE_LABEL, type MapView, type NodeMarker, type NodeShape } from './mapView';
+import { placeLabels, type PlacedLabel } from './labelLayout';
 import { MAP_VIEWBOX, useMapZoom } from './useMapZoom';
 
 interface Props {
@@ -62,10 +63,35 @@ function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId)
         shape={node.shape}
         className={`${FILL[node.shape]} ${node.selected ? 'stroke-white' : 'stroke-neutral-900'}`}
       />
-      <text y={R + 4.5} textAnchor="middle" className="fill-neutral-200 text-[3.4px]">
-        {node.name}
-      </text>
     </g>
+  );
+}
+
+/** Name with a dark halo so it stays readable over terrain and route lines. */
+function NodeLabel({
+  label,
+  text,
+  selected,
+}: {
+  label: PlacedLabel;
+  text: string;
+  selected: boolean;
+}) {
+  return (
+    <text
+      data-testid={`label-${label.id}`}
+      x={label.x}
+      y={label.y}
+      textAnchor={label.anchor}
+      fontSize={label.fontSize}
+      fontWeight={selected ? 700 : 500}
+      strokeWidth={label.fontSize * 0.28}
+      strokeLinejoin="round"
+      paintOrder="stroke"
+      className={`stroke-neutral-950 ${selected ? 'fill-amber-200' : 'fill-neutral-100'}`}
+    >
+      {text}
+    </text>
   );
 }
 
@@ -74,7 +100,13 @@ function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId)
  * panel below the map and nothing here is sent to the server.
  */
 export function MapSvg({ view, onSelectNode, onPickPoint }: Props) {
-  const { svgRef, layerRef } = useMapZoom();
+  const { svgRef, layerRef, k, pxPerUnit } = useMapZoom();
+  const labels = useMemo(
+    () => placeLabels(view.nodes, view.player?.point ?? null, pxPerUnit, k),
+    [view.nodes, view.player, pxPerUnit, k],
+  );
+  const nameOf = useMemo(() => new Map(view.nodes.map((n) => [n.id, n.name])), [view.nodes]);
+  const selectedId = view.nodes.find((n) => n.selected)?.id;
   const { x, y, size } = MAP_VIEWBOX;
   return (
     <svg
@@ -108,6 +140,16 @@ export function MapSvg({ view, onSelectNode, onPickPoint }: Props) {
         {view.nodes.map((n) => (
           <Node key={n.id} node={n} onSelect={onSelectNode} />
         ))}
+        <g pointerEvents="none" aria-hidden="true">
+          {labels.map((l) => (
+            <NodeLabel
+              key={l.id}
+              label={l}
+              text={nameOf.get(l.id) ?? ''}
+              selected={l.id === selectedId}
+            />
+          ))}
+        </g>
         {view.player && (
           <g
             data-testid="player-marker"

@@ -1,5 +1,6 @@
 import type { ApiPort } from '@/application/ports';
 import { ApiError } from '@/application/errors';
+import { newUuid } from './uuid';
 import {
   decodeAccepted,
   decodePathPreview,
@@ -41,7 +42,7 @@ export function createHttpApi(worldId: string): ApiPort {
     async getSnapshot() {
       return decodeSnapshot(await apiFetch(`${base}/snapshot`));
     },
-    async submitAction(draft, expectedStateVersion, idempotencyKey = crypto.randomUUID()) {
+    async submitAction(draft, expectedStateVersion, idempotencyKey = newUuid()) {
       const body = JSON.stringify({
         ...draft,
         expected_state_version: expectedStateVersion,
@@ -53,7 +54,7 @@ export function createHttpApi(worldId: string): ApiPort {
       const query = new URLSearchParams({ x: String(target.x), y: String(target.y) });
       return decodePathPreview(await apiFetch(`${base}/path_preview?${query}`, { signal }));
     },
-    async submitBattleInput(battleId, input, idempotencyKey = crypto.randomUUID()) {
+    async submitBattleInput(battleId, input, idempotencyKey = newUuid()) {
       const body = JSON.stringify({
         ...input,
         battle_id: battleId,
