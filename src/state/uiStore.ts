@@ -9,6 +9,9 @@ export interface UiState {
   /** Floating action rail expanded. */
   railOpen: boolean;
   setRailOpen(open: boolean): void;
+  /** 주변 panel expanded (default open). */
+  nearbyOpen: boolean;
+  setNearbyOpen(open: boolean): void;
   /** WebSocket link state (client-side fact, not game state). */
   connection: ConnectionStatus;
   setConnection(status: ConnectionStatus): void;
@@ -19,6 +22,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setMobileTab: (mobileTab) => set({ mobileTab }),
   railOpen: false,
   setRailOpen: (railOpen) => set({ railOpen }),
+  nearbyOpen: true,
+  setNearbyOpen: (nearbyOpen) => set({ nearbyOpen }),
   connection: 'idle',
   setConnection: (connection) => set({ connection }),
 }));
