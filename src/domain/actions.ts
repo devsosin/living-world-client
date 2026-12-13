@@ -1,6 +1,7 @@
 import { BATTLE_ERROR_STATUS } from './battle/errors';
 import type { MapPoint } from './map';
 import type { MoveMode, PathView } from './path';
+import type { ContributionKind } from './world';
 import type { GameSeconds, StateVersion } from './types';
 
 /** Non-combat action ids (battle inputs: `domain/battle/input.ts`). */
@@ -13,6 +14,7 @@ export const ACTION_IDS = [
   'replace_unit',
   'set_tactic',
   'rest',
+  'contribute_event',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -32,6 +34,9 @@ export interface ActionDraft {
   target_id?: string;
   /** Only `replace_unit` uses it. */
   replace_target_id?: string;
+  /** `contribute_event`: `target_id` is the event id. */
+  kind?: ContributionKind;
+  amount?: number;
 }
 
 /** Wire request body of `POST /worlds/{id}/actions`. */
@@ -63,6 +68,8 @@ export const ERROR_STATUS = {
   NOT_MOVING: 422,
   SQUAD_FULL: 422,
   TARGET_NOT_FOUND: 404,
+  /** `contribute_event` on an event that is not `active`. */
+  EVENT_NOT_ACTIVE: 422,
   ...BATTLE_ERROR_STATUS,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;

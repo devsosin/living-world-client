@@ -38,6 +38,11 @@ export interface Inventory {
   stacks: ItemStack[];
 }
 
+export interface Stamina {
+  current: number;
+  max: number;
+}
+
 export interface Character {
   id: EntityId;
   name: string;
@@ -53,4 +58,6 @@ export interface Character {
   position: Position;
   skills: string[];
   inventory: Inventory;
+  /** PHASE 1; absent on servers that predate it. */
+  stamina?: Stamina;
 }

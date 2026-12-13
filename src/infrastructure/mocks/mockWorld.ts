@@ -8,6 +8,7 @@ import { cancelMove, settleArrival, startMove } from './moveActions';
 import { previewPath, startPointMove, withProgress } from './pointMoves';
 import { MOCK_MAP, TIME_SCALE } from './seed';
 import { settleTamed, tamedFromEncounter } from './tamedSettle';
+import { advanceWorld, contributeEvent } from './worldEvents';
 import { enlistUnit, releaseUnit, replaceUnit, rest, setTactic } from './unitActions';
 import {
   availableActions,
@@ -68,6 +69,11 @@ export class MockWorld {
     return true;
   }
 
+  /** Dev/test shortcut: one step of the world scenario (event starts, war report, territory change). */
+  advanceWorld(): boolean {
+    return advanceWorld(this.ctx);
+  }
+
   /** `GET path_preview`: read-only, the world is unchanged. */
   previewPath(target: MapPoint | undefined): { status: number; body: PathPreviewResponse } {
     settleArrival(this.ctx);
@@ -93,6 +99,7 @@ export class MockWorld {
       movement: withProgress(s.movement, this.ctx.gameSeconds()),
       encounter: s.encounter,
       available_actions: availableActions(s),
+      world: structuredClone(s.world),
     };
   }
 
@@ -103,6 +110,9 @@ export class MockWorld {
       req.target_id ?? null,
       req.replace_target_id ?? null,
       req.target ?? null,
+      req.mode ?? null,
+      req.kind ?? null,
+      req.amount ?? null,
       req.expected_state_version,
     ]);
     const replay = s.idempotency.check(req.idempotency_key, fingerprint);
@@ -135,7 +145,7 @@ export class MockWorld {
       case 'move_to_location':
         return startMove(this.ctx, req.target_id);
       case 'move_to_point':
-        return startPointMove(this.ctx, req.target);
+        return startPointMove(this.ctx, req.target, req.mode);
       case 'cancel_move':
         return cancelMove(this.ctx);
       case 'enlist_unit':
@@ -148,6 +158,8 @@ export class MockWorld {
         return setTactic(this.ctx, req.target_id);
       case 'rest':
         return rest(this.ctx);
+      case 'contribute_event':
+        return contributeEvent(this.ctx, req.target_id, req.amount);
     }
   }
 }

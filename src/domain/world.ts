@@ -1,0 +1,105 @@
+import type { GameSeconds, RegionId } from './types';
+
+/**
+ * PHASE 1 world state (server PR #81·#82, `docs/design/15` "PHASE 1 계약"). The client only
+ * shows what the server sent; every enum-like field is a plain `string` on the wire so a value
+ * added later never breaks decoding — use the label helpers, which fall back to the raw value.
+ */
+
+export type FactionId = string;
+
+/** `peace` · `tension` today; unknown values are shown as sent. */
+export type DiplomacyStance = string;
+
+export interface Faction {
+  id: FactionId;
+  name: string;
+  food: number;
+  troops: number;
+  /** Stance toward other factions by id. */
+  diplomacy: Record<FactionId, DiplomacyStance>;
+}
+
+export interface Territory {
+  region_id: RegionId;
+  controller: FactionId;
+  stability: number;
+  contested: boolean;
+  garrison: number;
+}
+
+/** `proposed` · `active` · `resolved` (unknown values possible). */
+export type IncidentState = string;
+
+/** A world event as the server lists it (`world.events[]`, `payload.event`). Named `Incident` to keep `WorldEvent` for the confirmed event stream. */
+export interface Incident {
+  id: string;
+  template: string;
+  state: IncidentState;
+  region_id: RegionId;
+  factions: FactionId[];
+  title: string;
+  deadline_game_seconds: GameSeconds;
+  /** 0..1. */
+  progress: number;
+  /** Null until the player has contributed. */
+  my_contribution: { amount: number } | null;
+}
+
+export interface WorldView {
+  factions: Faction[];
+  territories: Territory[];
+  events: Incident[];
+}
+
+/** `success` · `failure` · `expired` today. */
+export type IncidentOutcome = string;
+
+export interface WarSide {
+  faction: FactionId;
+  troops: number;
+  /** 0..100. */
+  morale: number;
+  losses: number;
+}
+
+/** `war_report` payload; `outcome` only when `status` is `ended`. */
+export interface WarReport {
+  event_id: string;
+  phase: number;
+  sides: WarSide[];
+  /** 0..1 front line position. */
+  front: number;
+  status: 'ongoing' | 'ended' | (string & Record<never, never>);
+  outcome?: string;
+}
+
+export interface TerritoryChange {
+  region_id: RegionId;
+  from: FactionId;
+  to: FactionId;
+  /** Id of the event that caused it. */
+  cause: string;
+}
+
+/** Contribution kinds for `contribute_event` (`supply` in the fixture; unknown kinds are the server's to reject). */
+export type ContributionKind = 'supply' | (string & Record<never, never>);
+
+const STANCE_LABELS: Record<string, string> = { peace: '평화', tension: '긴장', war: '전쟁' };
+
+export function stanceLabel(stance: DiplomacyStance): string {
+  return STANCE_LABELS[stance] ?? stance;
+}
+
+const OUTCOME_LABELS: Record<string, string> = {
+  success: '성공',
+  failure: '실패',
+  expired: '기한 만료',
+};
+
+export function outcomeLabel(outcome: IncidentOutcome): string {
+  return OUTCOME_LABELS[outcome] ?? outcome;
+}
+
+/** Events the player can still act on. */
+export const isIncidentActive = (e: Incident): boolean => e.state === 'active';

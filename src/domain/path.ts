@@ -1,8 +1,8 @@
 import type { MapPoint } from './map';
 import type { GameSeconds } from './types';
 
-/** Travel mode; PHASE 0 has only `walk` (the server rejects unknown values). */
-export type MoveMode = 'walk';
+/** Travel mode: `walk` (default) or `run` (costs stamina; PHASE 1). The server rejects unknown values. */
+export type MoveMode = 'walk' | 'run';
 
 /** One leg between two consecutive path points. */
 export interface PathSegment {

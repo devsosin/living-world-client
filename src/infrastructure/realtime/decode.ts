@@ -20,6 +20,11 @@ const EVENT_KINDS = new Set([
   'state_changed',
   'battle_started',
   'battle_ended',
+  'world_event_started',
+  'world_event_updated',
+  'world_event_resolved',
+  'territory_changed',
+  'war_report',
 ]);
 const BATTLE_KINDS = new Set(['battle_frame', 'battle_snapshot']);
 
