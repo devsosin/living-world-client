@@ -50,6 +50,28 @@ export function railActions({
   );
 }
 
+/**
+ * Entry points for actions that are not rail buttons because they live on another tab: the rail
+ * links to that tab so it is never empty while the server offers something (standing on a bare
+ * point offers only `move_to_point` and `set_tactic`).
+ */
+export interface RailShortcut {
+  id: ActionId;
+  label: string;
+  tab: 'map' | 'army';
+}
+
+const SHORTCUTS: readonly RailShortcut[] = [
+  { id: 'move_to_point', label: '지도에서 이동', tab: 'map' },
+  { id: 'set_tactic', label: '전술 설정', tab: 'army' },
+];
+
+export function railShortcuts({
+  available_actions,
+}: Pick<WorldSnapshot, 'available_actions'>): RailShortcut[] {
+  return SHORTCUTS.filter((s) => available_actions.includes(s.id));
+}
+
 /** Actions that need a target first: the player picks one before anything is sent. */
 export function needsTarget(id: ActionId): boolean {
   return id === 'move_to_location' || id === 'release_unit';
