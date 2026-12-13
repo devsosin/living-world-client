@@ -56,6 +56,35 @@ describe('CharacterPanel', () => {
     expect(screen.getByText('아르덴 성문 → 북쪽 숲 (이동 중)')).toBeInTheDocument();
   });
 
+  it('after an encounter stops a route move the location reads "between", not "moving" (CLT-16)', async () => {
+    const { queryClient } = setup();
+    await screen.findByRole('heading', { name: '레온' });
+    const snap = mockWorld.snapshot();
+    // Server order: move_started → encounter_started (stopped, movement cleared) → battle_started.
+    server.use(
+      http.get('/api/worlds/dev/snapshot', () =>
+        HttpResponse.json({
+          ...snap,
+          movement: null,
+          encounter: { id: 1, species: 'wolf', name: '늑대', tameable: true },
+          character: {
+            ...snap.character,
+            position: {
+              type: 'stopped_on_route',
+              route: 'gate_north_forest',
+              from: 'gate',
+              to: 'north_forest',
+              traveled_seconds: 360,
+            },
+          },
+        }),
+      ),
+    );
+    await refetch(queryClient);
+    expect(await screen.findByText('아르덴 성문과 북쪽 숲 사이')).toBeInTheDocument();
+    expect(screen.queryByText(/→ .*\(이동 중\)/)).not.toBeInTheDocument();
+  });
+
   it('shows an enlisted monster and the used slot count', async () => {
     const { queryClient } = setup();
     await screen.findByRole('heading', { name: '레온' });
