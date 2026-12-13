@@ -69,8 +69,7 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
           view={view}
           onSelectNode={(id) => {
             setSelected(id);
-            const loc = findLocation(map, id);
-            if (loc && flow.enabled) flow.select(loc.point);
+            if (flow.enabled) flow.selectNode(id);
           }}
           onPickPoint={(point) => {
             setSelected(null);

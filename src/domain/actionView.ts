@@ -50,6 +50,28 @@ export function railActions({
   );
 }
 
+/**
+ * Entry points for actions that are not rail buttons because they live on another tab: the rail
+ * links to that tab so it is never empty while the server offers something (standing on a bare
+ * point offers only `move_to_point` and `set_tactic`).
+ */
+export interface RailShortcut {
+  id: ActionId;
+  label: string;
+  tab: 'map' | 'army';
+}
+
+const SHORTCUTS: readonly RailShortcut[] = [
+  { id: 'move_to_point', label: '지도에서 이동', tab: 'map' },
+  { id: 'set_tactic', label: '전술 설정', tab: 'army' },
+];
+
+export function railShortcuts({
+  available_actions,
+}: Pick<WorldSnapshot, 'available_actions'>): RailShortcut[] {
+  return SHORTCUTS.filter((s) => available_actions.includes(s.id));
+}
+
 /** Actions that need a target first: the player picks one before anything is sent. */
 export function needsTarget(id: ActionId): boolean {
   return id === 'move_to_location' || id === 'release_unit';
@@ -61,20 +83,34 @@ export interface MoveOption {
   minutes: number;
 }
 
-/** Open routes from the current node. Display only; the server still validates the move. */
+/**
+ * Destinations the server offers a `move_to_location` for: the open routes from a node, or, when
+ * stopped on a route, both of its ends (`to` first, then `from`, as the server lists them) with
+ * the remaining time. A bare point offers none. Display only; the server still validates.
+ */
 export function moveOptions({
   map,
   character,
 }: Pick<WorldSnapshot, 'map' | 'character'>): MoveOption[] {
   const pos = character.position;
+  const nameOf = (id: string) => map.locations.find((l) => l.id === id)?.name ?? id;
+  if (pos.type === 'stopped_on_route') {
+    const route = map.routes.find((r) => r.id === pos.route);
+    const travel = route && !route.blocked ? routeTravel(map, route) : null;
+    if (!travel) return [];
+    const traveled = Math.min(pos.traveled_seconds, travel.seconds);
+    return [
+      { id: pos.to, seconds: travel.seconds - traveled },
+      { id: pos.from, seconds: traveled },
+    ].map(({ id, seconds }) => ({ id, name: nameOf(id), minutes: Math.ceil(seconds / 60) }));
+  }
   if (pos.type !== 'at_node') return [];
   const options: MoveOption[] = [];
   for (const r of map.routes) {
     if (r.blocked || (r.a !== pos.location && r.b !== pos.location)) continue;
     const id = r.a === pos.location ? r.b : r.a;
-    const name = map.locations.find((l) => l.id === id)?.name ?? id;
     const travel = routeTravel(map, r);
-    if (travel) options.push({ id, name, minutes: Math.round(travel.seconds / 60) });
+    if (travel) options.push({ id, name: nameOf(id), minutes: Math.round(travel.seconds / 60) });
   }
   return options;
 }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { actionLabel, needsTarget, railActions } from '@/domain/actionView';
+import { actionLabel, needsTarget, railActions, railShortcuts } from '@/domain/actionView';
 import type { ActionId } from '@/domain/actions';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
@@ -21,8 +21,11 @@ export function ActionRail({ className }: { className?: string }) {
   const { submit, pending, rejection } = useGuardedSubmit();
   const [picking, setPicking] = useState<ActionId | null>(null);
 
+  const setTab = useUiStore((s) => s.setMobileTab);
   const actions = data ? railActions(data) : [];
-  if (!data || actions.length === 0) return null;
+  // Only when nothing else is offered (e.g. on a bare point): otherwise the tabs are one tap away.
+  const shortcuts = data && actions.length === 0 ? railShortcuts(data) : [];
+  if (!data || (actions.length === 0 && shortcuts.length === 0)) return null;
   const active = picking && actions.includes(picking) ? picking : null;
   const close = () => setPicking(null);
   const send = (id: ActionId) => (targetId: string) =>
@@ -53,6 +56,19 @@ export function ActionRail({ className }: { className?: string }) {
                 className={buttonClass}
               >
                 {actionLabel(id)}
+              </button>
+            ))}
+            {shortcuts.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => {
+                  setTab(s.tab);
+                  setOpen(false);
+                }}
+                className={buttonClass}
+              >
+                {s.label}
               </button>
             ))}
           </div>
