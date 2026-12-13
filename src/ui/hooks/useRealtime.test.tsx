@@ -58,6 +58,14 @@ describe('useRealtime', () => {
     expect(port.close).toHaveBeenCalledOnce();
   });
 
+  it('seeds only once: a refetched snapshot must not overtake events still in flight', async () => {
+    const { port, queryClient } = setup();
+    await waitFor(() => expect(port.seed).toHaveBeenCalledOnce());
+    await queryClient.refetchQueries({ queryKey: SNAPSHOT_KEY });
+    await queryClient.refetchQueries({ queryKey: SNAPSHOT_KEY });
+    expect(port.seed).toHaveBeenCalledOnce();
+  });
+
   it('logs a confirmed event and invalidates the snapshot query', async () => {
     const { handlers, queryClient } = setup();
     await waitFor(() => expect(queryClient.getQueryData(SNAPSHOT_KEY)).toBeDefined());

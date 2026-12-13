@@ -9,7 +9,12 @@ import { useSnapshot } from './useSnapshot';
 
 /**
  * Runs the socket for the lifetime of the screen: events → play log + snapshot refetch,
- * status → ui store, and every loaded snapshot seeds the socket's seq baseline.
+ * status → ui store, and the first loaded snapshot seeds the socket's seq baseline.
+ *
+ * Only the first one: after that the baseline moves with the events themselves. Re-seeding on
+ * every refetch (each event triggers one) can overtake an event still in flight, e.g. the server
+ * starts a battle right after the encounter, the refetch already reports it, and the real
+ * `battle_started` is then dropped as a replay, so the battle screen never opens.
  */
 export function useRealtime(): void {
   const factory = use(RealtimeContext);
@@ -17,6 +22,7 @@ export function useRealtime(): void {
   const sink = useEventSink();
   const { data: snapshot } = useSnapshot();
   const port = useRef<RealtimePort | null>(null);
+  const seeded = useRef(false);
 
   useEffect(() => {
     if (!factory) return;
@@ -28,7 +34,10 @@ export function useRealtime(): void {
       }),
     );
     port.current = socket;
-    if (snapshot) socket.seed(snapshot);
+    if (snapshot) {
+      socket.seed(snapshot);
+      seeded.current = true;
+    }
     socket.connect();
     return () => {
       socket.close();
@@ -39,6 +48,9 @@ export function useRealtime(): void {
   }, [factory, queryClient, sink]);
 
   useEffect(() => {
-    if (snapshot) port.current?.seed(snapshot);
+    if (snapshot && !seeded.current && port.current) {
+      port.current.seed(snapshot);
+      seeded.current = true;
+    }
   }, [snapshot]);
 }
