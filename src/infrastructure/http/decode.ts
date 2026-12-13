@@ -1,6 +1,8 @@
 import type { BattleInputAccepted } from '@/domain/battle';
 import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
 import type { PathPreview, PathView } from '@/domain/path';
+import type { EventsPage } from '@/domain/events';
+import { decodeEvent } from '@/infrastructure/realtime/decode';
 import type { WorldSnapshot } from '@/domain/snapshot';
 
 /** Boundary checks: validate the fields the client relies on once, here, then trust the types. */
@@ -85,4 +87,23 @@ export function decodeRejected(body: unknown): ApiErrorBody | null {
   if (typeof body.code !== 'string' || !(body.code in ERROR_STATUS)) return null;
   if (typeof body.message !== 'string' || typeof body.state_version !== 'number') return null;
   return body as unknown as ApiErrorBody;
+}
+
+export function decodeEventsPage(body: unknown): EventsPage {
+  need(isObject(body) && Array.isArray(body.events), 'events page.events');
+  need(typeof body.state_version === 'number', 'events page.state_version');
+  need(
+    body.next_before_seq === null || typeof body.next_before_seq === 'number',
+    'events page.next_before_seq',
+  );
+  const events = body.events.map((raw) => {
+    const event = decodeEvent(raw);
+    need(event !== null, 'events page item');
+    return event;
+  });
+  return {
+    events,
+    next_before_seq: body.next_before_seq,
+    state_version: body.state_version,
+  };
 }

@@ -41,3 +41,11 @@ export type WorldEvent = {
   /** Server-template narration (not AI). */
   text: string;
 } & EventBody;
+
+/** One page of past events, newest first (`GET /events`). Continue with `before_seq = next_before_seq`. */
+export interface EventsPage {
+  events: WorldEvent[];
+  /** `null` when there is nothing older. */
+  next_before_seq: EventSeq | null;
+  state_version: StateVersion;
+}

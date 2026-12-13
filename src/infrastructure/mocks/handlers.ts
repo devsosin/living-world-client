@@ -27,6 +27,18 @@ export function createHandlers(world: MockWorld, battles: BattleRegistry = mockB
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
     http.get('/api/worlds/:worldId/snapshot', () => HttpResponse.json(world.snapshot())),
+    http.get('/api/worlds/:worldId/events', ({ request }) => {
+      const q = new URL(request.url).searchParams;
+      const limit = Math.min(200, Math.max(1, Number(q.get('limit') ?? 50) || 50));
+      const before = q.has('before_seq') ? Number(q.get('before_seq')) : Infinity;
+      const older = world.events.filter((e) => e.seq < before).reverse();
+      const events = older.slice(0, limit);
+      return HttpResponse.json({
+        events,
+        next_before_seq: older.length > limit ? (events.at(-1)?.seq ?? null) : null,
+        state_version: world.snapshot().state_version,
+      });
+    }),
     http.get('/api/worlds/:worldId/path_preview', ({ request }) => {
       const q = new URL(request.url).searchParams;
       const x = q.get('x');
