@@ -26,9 +26,21 @@ describe('placeLabels', () => {
   it('never draws two labels on top of each other', () => {
     const out = placeLabels(crowded, { x: 30, y: 70 }, 3.3, 1);
     expect(out.length).toBeLessThan(crowded.length);
-    // x/y are text anchors; same anchor point twice would mean a stacked pair.
-    const keys = out.map((l) => `${l.x.toFixed(1)},${l.y.toFixed(1)}`);
-    expect(new Set(keys).size).toBe(keys.length);
+    const px = 3.3;
+    const box = (l: (typeof out)[number]) => {
+      const n = crowded.find((c) => c.id === l.id)!;
+      const w = [...n.name].length * 12;
+      const x = n.point.x * px + l.dx;
+      const x0 = l.anchor === 'middle' ? x - w / 2 : l.anchor === 'end' ? x - w : x;
+      return { x0, x1: x0 + w, y0: n.point.y * px + l.dy - 12, y1: n.point.y * px + l.dy };
+    };
+    const boxes = out.map(box);
+    boxes.forEach((a, i) =>
+      boxes.slice(i + 1).forEach((b) => {
+        const hit = a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+        expect(hit).toBe(false);
+      }),
+    );
   });
 
   it('always labels the current and selected nodes, first', () => {
@@ -50,9 +62,15 @@ describe('placeLabels', () => {
     expect(near).toBeGreaterThan(far);
   });
 
-  it('keeps on-screen font size constant across zoom', () => {
-    const [a] = placeLabels([node('a', 50, 50)], null, 3, 1);
-    const [b] = placeLabels([node('a', 50, 50)], null, 3, 4);
-    expect(a!.fontSize / b!.fontSize).toBeCloseTo(4);
+  it('puts the label of the node under the player outside the player ring', () => {
+    const [l] = placeLabels([node('성문', 30, 70, { current: true })], { x: 30, y: 70 }, 3.3, 4);
+    // Ring is ~6.4 units * 3.3 px = 21 px; the label starts beyond it.
+    expect(l!.dy).toBeGreaterThan(21);
+  });
+
+  it('offsets are screen px, independent of zoom', () => {
+    const a = placeLabels([node('a', 50, 50)], null, 3, 1)[0]!;
+    const b = placeLabels([node('a', 50, 50)], null, 3, 4)[0]!;
+    expect(a.dy).toBe(b.dy);
   });
 });
