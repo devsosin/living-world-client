@@ -1,6 +1,7 @@
 import type { Movement } from '@/domain/movement';
 import { routeTravel } from '@/domain/routeTravel';
 import { cancelPointMove, settlePointMove } from './pointMoves';
+import { moveStartedText } from './narration';
 import { MOCK_MAP, TIME_SCALE } from './seed';
 import { accept, confirm, reject, type Ctx } from './worldState';
 import type { MockResponse } from './idempotency';
@@ -53,7 +54,7 @@ export function startMove({ state, gameSeconds }: Ctx, targetId: string | undefi
     departed_at: start,
   };
   state.encounter = null;
-  confirm(state, { kind: 'move_started', payload: movement }, '이동을 시작했다.');
+  confirm(state, { kind: 'move_started', payload: movement }, moveStartedText(target.name));
   return accept(state, { start, end }, (end - start) / TIME_SCALE);
 }
 

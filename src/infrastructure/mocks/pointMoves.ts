@@ -8,10 +8,14 @@ import { findPath } from './path/findPath';
 import { TerrainGrid } from './path/terrainGrid';
 import type { MockResponse } from './idempotency';
 import { ENCOUNTER_AT, MOCK_MAP, SPECIES, TIME_SCALE } from './seed';
+import { arrivedText, encounterText, moveStartedText, moveStoppedText } from './narration';
 import { accept, confirm, reject, type Ctx, type WorldState } from './worldState';
 
 const GRID = new TerrainGrid(MOCK_MAP);
 /** Encounter check every 10 game minutes (design/04). */
+/** Mock place phrase for points without a named node. */
+const PLACE = '아르덴 성문 근처';
+
 const CHECK_SECONDS = 600;
 /** Mock rule instead of the server's seeded dice: the first check made on slow ground (forest/hills) meets a wolf. */
 const ENCOUNTER_SPECIES = ENCOUNTER_AT.north_forest ?? 'wolf';
@@ -101,7 +105,7 @@ export function startPointMove(
   };
   state.character.position = { type: 'on_path', departed_at: start, to: path.points.at(-1)! };
   state.encounter = null;
-  confirm(state, { kind: 'move_started', payload: state.movement }, '이동을 시작했다.');
+  confirm(state, { kind: 'move_started', payload: state.movement }, moveStartedText(PLACE));
   return accept(state, { start, end }, (end - start) / TIME_SCALE);
 }
 
@@ -122,7 +126,7 @@ export function cancelPointMove({ state, gameSeconds }: Ctx, m: Movement): void 
   const point = sampleAt(m.path, gameSeconds() - m.started_at_seconds);
   state.character.position = { type: 'at_point', point };
   state.movement = null;
-  confirm(state, { kind: 'move_cancelled', payload: { point } }, '이동을 멈췄다.');
+  confirm(state, { kind: 'move_cancelled', payload: { point } }, moveStoppedText(PLACE));
 }
 
 /** Ends the move at `point`: on a location's coordinates the character is at that node. */
@@ -149,7 +153,7 @@ function meetAtNode(state: WorldState, node: Location): void {
   confirm(
     state,
     { kind: 'encounter_started', payload: { encounter: state.encounter } },
-    `${species.name}와(과) 마주쳤다.`,
+    encounterText(species.name),
   );
 }
 
@@ -181,7 +185,7 @@ export function settlePointMove({ state, gameSeconds }: Ctx, m: Movement): void 
     confirm(
       state,
       { kind: 'encounter_started', payload: { encounter: state.encounter, point } },
-      `${species.name}와(과) 마주쳤다.`,
+      encounterText(species.name),
     );
     return;
   }
@@ -190,6 +194,6 @@ export function settlePointMove({ state, gameSeconds }: Ctx, m: Movement): void 
   if (!end) return;
   const node = settleAt(state, end);
   const payload = node ? { location: node.id } : { point: end };
-  confirm(state, { kind: 'move_completed', payload }, '목적지에 도착했다.');
+  confirm(state, { kind: 'move_completed', payload }, arrivedText(node ? node.name : PLACE));
   if (node) meetAtNode(state, node);
 }

@@ -1,3 +1,4 @@
+import { withObject } from './narration';
 import { PENDING_LIMIT, type Unit } from '@/domain/army';
 import type { TamedInfo } from '@/domain/battle';
 import { SPECIES } from './seed';
@@ -43,7 +44,7 @@ export function settleTamed({ state }: Ctx, tamed: TamedInfo[]): void {
       confirm(
         state,
         { kind: 'unit_enlisted', payload: { unit } },
-        `${unit.name}을(를) 부대에 편입했다.`,
+        `${withObject(unit.name)} 부대에 편입했다.`,
       );
       continue;
     }
@@ -51,7 +52,7 @@ export function settleTamed({ state }: Ctx, tamed: TamedInfo[]): void {
     confirm(
       state,
       { kind: 'state_changed', payload: { cause: { type: 'tamed_pending', unit_id: unit.id } } },
-      `${unit.name}을(를) 포획했지만 부대가 가득 차 보류했다.`,
+      `${withObject(unit.name)} 포획했지만 부대가 가득 차 보류했다.`,
     );
     while (state.pending.length > PENDING_LIMIT) {
       const oldest = state.pending.shift()!;
@@ -61,7 +62,7 @@ export function settleTamed({ state }: Ctx, tamed: TamedInfo[]): void {
           kind: 'state_changed',
           payload: { cause: { type: 'pending_auto_released', unit_id: oldest.id } },
         },
-        `보류 목록이 가득 차 가장 오래된 ${oldest.name}을(를) 자동으로 방생했다.`,
+        `보류 목록이 가득 차 가장 오래된 ${withObject(oldest.name)} 자동으로 방생했다.`,
       );
     }
   }
