@@ -7,6 +7,7 @@ import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { StatusBar } from '@/ui/features/character/StatusBar';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
+import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
@@ -47,6 +48,11 @@ export function AppShell() {
             army={
               <Pane tab="army" active={active} className="md:shrink-0">
                 <ArmyPanel />
+              </Pane>
+            }
+            nearby={
+              <Pane tab="play" active={active} className="md:shrink-0">
+                <NearbyPanel />
               </Pane>
             }
             log={

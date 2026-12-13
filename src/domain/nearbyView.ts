@@ -1,0 +1,64 @@
+import type { ActionId } from './actions';
+import { bearingLabel, sizeLabel, type Nearby, type NearbyEntry } from './nearby';
+
+/** How the "주변" panel arranges the server's list (display only; nothing is computed about the world). */
+
+export interface NearbyGroups {
+  /** 가까움: shown as a list. */
+  near: NearbyEntry[];
+  /** 먼 곳 (folded by default). */
+  far: NearbyEntry[];
+  /** 흔적 (folded by default). */
+  sign: NearbyEntry[];
+}
+
+/** Closest first inside each tier; a tier value the client does not know counts as far. */
+export function groupNearby(nearby: Nearby | undefined): NearbyGroups {
+  const groups: NearbyGroups = { near: [], far: [], sign: [] };
+  for (const e of nearby?.entries ?? []) {
+    (e.tier === 'near' ? groups.near : e.tier === 'sign' ? groups.sign : groups.far).push(e);
+  }
+  for (const list of [groups.near, groups.far, groups.sign])
+    list.sort((a, b) => a.distance_km - b.distance_km);
+  return groups;
+}
+
+/** One line for the collapsed header: "주변 3 · 적대 1", or "주변 없음". */
+export function nearbySummary(nearby: Nearby | undefined): string {
+  const entries = nearby?.entries ?? [];
+  if (entries.length === 0) return '주변 없음';
+  const hostile = entries.filter((e) => e.attitude === 'hostile').length;
+  return hostile > 0 ? `주변 ${entries.length} · 적대 ${hostile}` : `주변 ${entries.length}`;
+}
+
+/** "북동 1.5 km": 8-way word and the server's rounded distance. */
+export function directionText(e: Pick<NearbyEntry, 'bearing' | 'distance_km'>): string {
+  const km = Number.isInteger(e.distance_km) ? `${e.distance_km}` : e.distance_km.toFixed(1);
+  return `${bearingLabel(e.bearing)} ${km} km`;
+}
+
+/** "고블린 무리 · 소수" (size only when the server gave one). */
+export function entryTitle(e: Pick<NearbyEntry, 'label' | 'size'>): string {
+  return e.size ? `${e.label} · ${sizeLabel(e.size)}` : e.label;
+}
+
+export type AttitudeTone = 'hostile' | 'friendly' | 'neutral' | 'unknown';
+
+/** Colour family only; the chip always carries the word too. */
+export function attitudeTone(attitude: string): AttitudeTone {
+  return attitude === 'hostile' || attitude === 'friendly' || attitude === 'neutral'
+    ? attitude
+    : 'unknown';
+}
+
+const TREND_ARROWS: Record<string, string> = { approaching: '↘', receding: '↗', steady: '→' };
+
+/** Small arrow beside the distance; empty when the server sent no trend. */
+export function trendArrow(trend: string | undefined): string {
+  return trend ? (TREND_ARROWS[trend] ?? '') : '';
+}
+
+/** The server offers `approach_nearby` only when nothing else is going on; the client adds no rule of its own. */
+export function canApproach(available: readonly ActionId[]): boolean {
+  return available.includes('approach_nearby');
+}
