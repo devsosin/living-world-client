@@ -2,12 +2,12 @@ import {
   draftOf,
   reasonText,
   SHORTCUTS,
-  SKILL_LABEL,
   type BattleActionCandidate,
   type BattleFrame,
   type BattleInputDraft,
   type BattleStartInfo,
 } from '@/domain/battle';
+import { skillName } from '@/domain/labels';
 import type { EntityId } from '@/domain/types';
 
 /** One control button, ready to render. `draft` is sent only when `enabled`. */
@@ -25,7 +25,7 @@ export interface ControlButton {
 }
 
 const labelOf = (c: BattleActionCandidate): string =>
-  c.action_id === 'tame' ? '포획' : (SKILL_LABEL[c.skill_id ?? ''] ?? c.skill_id ?? '스킬');
+  c.action_id === 'tame' ? skillName('tame') : skillName(c.skill_id);
 
 const cooldownKey = (c: BattleActionCandidate): string =>
   c.action_id === 'tame' ? 'tame' : (c.skill_id ?? '');
