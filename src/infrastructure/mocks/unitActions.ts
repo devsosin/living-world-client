@@ -1,3 +1,4 @@
+import { withObject } from './narration';
 import { TACTICS, type Tactic } from '@/domain/army';
 import type { MockResponse } from './idempotency';
 import { accept, confirm, reject, type Ctx } from './worldState';
@@ -18,7 +19,7 @@ export function enlistUnit({ state }: Ctx, targetId: string | undefined): MockRe
   confirm(
     state,
     { kind: 'unit_enlisted', payload: { unit } },
-    `${unit.name}을(를) 부대에 편입했다.`,
+    `${withObject(unit.name)} 부대에 편입했다.`,
   );
   return accept(state, null, 0);
 }
@@ -33,7 +34,7 @@ export function releaseUnit({ state }: Ctx, targetId: string | undefined): MockR
   confirm(
     state,
     { kind: 'state_changed', payload: { cause: { type: 'unit_released', unit_id: unit.id } } },
-    `${unit.name}을(를) 방생했다.`,
+    `${withObject(unit.name)} 방생했다.`,
   );
   return accept(state, null, 0);
 }
@@ -59,12 +60,12 @@ export function replaceUnit(
   confirm(
     state,
     { kind: 'state_changed', payload: { cause: { type: 'unit_released', unit_id: outgoing.id } } },
-    `${outgoing.name}을(를) 방생했다.`,
+    `${withObject(outgoing.name)} 방생했다.`,
   );
   confirm(
     state,
     { kind: 'unit_enlisted', payload: { unit: incoming } },
-    `${incoming.name}을(를) 부대에 편입했다.`,
+    `${withObject(incoming.name)} 부대에 편입했다.`,
   );
   return accept(state, null, 0);
 }

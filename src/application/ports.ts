@@ -3,7 +3,7 @@ import type { ActionAccepted, ActionDraft } from '@/domain/actions';
 import type { MapPoint } from '@/domain/map';
 import type { Nearby } from '@/domain/nearby';
 import type { PathPreview } from '@/domain/path';
-import type { WorldEvent } from '@/domain/events';
+import type { EventsPage, WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { ConnectionStatus, EventSeq, StateVersion } from '@/domain/types';
 
@@ -18,6 +18,11 @@ import type { ConnectionStatus, EventSeq, StateVersion } from '@/domain/types';
  */
 export interface ApiPort {
   getSnapshot(): Promise<WorldSnapshot>;
+  /**
+   * Past confirmed events, newest first (same envelope as the stream). `beforeSeq` pages
+   * backwards (exclusive); omitted = the latest page. Read-only.
+   */
+  getEvents(params?: { limit?: number; beforeSeq?: EventSeq }): Promise<EventsPage>;
   /** `idempotencyKey` defaults to a fresh key; pass the same one when retrying the same intent. */
   submitAction(
     draft: ActionDraft,

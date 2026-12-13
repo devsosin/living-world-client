@@ -82,10 +82,10 @@ describe('ActionRail + PlayLog', () => {
         .map((li) => li.textContent)
         .filter((text) => !text?.startsWith('길')), // travel narration, see nearbyContract.test.ts
     ).toEqual([
-      '이동이동을 시작했다.',
-      '도착목적지에 도착했다.',
-      '조우늑대와(과) 마주쳤다.',
-      '편입늑대을(를) 부대에 편입했다.',
+      '이동북쪽 숲으로 향한다.',
+      '도착북쪽 숲에 도착했다.',
+      '조우늑대와 마주쳤다.',
+      '편입늑대를 부대에 편입했다.',
     ]);
   });
 
