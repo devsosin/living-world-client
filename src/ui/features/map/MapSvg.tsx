@@ -82,7 +82,7 @@ function NodeLabel({
 }) {
   return (
     <g transform={`translate(${node.point.x} ${node.point.y})`}>
-      <Fixed>
+      <Fixed px>
         <text
           data-testid={`label-${label.id}`}
           x={label.dx}

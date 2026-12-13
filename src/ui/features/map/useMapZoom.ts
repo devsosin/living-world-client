@@ -65,7 +65,11 @@ export function useMapZoom(fitPoints: MapPoint[]) {
     select(svg).call(behavior).on('dblclick.zoom', null);
     const measure = () => {
       const { width, height } = svg.getBoundingClientRect();
-      if (width > 0 && height > 0) setPxPerUnit(Math.min(width, height) / size);
+      if (width > 0 && height > 0) {
+        const ppu = Math.min(width, height) / size;
+        layer.style.setProperty('--ppu', String(ppu));
+        setPxPerUnit(ppu);
+      }
     };
     measure();
     const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
