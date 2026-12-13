@@ -61,20 +61,34 @@ export interface MoveOption {
   minutes: number;
 }
 
-/** Open routes from the current node. Display only; the server still validates the move. */
+/**
+ * Destinations the server offers a `move_to_location` for: the open routes from a node, or, when
+ * stopped on a route, both of its ends (`to` first, then `from`, as the server lists them) with
+ * the remaining time. A bare point offers none. Display only; the server still validates.
+ */
 export function moveOptions({
   map,
   character,
 }: Pick<WorldSnapshot, 'map' | 'character'>): MoveOption[] {
   const pos = character.position;
+  const nameOf = (id: string) => map.locations.find((l) => l.id === id)?.name ?? id;
+  if (pos.type === 'stopped_on_route') {
+    const route = map.routes.find((r) => r.id === pos.route);
+    const travel = route && !route.blocked ? routeTravel(map, route) : null;
+    if (!travel) return [];
+    const traveled = Math.min(pos.traveled_seconds, travel.seconds);
+    return [
+      { id: pos.to, seconds: travel.seconds - traveled },
+      { id: pos.from, seconds: traveled },
+    ].map(({ id, seconds }) => ({ id, name: nameOf(id), minutes: Math.ceil(seconds / 60) }));
+  }
   if (pos.type !== 'at_node') return [];
   const options: MoveOption[] = [];
   for (const r of map.routes) {
     if (r.blocked || (r.a !== pos.location && r.b !== pos.location)) continue;
     const id = r.a === pos.location ? r.b : r.a;
-    const name = map.locations.find((l) => l.id === id)?.name ?? id;
     const travel = routeTravel(map, r);
-    if (travel) options.push({ id, name, minutes: Math.round(travel.seconds / 60) });
+    if (travel) options.push({ id, name: nameOf(id), minutes: Math.round(travel.seconds / 60) });
   }
   return options;
 }
