@@ -34,9 +34,8 @@ describe('CharacterPanel', () => {
     expect(screen.getByRole('meter', { name: 'MP' })).toHaveAttribute('aria-valuetext', '30 / 40');
     expect(screen.getByText('120 G')).toBeInTheDocument();
     expect(screen.getByText('아르덴 성문')).toBeInTheDocument();
-    expect(screen.getByLabelText('게임 시각')).toHaveTextContent(
-      /^제국력 3년 12일차 \d\d시 \d\d분 \d\d초$/,
-    );
+    // The clock lives in the status bar (phone) and the news header (desktop), not here.
+    expect(screen.queryByLabelText('게임 시각')).not.toBeInTheDocument();
     expect(screen.getByText('지휘 슬롯 0/8')).toBeInTheDocument();
     expect(screen.getByText('용병 0 · 사병 0 · 몬스터 0')).toBeInTheDocument();
     expect(screen.getByText(/부대원이 없습니다/)).toBeInTheDocument();

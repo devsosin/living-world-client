@@ -1,6 +1,6 @@
 import { positionLabel } from '@/domain/characterView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
-import { GameClock } from './GameClock';
+import { GameClock } from '@/ui/common/GameClock';
 
 /** Compact location / HP / time strip kept above every mobile tab. Read-only. */
 export function StatusBar({ className }: { className?: string }) {
