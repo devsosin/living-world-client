@@ -22,6 +22,11 @@ const KIND_LABELS: Record<EventKind, string> = {
   state_changed: '상태',
   battle_started: '전투 시작',
   battle_ended: '전투 종료',
+  world_event_started: '사건',
+  world_event_updated: '사건',
+  world_event_resolved: '사건 종료',
+  territory_changed: '영토',
+  war_report: '전황',
 };
 
 export function eventLabel(kind: EventKind): string {
@@ -34,7 +39,10 @@ export function isHighlighted(kind: EventKind): boolean {
     kind === 'encounter_started' ||
     kind === 'unit_enlisted' ||
     kind === 'battle_started' ||
-    kind === 'battle_ended'
+    kind === 'battle_ended' ||
+    kind === 'world_event_started' ||
+    kind === 'world_event_resolved' ||
+    kind === 'territory_changed'
   );
 }
 

@@ -43,6 +43,14 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
   );
   need(typeof body.tactic === 'string', 'snapshot.tactic');
   need(Array.isArray(body.available_actions), 'snapshot.available_actions');
+  need(
+    body.world === undefined ||
+      (isObject(body.world) &&
+        Array.isArray(body.world.factions) &&
+        Array.isArray(body.world.territories) &&
+        Array.isArray(body.world.events)),
+    'snapshot.world',
+  );
   return {
     ...body,
     pending_tamed: body.pending_tamed ?? { units: [] },

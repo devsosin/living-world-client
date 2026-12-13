@@ -2,7 +2,7 @@ import type { Location, MapPoint } from '@/domain/map';
 import { placePlayer } from '@/domain/mapPosition';
 import type { Movement } from '@/domain/movement';
 import type { PathPreviewResponse } from '@/domain/actions';
-import { sampleAt, type PathView } from '@/domain/path';
+import { sampleAt, type MoveMode, type PathView } from '@/domain/path';
 import { findPath } from './path/findPath';
 import { TerrainGrid } from './path/terrainGrid';
 import type { MockResponse } from './idempotency';
@@ -42,6 +42,23 @@ function plan(ctx: Ctx, target: MapPoint | undefined): Plan {
   return { path };
 }
 
+/** Mock assumption: running is this much faster and costs this much stamina per move. */
+const RUN_SPEEDUP = 1.5;
+const RUN_STAMINA_COST = 10;
+
+function asRun(path: PathView): PathView {
+  const segments = path.segments.map((s) => ({
+    ...s,
+    seconds: Math.max(1, Math.round(s.seconds / RUN_SPEEDUP)),
+  }));
+  return {
+    ...path,
+    mode: 'run',
+    segments,
+    total_seconds: segments.reduce((sum, s) => sum + s.seconds, 0),
+  };
+}
+
 /** `GET path_preview`: read-only; the world state is not touched (not even `state_version`). */
 export function previewPath(
   ctx: Ctx,
@@ -56,11 +73,20 @@ export function previewPath(
 }
 
 /** move_to_point: same pathfinding as the preview, then the move starts. */
-export function startPointMove(ctx: Ctx, target: MapPoint | undefined): MockResponse {
+export function startPointMove(
+  ctx: Ctx,
+  target: MapPoint | undefined,
+  mode: MoveMode = 'walk',
+): MockResponse {
+  if (mode !== 'walk' && mode !== 'run') {
+    return reject(ctx.state, 'INVALID_ACTION', '알 수 없는 이동 수단입니다.');
+  }
   const { state, gameSeconds } = ctx;
   const planned = plan(ctx, target);
   if ('error' in planned) return planned.error;
-  const { path } = planned;
+  const path = mode === 'run' ? asRun(planned.path) : planned.path;
+  const stamina = state.character.stamina;
+  if (mode === 'run' && stamina) stamina.current = Math.max(0, stamina.current - RUN_STAMINA_COST);
   const start = gameSeconds();
   const end = start + path.total_seconds;
   state.movement = {

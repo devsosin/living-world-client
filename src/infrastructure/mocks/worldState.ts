@@ -2,9 +2,10 @@ import { ERROR_STATUS, type ActionId, type ErrorCode } from '@/domain/actions';
 import type { Tactic, Unit } from '@/domain/army';
 import type { Character } from '@/domain/character';
 import type { EventBody, WorldEvent } from '@/domain/events';
+import type { WorldView } from '@/domain/world';
 import type { Encounter, Movement } from '@/domain/movement';
 import { Idempotency, type MockResponse } from './idempotency';
-import { INITIAL_CHARACTER, START_GAME_SECONDS, START_LOCATION, TIME_SCALE } from './seed';
+import { INITIAL_CHARACTER, MOCK_WORLD, START_GAME_SECONDS, START_LOCATION, TIME_SCALE } from './seed';
 
 /** Mutable state of the mock world; the action modules change it, `MockWorld` serves it. */
 export interface WorldState {
@@ -23,6 +24,10 @@ export interface WorldState {
   movement: Movement | null;
   encounter: Encounter | null;
   idempotency: Idempotency;
+  /** Factions, territories and events (PHASE 1). */
+  world: WorldView;
+  /** Mock war scenario step: 0 not started, 1 ongoing, 2 ended. */
+  warPhase: number;
   /** Confirmed events, kept for the WebSocket mock (client#2). */
   events: WorldEvent[];
 }
@@ -52,6 +57,8 @@ export function createState(now: number, slotLimit: number): WorldState {
     movement: null,
     encounter: null,
     idempotency: new Idempotency(),
+    world: structuredClone(MOCK_WORLD),
+    warPhase: 0,
     events: [],
   };
 }
@@ -74,6 +81,7 @@ export function availableActions(state: WorldState): ActionId[] {
     actions.push(state.units.length < state.slotLimit ? 'enlist_unit' : 'replace_unit');
   }
   if (state.units.length > 0 || state.pending.length > 0) actions.push('release_unit');
+  if (state.world.events.some((e) => e.state === 'active')) actions.push('contribute_event');
   return actions;
 }
 

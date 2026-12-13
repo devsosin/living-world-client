@@ -12,6 +12,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   replace_unit: '교체',
   set_tactic: '전술 설정',
   rest: '휴식',
+  contribute_event: '사건 기여',
 };
 
 export const TACTIC_LABELS: Record<Tactic, string> = {
@@ -33,6 +34,9 @@ const ARMY_ACTIONS: readonly ActionId[] = ['set_tactic'];
 /** Chosen on the map panel (select → preview → confirm), so the rail does not list it. */
 const MAP_ACTIONS: readonly ActionId[] = ['move_to_point'];
 
+/** Needs an event, kind and amount: chosen on the world-news panel, not a rail button. */
+const WORLD_ACTIONS: readonly ActionId[] = ['contribute_event'];
+
 /**
  * Rail buttons: what the server offers minus the pending-capture and tactic actions (army panel). Release
  * stays only when the army has someone to release; pending releases are in the army panel.
@@ -45,6 +49,7 @@ export function railActions({
     (id) =>
       !PENDING_ACTIONS.includes(id) &&
       !MAP_ACTIONS.includes(id) &&
+      !WORLD_ACTIONS.includes(id) &&
       !ARMY_ACTIONS.includes(id) &&
       (id !== 'release_unit' || army.units.length > 0),
   );

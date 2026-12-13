@@ -2,6 +2,7 @@ import type { Tactic, Unit } from './army';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { MapPoint } from './map';
 import type { Encounter, Movement } from './movement';
+import type { Incident, IncidentOutcome, TerritoryChange, WarReport } from './world';
 import type { EntityId, EventSeq, LocationId, StateVersion } from './types';
 
 /** Why a `state_changed` event happened; tagged on `type`. */
@@ -30,7 +31,12 @@ export type EventBody =
   | { kind: 'unit_enlisted'; payload: { unit: Unit } }
   | { kind: 'state_changed'; payload: { cause: StateChangeCause } }
   | { kind: 'battle_started'; payload: BattleStartInfo }
-  | { kind: 'battle_ended'; payload: BattleEnd };
+  | { kind: 'battle_ended'; payload: BattleEnd }
+  | { kind: 'world_event_started'; payload: { event: Incident } }
+  | { kind: 'world_event_updated'; payload: { event: Incident } }
+  | { kind: 'world_event_resolved'; payload: { event: Incident; outcome: IncidentOutcome } }
+  | { kind: 'territory_changed'; payload: TerritoryChange }
+  | { kind: 'war_report'; payload: WarReport };
 
 export type EventKind = EventBody['kind'];
 

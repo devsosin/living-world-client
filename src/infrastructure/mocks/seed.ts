@@ -1,3 +1,4 @@
+import type { WorldView } from '@/domain/world';
 import type { Character } from '@/domain/character';
 import type { GameMap } from '@/domain/map';
 import { MOCK_TERRAIN } from './path/mockTerrain';
@@ -192,6 +193,7 @@ export const INITIAL_CHARACTER: Character = {
       },
     ],
   },
+  stamina: { current: 80, max: 100 },
 };
 
 export interface MockSpecies {
@@ -246,4 +248,28 @@ export const ENCOUNTER_AT: Record<string, string> = {
   gray_gorge: 'orc_scout',
   redfang_camp: 'orc_scout',
   east_trade_road: 'forest_boar',
+};
+
+/** Factions, territories and events of the mock world (same shape as the server's `world_view` fixture). */
+export const MOCK_WORLD: WorldView = {
+  "factions": [
+    { "id": "arden_kingdom", "name": "아르덴 왕국", "food": 800, "troops": 600,
+      "diplomacy": { "merchant_league": "peace", "redfang_orcs": "tension" } },
+    { "id": "redfang_orcs", "name": "붉은엄니 부족", "food": 150, "troops": 400,
+      "diplomacy": { "arden_kingdom": "tension", "merchant_league": "tension" } },
+    { "id": "merchant_league", "name": "상인 연합", "food": 500, "troops": 120,
+      "diplomacy": { "arden_kingdom": "peace", "redfang_orcs": "tension" } }
+  ],
+  "territories": [
+    { "region_id": "arden_kingdom", "controller": "arden_kingdom", "stability": 80, "contested": false, "garrison": 120 },
+    { "region_id": "gray_borderlands", "controller": "redfang_orcs", "stability": 45, "contested": true, "garrison": 150 }
+  ],
+  "events": [
+    { "id": "evt_1", "template": "orc_food_shortage", "state": "active", "region_id": "gray_borderlands",
+      "factions": ["redfang_orcs", "arden_kingdom"], "title": "오크 식량난",
+      "deadline_game_seconds": 63500000, "progress": 0.25, "my_contribution": { "amount": 10 } },
+    { "id": "evt_2", "template": "border_skirmish", "state": "proposed", "region_id": "north_woods",
+      "factions": ["arden_kingdom"], "title": "북쪽 숲 소규모 교전",
+      "deadline_game_seconds": 63600000, "progress": 0.0, "my_contribution": null }
+  ]
 };
