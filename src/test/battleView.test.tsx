@@ -127,6 +127,29 @@ describe('battle view', () => {
     begin(stream);
     expect(uiStore.getState().mobileTab).toBe('play');
   });
+
+  it('always marks a selected tab during a battle, before and after it', async () => {
+    const { stream } = setup();
+    const selected = () =>
+      screen
+        .getAllByRole('tab')
+        .filter((t) => t.getAttribute('aria-selected') === 'true')
+        .map((t) => t.textContent);
+    await screen.findByRole('region', { name: '행동' });
+    act(() => uiStore.getState().setMobileTab('army'));
+    expect(selected()).toEqual(['부대']);
+    begin(stream);
+    expect(selected()).toEqual(['플레이']);
+    // The battle covers the character/army tabs, so tapping one keeps the play tab marked.
+    await userEvent.click(screen.getByRole('tab', { name: '캐릭터' }));
+    expect(selected()).toEqual(['플레이']);
+    await userEvent.click(screen.getByRole('tab', { name: '지도' }));
+    expect(selected()).toEqual(['지도']);
+    await userEvent.click(screen.getByRole('tab', { name: '플레이' }));
+    tick(stream, 200);
+    await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: '확인' }));
+    expect(selected()).toEqual(['플레이']);
+  });
 });
 
 afterEach(() => battleStore.getState().clear());
