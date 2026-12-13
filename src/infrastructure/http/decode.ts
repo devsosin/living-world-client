@@ -1,5 +1,6 @@
 import type { BattleInputAccepted } from '@/domain/battle';
 import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
+import type { Nearby, NearbyEntry } from '@/domain/nearby';
 import type { PathPreview, PathView } from '@/domain/path';
 import type { EventsPage } from '@/domain/events';
 import { decodeEvent } from '@/infrastructure/realtime/decode';
@@ -53,10 +54,41 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
         Array.isArray(body.world.events)),
     'snapshot.world',
   );
+  need(
+    body.nearby === undefined || (isObject(body.nearby) && Array.isArray(body.nearby.entries)),
+    'snapshot.nearby',
+  );
+  const nearby = body.nearby === undefined ? undefined : decodeNearby(body.nearby);
+  need(body.nearby === undefined || nearby !== null, 'snapshot.nearby');
   return {
     ...body,
     pending_tamed: body.pending_tamed ?? { units: [] },
+    ...(nearby ? { nearby } : {}),
   } as unknown as WorldSnapshot;
+}
+
+const isNearbyEntry = (e: unknown): e is NearbyEntry =>
+  isObject(e) &&
+  typeof e.id === 'string' &&
+  typeof e.kind === 'string' &&
+  typeof e.tier === 'string' &&
+  typeof e.label === 'string' &&
+  typeof e.attitude === 'string' &&
+  typeof e.bearing === 'string' &&
+  typeof e.distance_km === 'number';
+
+/**
+ * nearby (snapshot field and nearby_updated payload). Entries missing a required field are
+ * dropped one by one; enum-like values are kept as sent. Null when the list itself is unusable.
+ */
+export function decodeNearby(body: unknown): Nearby | null {
+  if (!isObject(body) || !Array.isArray(body.entries)) return null;
+  if (typeof body.radius_km !== 'number' || typeof body.as_of_seconds !== 'number') return null;
+  return {
+    radius_km: body.radius_km,
+    as_of_seconds: body.as_of_seconds,
+    entries: body.entries.filter(isNearbyEntry),
+  };
 }
 
 export function decodeAccepted(body: unknown): ActionAccepted {

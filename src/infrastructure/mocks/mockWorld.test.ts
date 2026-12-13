@@ -61,12 +61,14 @@ describe('MockWorld', () => {
     expect(end.character.position).toEqual({ type: 'at_node', location: 'north_forest' });
     expect(end.movement).toBeNull();
     expect(end.encounter).toMatchObject({ species: 'wolf', tameable: true });
-    expect(world.events.map((e) => e.kind)).toEqual([
+    // Travel narration (no state_version bump) is covered in nearbyContract.test.ts.
+    const confirmed = world.events.filter((e) => e.kind !== 'narration');
+    expect(confirmed.map((e) => e.kind)).toEqual([
       'move_started',
       'move_completed',
       'encounter_started',
     ]);
-    expect(world.events[1]).toMatchObject({ payload: { location: 'north_forest' } });
+    expect(confirmed[1]).toMatchObject({ payload: { location: 'north_forest' } });
     expect(world.events.every((e) => e.text.length > 0)).toBe(true);
   });
 

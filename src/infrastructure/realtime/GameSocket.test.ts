@@ -229,3 +229,41 @@ describe('GameSocket', () => {
     expect(t.statuses.at(-1)).toBe('closed');
   });
 });
+
+describe('GameSocket nearby_updated', () => {
+  const nearby = {
+    kind: 'nearby_updated',
+    payload: { radius_km: 3.5, entries: [], as_of_seconds: 100 },
+  };
+
+  it('goes to onNearby without touching seq or the resume point', () => {
+    const t = setup();
+    const got: unknown[] = [];
+    (t.socket as unknown as { options: { handlers: RealtimeHandlers } }).options.handlers.onNearby =
+      (n) => got.push(n);
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(1));
+    t.sockets[0]!.push(nearby);
+    t.sockets[0]!.push(ev(2)); // no gap: the nearby frame took no seq
+    expect(got).toHaveLength(1);
+    expect(t.socket.resumeFrom).toBe(2);
+    expect(t.events.map((e) => e.seq)).toEqual([1, 2]);
+  });
+
+  it('is delivered even while a resync holds events', async () => {
+    let release: (s: WorldSnapshot) => void = () => {};
+    const t = setup(() => new Promise((r) => (release = r)));
+    const got: unknown[] = [];
+    (t.socket as unknown as { options: { handlers: RealtimeHandlers } }).options.handlers.onNearby =
+      (n) => got.push(n);
+    t.socket.seed({ seq: 1, state_version: 11 });
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(5)); // gap → resync starts
+    t.sockets[0]!.push(nearby);
+    expect(got).toHaveLength(1);
+    release(snap(5));
+    await vi.advanceTimersByTimeAsync(0);
+  });
+});

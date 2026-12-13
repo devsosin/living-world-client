@@ -1,4 +1,6 @@
 import type { WorldEvent } from '@/domain/events';
+import type { Nearby } from '@/domain/nearby';
+import { decodeNearby } from '@/infrastructure/http/decode';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { decodeBattleEnd, decodeBattleMessage, isBattleStart } from './decodeBattle';
 import type { BattleMessage } from '@/domain/battle';
@@ -9,6 +11,8 @@ export type ServerMessage =
   | { type: 'event'; event: WorldEvent }
   | { type: 'snapshot'; snapshot: WorldSnapshot }
   | { type: 'battle'; message: BattleMessage }
+  /** `nearby_updated`: no seq, no state_version, not replayed (recovered from a snapshot). */
+  | { type: 'nearby'; nearby: Nearby }
   | { type: 'ignored'; reason: string };
 
 const EVENT_KINDS = new Set([
@@ -25,7 +29,9 @@ const EVENT_KINDS = new Set([
   'world_event_resolved',
   'territory_changed',
   'war_report',
+  'narration',
 ]);
+const NEARBY_FRAME_KIND = 'nearby_updated';
 const BATTLE_KINDS = new Set(['battle_frame', 'battle_snapshot']);
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -49,6 +55,12 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
   if (BATTLE_KINDS.has(kind)) {
     const message = decodeBattleMessage(body);
     return message ? { type: 'battle', message } : { type: 'ignored', reason: `malformed ${kind}` };
+  }
+  if (kind === NEARBY_FRAME_KIND) {
+    const nearby = decodeNearby(body.payload);
+    return nearby
+      ? { type: 'nearby', nearby }
+      : { type: 'ignored', reason: 'malformed nearby_updated' };
   }
   if (kind === SNAPSHOT_FRAME_KIND) {
     try {

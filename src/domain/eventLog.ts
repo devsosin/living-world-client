@@ -27,6 +27,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   world_event_resolved: '사건 종료',
   territory_changed: '영토',
   war_report: '전황',
+  narration: '길',
 };
 
 export function eventLabel(kind: EventKind): string {

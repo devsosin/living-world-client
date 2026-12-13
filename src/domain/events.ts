@@ -15,6 +15,23 @@ export type StateChangeCause =
   | { type: 'pending_auto_released'; unit_id: EntityId }
   | { type: 'tactic_set'; tactic: Tactic };
 
+/** `noticed` · `approached` · `ambush` (unknown values possible). */
+export type EncounterSource = string;
+
+/**
+ * Travel narration (server template, never AI): bumps `seq` but not `state_version`. `trigger`
+ * (`terrain_change`, `time_of_day`, `landmark_passed`, `progress`, `sign_ahead`, `traveller_seen`, …)
+ * only classifies it; unknown triggers are shown by their `text`.
+ */
+export interface Narration {
+  trigger: string;
+  text: string;
+  terrain?: string;
+  location_id?: LocationId;
+  remaining_km?: number;
+  variant?: string;
+}
+
 /** `kind` + `payload` adjacent tag, as the server serializes it. */
 export type EventBody =
   | { kind: 'move_started'; payload: Movement }
@@ -26,7 +43,15 @@ export type EventBody =
     }
   | {
       kind: 'encounter_started';
-      payload: { encounter: Encounter; position?: unknown; point?: MapPoint };
+      payload: {
+        encounter: Encounter;
+        position?: unknown;
+        point?: MapPoint;
+        /** How it began: `noticed` (they saw us first), `approached` …; unknown values possible. */
+        source?: EncounterSource;
+        /** The nearby roamer behind it (`rm_<n>`). */
+        roamer_id?: string;
+      };
     }
   | { kind: 'unit_enlisted'; payload: { unit: Unit } }
   | { kind: 'state_changed'; payload: { cause: StateChangeCause } }
@@ -35,6 +60,7 @@ export type EventBody =
   | { kind: 'world_event_started'; payload: { event: Incident } }
   | { kind: 'world_event_updated'; payload: { event: Incident } }
   | { kind: 'world_event_resolved'; payload: { event: Incident; outcome: IncidentOutcome } }
+  | { kind: 'narration'; payload: Narration }
   | { kind: 'territory_changed'; payload: TerritoryChange }
   | { kind: 'war_report'; payload: WarReport };
 

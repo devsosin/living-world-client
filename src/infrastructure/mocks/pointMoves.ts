@@ -3,6 +3,7 @@ import { placePlayer } from '@/domain/mapPosition';
 import type { Movement } from '@/domain/movement';
 import type { PathPreviewResponse } from '@/domain/actions';
 import { sampleAt, type MoveMode, type PathView } from '@/domain/path';
+import { narrateTravel } from './travelNarration';
 import { findPath } from './path/findPath';
 import { TerrainGrid } from './path/terrainGrid';
 import type { MockResponse } from './idempotency';
@@ -93,6 +94,8 @@ export function startPointMove(
   if (mode === 'run' && stamina) stamina.current = Math.max(0, stamina.current - RUN_STAMINA_COST);
   const start = gameSeconds();
   const end = start + path.total_seconds;
+  state.narrated = new Set();
+  state.narratedUntil = start;
   state.movement = {
     path,
     started_at_seconds: start,
@@ -159,9 +162,16 @@ export function settlePointMove({ state, gameSeconds }: Ctx, m: Movement): void 
   const path = m.path;
   const now = gameSeconds();
   const last = Math.min(now, m.arrives_at_seconds);
+  let wasSlow = GRID.speedAt(path.points[0]!) === FOREST_SPEED;
   for (let t = m.started_at_seconds + CHECK_SECONDS; t <= last; t += CHECK_SECONDS) {
     const point = sampleAt(path, t - m.started_at_seconds);
-    if (GRID.speedAt(point) !== FOREST_SPEED) continue;
+    const slow = GRID.speedAt(point) === FOREST_SPEED;
+    if (t > state.narratedUntil) {
+      narrateTravel({ state, movement: m, t, point, slow, wasSlow });
+      state.narratedUntil = t;
+    }
+    wasSlow = slow;
+    if (!slow) continue;
     const species = SPECIES[ENCOUNTER_SPECIES];
     if (!species) return;
     settleAt(state, point);

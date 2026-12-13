@@ -3,6 +3,7 @@ import type { Army, PendingTamed, Tactic } from './army';
 import type { Character } from './character';
 import type { WorldClock } from './clock';
 import type { GameMap } from './map';
+import type { Nearby } from './nearby';
 import type { WorldView } from './world';
 import type { Encounter, Movement } from './movement';
 import type { EventSeq, StateVersion } from './types';
@@ -26,4 +27,6 @@ export interface WorldSnapshot {
   available_actions: ActionId[];
   /** PHASE 1 factions, territories and world events; absent on older servers. */
   world?: WorldView;
+  /** PHASE 1 surroundings; replaced by `nearby_updated` without bumping `seq`/`state_version`. */
+  nearby?: Nearby;
 }

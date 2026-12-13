@@ -116,4 +116,3 @@ const WAR_REPORTS: Record<'ongoing' | 'ended', WarReport> = {
     outcome: 'occupied',
   },
 };
-
