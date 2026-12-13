@@ -47,6 +47,15 @@ describe('AppShell', () => {
     }
   });
 
+  it('shows the world time with its time of day in the 세계 소식 header', async () => {
+    renderShell();
+    const news = screen.getByRole('region', { name: '세계 소식' });
+    const clock = await within(news).findByLabelText('게임 시각');
+    expect(clock).toHaveTextContent(
+      /^제국력 3년 12일차 \d\d시 \d\d분 \d\d초 · (새벽|아침|낮|저녁|밤)$/,
+    );
+  });
+
   it('keeps the location / HP / time bar when the tab changes', async () => {
     renderShell();
     const bar = screen.getByRole('banner', { name: '상태 바' });

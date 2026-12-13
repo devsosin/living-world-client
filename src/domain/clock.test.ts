@@ -1,4 +1,4 @@
-import { currentGameSeconds, formatImperialTime, type WorldClock } from './clock';
+import { currentGameSeconds, formatImperialTime, timeOfDay, type WorldClock } from './clock';
 
 const clock: WorldClock = {
   game_time_seconds: 63_189_600,
@@ -26,5 +26,24 @@ describe('game clock', () => {
     const year = 360 * 86_400;
     expect(formatImperialTime(year - 1)).toBe('제국력 1년 360일차 23시 59분 59초');
     expect(formatImperialTime(year)).toBe('제국력 2년 1일차 00시 00분 00초');
+  });
+});
+
+describe('timeOfDay', () => {
+  const at = (h: number) => timeOfDay(h * 3600 + 5 * 86_400);
+  it('maps hours to bands', () => {
+    expect([3, 4, 6, 10, 11, 16, 17, 19, 20, 23, 0].map(at)).toEqual([
+      '밤',
+      '새벽',
+      '아침',
+      '아침',
+      '낮',
+      '낮',
+      '저녁',
+      '저녁',
+      '밤',
+      '밤',
+      '밤',
+    ]);
   });
 });

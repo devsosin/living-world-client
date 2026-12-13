@@ -1,6 +1,5 @@
 import { characterStatus, positionLabel } from '@/domain/characterView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
-import { GameClock } from './GameClock';
 import { StatMeter } from './StatMeter';
 
 /** Read-only view of the server snapshot: no control here sends a command. */
@@ -29,7 +28,7 @@ export function CharacterPanel() {
     );
   }
 
-  const { character: c, clock, map } = data;
+  const { character: c, map } = data;
   return (
     <section aria-label="캐릭터" className="flex flex-col gap-3 p-3">
       <header>
@@ -37,7 +36,6 @@ export function CharacterPanel() {
         <p className="text-sm text-neutral-400">
           Lv.{c.level} {c.job === 'adventurer' ? '모험가' : c.job} · {characterStatus(data)}
         </p>
-        <GameClock clock={clock} />
       </header>
       <div className="flex flex-col gap-1">
         <StatMeter label="HP" value={c.hp} max={c.stats.max_hp} barClass="bg-red-500" />
