@@ -1,4 +1,4 @@
-import { formatDuration } from '@/domain/duration';
+import { formatDistanceKm, formatTravelSeconds } from '@/domain/duration';
 import type { MoveFlow } from './useMoveFlow';
 
 const button =
@@ -30,8 +30,8 @@ export function MovePanel({ flow }: { flow: MoveFlow }) {
       {step === 'loading' && <span role="status">경로를 계산하는 중… {where}</span>}
       {step === 'ready' && path && (
         <span role="status">
-          {where} · {formatDuration(Math.max(1, Math.round(path.total_seconds / 60)))} ·{' '}
-          {path.total_distance_km} km
+          {where} · {formatTravelSeconds(path.total_seconds)} ·{' '}
+          {formatDistanceKm(path.total_distance_km)}
         </span>
       )}
       {step === 'blocked' && (
