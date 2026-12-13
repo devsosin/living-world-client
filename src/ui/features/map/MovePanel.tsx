@@ -24,7 +24,7 @@ export function MovePanel({ flow }: { flow: MoveFlow }) {
       </div>
     );
   }
-  const where = `(${target.x}, ${target.y})`;
+  const where = flow.targetName ?? `(${target.x}, ${target.y})`;
   return (
     <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm text-neutral-100">
       {step === 'loading' && <span role="status">경로를 계산하는 중… {where}</span>}
