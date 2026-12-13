@@ -170,3 +170,34 @@ describe('ActionRail + PlayLog', () => {
     expect(within(screen.getByRole('log')).getAllByRole('listitem')).toHaveLength(1);
   });
 });
+
+describe('ActionRail on a bare point (CLT-14)', () => {
+  beforeEach(() => {
+    mockWorld.reset();
+    uiStore.setState({ railOpen: true, mobileTab: 'play' });
+  });
+
+  it('stays available with shortcuts to the map and army tabs when only point move and tactic are offered', async () => {
+    const user = userEvent.setup();
+    const real = mockWorld.snapshot();
+    server.use(
+      http.get('/api/worlds/:id/snapshot', () =>
+        HttpResponse.json({
+          ...real,
+          character: { ...real.character, position: { type: 'at_point', point: { x: 30, y: 69 } } },
+          available_actions: ['move_to_point', 'set_tactic'],
+        }),
+      ),
+    );
+    setup();
+    const rail = await screen.findByRole('region', { name: '행동' });
+    expect(
+      within(rail)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['지도에서 이동', '전술 설정', '행동 ▾']);
+
+    await user.click(within(rail).getByRole('button', { name: '지도에서 이동' }));
+    expect(uiStore.getState().mobileTab).toBe('map');
+  });
+});
