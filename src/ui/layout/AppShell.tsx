@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { isGameTab } from '@/domain/tabs';
+import { isGameTab, shownTab } from '@/domain/tabs';
 import { BattleScreen } from '@/ui/features/battle/BattleScreen';
 import { ActionRail } from '@/ui/features/actions/ActionRail';
 import { Bestiary } from '@/ui/features/bestiary/Bestiary';
@@ -20,9 +20,11 @@ const border = 'border border-neutral-700';
 
 export function AppShell() {
   useRealtime();
-  const active = useUiStore((s) => s.mobileTab);
+  const selected = useUiStore((s) => s.mobileTab);
   const setTab = useUiStore((s) => s.setMobileTab);
   const battleId = useBattleStore((s) => s.start?.battle_id ?? null);
+  const inBattle = useBattleStore((s) => s.phase !== 'idle');
+  const active = shownTab(selected, inBattle);
   // A battle that starts (or is resumed by a snapshot) pulls a phone user back to the play tab.
   useEffect(() => {
     if (battleId !== null) setTab('play');
