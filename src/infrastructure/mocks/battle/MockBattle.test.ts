@@ -122,3 +122,15 @@ describe('MockBattle available_actions', () => {
     expect(run(b).frames.at(-1)!.available_actions).toEqual([]);
   });
 });
+
+describe('MockBattle fleeing wolf', () => {
+  it('flees below the HP ratio, shows the fleeing state and still ends in a victory', () => {
+    const b = new MockBattle(7, 1, 0.9);
+    for (let i = 0; i < 12; i++) b.step();
+    b.submit({ action_id: 'use_skill', skill_id: 'fireball', target_id: 2 });
+    let last = b.step();
+    expect(last.frame.units[1]!.state).toBe('fleeing');
+    for (let i = 0; i < 200 && !last.end; i++) last = b.step();
+    expect(last.end?.result).toMatchObject({ type: 'victory' });
+  });
+});

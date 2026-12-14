@@ -89,3 +89,20 @@ describe('buildBattleView', () => {
     expect(buildBattleView(start, null, late, 1, [attempt]).flash).toBeNull();
   });
 });
+
+describe('fleeing units', () => {
+  it('marks a fleeing enemy and describes it as 도주 중', () => {
+    const f = frame(2, [unit(1, 5, 60), unit(2, 16, 10, 'fleeing')]);
+    const wolf = buildBattleView(start, null, f, 1, []).units.find((u) => u.id === 2)!;
+    expect(wolf.fleeing).toBe(true);
+    expect(wolf.defeated).toBe(false);
+    expect(wolf.description).toContain('도주 중');
+  });
+
+  it('is not fleeing once defeated', () => {
+    const f = frame(2, [unit(1, 5, 60), unit(2, 16, 0, 'fleeing')]);
+    expect(buildBattleView(start, null, f, 1, []).units.find((u) => u.id === 2)!.fleeing).toBe(
+      false,
+    );
+  });
+});

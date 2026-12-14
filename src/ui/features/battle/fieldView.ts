@@ -30,6 +30,7 @@ export interface UnitMarker {
   state: UnitState;
   defeated: boolean;
   casting: boolean;
+  fleeing: boolean;
   cooldowns: Cooldown[];
   /** Text for assistive tech. */
   description: string;
@@ -56,6 +57,7 @@ export const STATE_LABEL: Record<UnitState, string> = {
   attacking: '공격',
   casting: '시전 중',
   defeated: '쓰러짐',
+  fleeing: '도주 중',
 };
 
 export const SIDE_LABEL: Record<BattleSide, string> = { allied: '아군', hostile: '적' };
@@ -131,6 +133,7 @@ export function buildBattleView(
         state: u.state,
         defeated,
         casting: u.state === 'casting',
+        fleeing: !defeated && u.state === 'fleeing',
         cooldowns: u.cd,
         description: `${SIDE_LABEL[meta.side]} ${label}: HP ${u.hp}/${meta.max_hp}, ${STATE_LABEL[u.state]}`,
       },

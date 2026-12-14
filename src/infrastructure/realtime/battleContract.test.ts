@@ -57,9 +57,6 @@ describe('server battle fixtures (protocol/fixtures/battle)', () => {
   it('rejects a malformed frame or start', () => {
     expect(decode({ ...fx.frame, tick: 'x' }).type).toBe('ignored');
     expect(decode({ ...fx.frame, units: [{ id: 1 }] }).type).toBe('ignored');
-    expect(decode({ ...fx.frame, units: [{ ...fx.frame.units[0], state: 'flying' }] }).type).toBe(
-      'ignored',
-    );
     expect(decode({ ...fx.started, payload: { battle_id: 7 } }).type).toBe('ignored');
   });
 
@@ -85,5 +82,26 @@ describe('available_actions', () => {
     const m = decode({ ...fx.frame, available_actions: [ok, { action_id: 'fly', enabled: true }] });
     expect((m as unknown as Out).message.available_actions).toEqual([ok]);
     expect((decode(fx.frame) as unknown as Out).message.available_actions).toBeUndefined();
+  });
+});
+
+describe('unit states', () => {
+  const frameWith = (state: string) => ({
+    ...fx.frame,
+    units: [{ id: 1, pos: [1, 2], hp: 5, mp: 0, state }],
+  });
+
+  it('decodes fleeing', () => {
+    const m = (
+      decode(frameWith('fleeing')) as unknown as { message: { units: { state: string }[] } }
+    ).message;
+    expect(m.units[0]!.state).toBe('fleeing');
+  });
+
+  it('treats an unknown state as idle instead of dropping the frame', () => {
+    const m = (
+      decode(frameWith('hovering')) as unknown as { message: { units: { state: string }[] } }
+    ).message;
+    expect(m.units[0]!.state).toBe('idle');
   });
 });

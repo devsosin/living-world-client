@@ -17,15 +17,22 @@ const TITLE: Record<Result['type'], string> = {
   draw: '무승부',
 };
 
-function Details({ result }: { result: Result }) {
+/** Shown when an enemy fled: the server pays them by damage dealt, and no drops or taming. */
+export const FLED_REWARD_NOTE =
+  '도주한 적 — 도주한 적은 준 피해만큼만 보상(경험치·골드)을 주고, 드롭·포획은 처치했을 때만 얻습니다.';
+
+function Details({ result, fledEnemies }: { result: Result; fledEnemies: boolean }) {
   switch (result.type) {
     case 'victory':
       return (
-        <ul>
-          {rewardLines(result).map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+        <>
+          <ul>
+            {rewardLines(result).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          {fledEnemies && <p className="text-sm text-neutral-300">{FLED_REWARD_NOTE}</p>}
+        </>
       );
     case 'defeat':
       return (
@@ -62,11 +69,13 @@ function Tamed({ tamed }: { tamed: TamedInfo[] }) {
 
 interface Props {
   end: BattleEnd;
+  /** An enemy was seen fleeing during this battle (from frames; the result has no flag). */
+  fledEnemies?: boolean;
   onDismiss: () => void;
 }
 
 /** What the server confirmed at the end. Nothing here is computed on the client. */
-export function BattleResult({ end, onDismiss }: Props) {
+export function BattleResult({ end, fledEnemies = false, onDismiss }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), []);
   return (
@@ -79,7 +88,7 @@ export function BattleResult({ end, onDismiss }: Props) {
       <h2 id="battle-result-title" className="text-xl font-bold">
         {TITLE[end.result.type]}
       </h2>
-      <Details result={end.result} />
+      <Details result={end.result} fledEnemies={fledEnemies} />
       <Tamed tamed={end.tamed} />
       {end.tamed.length > 0 && <PendingNotice />}
       <button
