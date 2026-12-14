@@ -14,6 +14,31 @@ import { settleTamed, tamedFromEncounter } from './tamedSettle';
 import { approachNearby } from './nearbyActions';
 import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
+import { MOCK_ITEMS } from './phase2/catalog';
+import {
+  chooseRoom,
+  enterDungeon,
+  entrances,
+  leaveDungeon,
+  resolveTrap,
+  restInRoom,
+} from './phase2/dungeonActions';
+import {
+  chooseClass,
+  chooseStartingWeapon,
+  claimLoot,
+  discardItem,
+  discoverSkill,
+  grantItem,
+  effectiveStats,
+  equipItem,
+  trainSkill,
+  trainWeapon,
+  unequipItem,
+  consumeItem,
+} from './phase2/itemActions';
+import { atShop, MOCK_SHOP, buyItem, sellBulk, sellItem } from './phase2/shopActions';
+import type { Scenario } from './phase2/state';
 import { enlistUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
@@ -37,6 +62,8 @@ export interface MockWorldOptions {
   /** Wall-clock source in ms; tests control it with fake timers. */
   now?: () => number;
   slotLimit?: number;
+  /** `fresh`: a new character who has not chosen a starting weapon yet. */
+  scenario?: Scenario;
 }
 
 /**
@@ -46,11 +73,13 @@ export interface MockWorldOptions {
 export class MockWorld {
   private readonly now: () => number;
   private readonly slotLimit: number;
+  private scenario: Scenario;
   private readonly ctx: Ctx;
 
   constructor(options: MockWorldOptions = {}) {
     this.now = options.now ?? Date.now;
     this.slotLimit = options.slotLimit ?? ARMY_SLOT_LIMIT;
+    this.scenario = options.scenario ?? 'default';
     this.ctx = {
       state: this.newState(),
       gameSeconds: () => gameSecondsAt(this.ctx.state, this.now()),
@@ -62,13 +91,15 @@ export class MockWorld {
     return this.ctx.state.events;
   }
 
-  reset(): void {
+  /** Back to the starting state; a scenario name switches the starting character for the next resets too. */
+  reset(scenario?: Scenario): void {
+    if (scenario) this.scenario = scenario;
     this.ctx.state = this.newState();
     this.ctx.state.clock = this.ctx.gameSeconds;
   }
 
   private newState(): WorldState {
-    return createState(this.now(), this.slotLimit);
+    return createState(this.now(), this.slotLimit, this.scenario);
   }
 
   /**
@@ -113,6 +144,26 @@ export class MockWorld {
     return winBattleDuringMove(this.ctx);
   }
 
+  /** Dev/test shortcut: the world reveals a skill the player has not known (`skill_discovered`). */
+  discoverSkill(id: string): boolean {
+    return discoverSkill(this.ctx.state, id);
+  }
+
+  /** Dev/test shortcut: one visible step of a discovered skill's mastery bar. */
+  trainSkill(id: string): boolean {
+    return trainSkill(this.ctx.state, id);
+  }
+
+  /** Dev/test shortcut: a weapon family gains a proficiency level (may make a class selectable). */
+  trainWeapon(type: Parameters<typeof trainWeapon>[1]): boolean {
+    return trainWeapon(this.ctx.state, type);
+  }
+
+  /** Dev/test shortcut: loot dropped with a full bag (`loot_pending`). */
+  dropLoot(item: string, count: number): void {
+    grantItem(this.ctx.state, item, count, 'battle');
+  }
+
   /** `GET path_preview`: read-only, the world is unchanged. */
   previewPath(
     target: MapPoint | undefined,
@@ -136,6 +187,7 @@ export class MockWorld {
       map: MOCK_MAP,
       character: {
         ...structuredClone(s.character),
+        ...(s.character.equipment ? { effective_stats: effectiveStats(s.character) } : {}),
         ...(s.character.stamina
           ? {
               stamina: {
@@ -155,6 +207,14 @@ export class MockWorld {
       available_actions: availableActions(s),
       world: structuredClone(s.world),
       nearby: nearbyAt(this.ctx),
+      catalog: {
+        items: structuredClone(MOCK_ITEMS),
+        skills: structuredClone(s.p2.discoveredSkills),
+      },
+      pending_loot: structuredClone(s.p2.pendingLoot),
+      dungeon: s.p2.dungeon ? structuredClone(s.p2.dungeon) : null,
+      dungeon_entrances: entrances(this.ctx),
+      shop: atShop(this.ctx) ? structuredClone(MOCK_SHOP) : null,
     };
   }
 
@@ -169,6 +229,10 @@ export class MockWorld {
       req.kind ?? null,
       req.amount ?? null,
       req.continue_after_battle ?? null,
+      req.slot ?? null,
+      req.count ?? null,
+      req.choice ?? null,
+      req.filter ?? null,
       req.expected_state_version,
     ]);
     const replay = s.idempotency.check(req.idempotency_key, fingerprint);
@@ -238,6 +302,42 @@ export class MockWorld {
         return approachNearby(this.ctx, req.target_id, req.mode);
       case 'contribute_event':
         return contributeEvent(this.ctx, req.target_id, req.amount);
+      case 'equip_item':
+        return equipItem(this.ctx, req.target_id, req.slot);
+      case 'unequip_item':
+        return unequipItem(this.ctx, req.slot);
+      case 'use_item':
+        return consumeItem(this.ctx, req.target_id);
+      case 'discard_item':
+        return discardItem(this.ctx, req.target_id, req.count);
+      case 'claim_loot':
+        return claimLoot(this.ctx, req.target_id);
+      case 'choose_starting_weapon':
+        return chooseStartingWeapon(this.ctx, req.target_id);
+      case 'choose_class':
+        return chooseClass(this.ctx, req.target_id, false);
+      case 'advance_class':
+        return chooseClass(this.ctx, req.target_id, true);
+      case 'enter_dungeon':
+        return enterDungeon(this.ctx, req.target_id);
+      case 'choose_room':
+        return chooseRoom(this.ctx, req.target_id);
+      case 'resolve_trap':
+        return resolveTrap(this.ctx, req.choice);
+      case 'use_rest_room':
+        return restInRoom(this.ctx);
+      case 'leave_dungeon':
+        return leaveDungeon(this.ctx);
+      case 'buy_item':
+        return buyItem(this.ctx, req.target_id, req.count);
+      case 'sell_item':
+        return sellItem(this.ctx, req.target_id, req.count);
+      case 'sell_bulk':
+        return sellBulk(this.ctx, req.filter);
+      case 'investigate_sign':
+      case 'recruit_mercenary':
+      case 'dismiss_unit':
+        return reject(s, 'INVALID_ACTION', '이 목에서는 아직 지원하지 않는 행동이다.');
     }
   }
 }

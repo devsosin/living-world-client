@@ -17,10 +17,25 @@ export interface Unit {
   stats: Stats;
   hp: number;
   status: UnitStatus;
+  /** PHASE 2 */
+  morale?: number;
+  wage?: number;
+}
+
+/** What the next settlement would cost, and what is missing. */
+export interface UpkeepPreview {
+  wage_total: number;
+  food_needed: number;
+  gold: number;
+  food: number;
+  shortfall?: { wage: number; food: number };
 }
 
 export interface Army {
   units: Unit[];
+  /** PHASE 2 */
+  slots_cap?: number;
+  upkeep_preview?: UpkeepPreview;
 }
 
 /** The server keeps at most this many waiting captures; a 4th auto-releases the oldest (SRV-20). */

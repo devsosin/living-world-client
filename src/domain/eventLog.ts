@@ -45,6 +45,31 @@ const KIND_LABELS: Record<EventKind, string> = {
   rest_started: '휴식',
   rest_ended: '휴식',
   move_paused: '멈춤',
+  item_gained: '획득',
+  loot_pending: '전리품 보류',
+  loot_discarded: '전리품 소실',
+  equipment_changed: '장비',
+  item_used: '사용',
+  skill_discovered: '스킬 발견',
+  skill_mastery_up: '숙련',
+  weapon_proficiency_up: '무기 숙련',
+  starting_weapon_chosen: '시작 무기',
+  class_chosen: '직업',
+  class_advanced: '전직',
+  trail_progressed: '단서',
+  place_discovered: '발견',
+  dungeon_entered: '던전',
+  dungeon_room_entered: '던전',
+  dungeon_room_resolved: '던전',
+  dungeon_cleared: '던전 정복',
+  dungeon_failed: '던전 실패',
+  dungeon_left: '던전',
+  shop_traded: '거래',
+  upkeep_settled: '정산',
+  unit_morale_changed: '사기',
+  unit_deserted: '이탈',
+  unit_recruited: '고용',
+  unit_dismissed: '해고',
 };
 
 export function eventLabel(kind: EventKind): string {
@@ -61,7 +86,14 @@ export function isHighlighted(kind: EventKind): boolean {
     kind === 'world_event_started' ||
     kind === 'world_event_resolved' ||
     kind === 'territory_changed' ||
-    kind === 'move_paused'
+    kind === 'move_paused' ||
+    kind === 'skill_discovered' ||
+    kind === 'class_chosen' ||
+    kind === 'class_advanced' ||
+    kind === 'loot_pending' ||
+    kind === 'dungeon_cleared' ||
+    kind === 'dungeon_failed' ||
+    kind === 'unit_deserted'
   );
 }
 

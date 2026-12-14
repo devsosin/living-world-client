@@ -1,0 +1,39 @@
+import type { WeaponType } from './items';
+
+export type SkillKind = 'active' | 'passive' | 'exploration' | 'support' | string;
+
+/** Only discovered skills exist in the catalog. Discovery conditions are never sent (D-035). */
+export interface SkillDef {
+  id: string;
+  name: string;
+  kind: SkillKind;
+  description?: string;
+  /** Stat requirements, shown once the skill is discovered (D-039). */
+  requirements?: Partial<
+    Record<'attack' | 'defense' | 'accuracy' | 'evasion' | 'max_hp' | 'max_mp', number>
+  >;
+  mastery_effects?: string[];
+}
+
+/** Quantised on the wire; absent at the highest step. */
+export type MasteryFill = 0 | 0.25 | 0.5 | 0.75;
+
+export interface SkillProgress {
+  skill: string;
+  mastery: number;
+  fill?: MasteryFill;
+}
+
+/** Weapon proficiency is not secret: exact level and progress (0..1). */
+export interface WeaponProficiency {
+  weapon_type: WeaponType;
+  level: number;
+  progress: number;
+}
+
+/** Steps shown by the vague mastery bar (D-037): 0..3 filled of 4; a missing `fill` is full. */
+export const MASTERY_STEPS = 4;
+export function masterySteps(fill: number | undefined): number {
+  if (fill === undefined) return MASTERY_STEPS;
+  return Math.min(MASTERY_STEPS - 1, Math.max(0, Math.round(fill * MASTERY_STEPS)));
+}

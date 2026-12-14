@@ -72,6 +72,52 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
         isObject(body.paused_move.target)),
     'snapshot.paused_move',
   );
+  // PHASE 2 (all optional): a malformed block is a decode error rather than a half-drawn screen.
+  need(
+    body.catalog === undefined ||
+      (isObject(body.catalog) &&
+        Array.isArray(body.catalog.items) &&
+        Array.isArray(body.catalog.skills)),
+    'snapshot.catalog',
+  );
+  need(
+    body.pending_loot === undefined || Array.isArray(body.pending_loot),
+    'snapshot.pending_loot',
+  );
+  need(
+    body.dungeon_entrances === undefined || Array.isArray(body.dungeon_entrances),
+    'snapshot.dungeon_entrances',
+  );
+  need(
+    body.dungeon == null || (isObject(body.dungeon) && isObject(body.dungeon.current_room)),
+    'snapshot.dungeon',
+  );
+  need(
+    body.shop == null || (isObject(body.shop) && Array.isArray(body.shop.stock)),
+    'snapshot.shop',
+  );
+  need(
+    body.tavern == null || (isObject(body.tavern) && Array.isArray(body.tavern.candidates)),
+    'snapshot.tavern',
+  );
+  need(
+    body.places === undefined ||
+      (isObject(body.places) &&
+        Array.isArray(body.places.discovered_places) &&
+        Array.isArray(body.places.trails)),
+    'snapshot.places',
+  );
+  need(
+    !isObject(body.character) ||
+      ((body.character.equipment === undefined || isObject(body.character.equipment)) &&
+        (body.character.weapon_proficiency === undefined ||
+          Array.isArray(body.character.weapon_proficiency)) &&
+        (body.character.skill_progress === undefined ||
+          Array.isArray(body.character.skill_progress)) &&
+        (body.character.class_options === undefined ||
+          Array.isArray(body.character.class_options))),
+    'snapshot.character PHASE 2 fields',
+  );
   const nearby = body.nearby === undefined ? undefined : decodeNearby(body.nearby);
   need(body.nearby === undefined || nearby !== null, 'snapshot.nearby');
   return {

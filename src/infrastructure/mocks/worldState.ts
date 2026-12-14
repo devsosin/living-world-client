@@ -6,6 +6,8 @@ import type { WorldView } from '@/domain/world';
 import type { Encounter, Movement } from '@/domain/movement';
 import type { PausedMove, Rest } from '@/domain/rest';
 import { canApproach } from './nearbyWorld';
+import { phase2Actions } from './phase2/available';
+import { createP2, withPhase2, type P2State, type Scenario } from './phase2/state';
 import { Idempotency, type MockResponse } from './idempotency';
 import {
   INITIAL_CHARACTER,
@@ -55,6 +57,8 @@ export interface WorldState {
   warPhase: number;
   /** Confirmed events, kept for the WebSocket mock (client#2). */
   events: WorldEvent[];
+  /** PHASE 2: bag loot, discovered skills, dungeon run (the rest is in `character`). */
+  p2: P2State;
 }
 
 /** What the action modules need: the state and the clock. */
@@ -64,7 +68,11 @@ export interface Ctx {
   gameSeconds(): number;
 }
 
-export function createState(now: number, slotLimit: number): WorldState {
+export function createState(
+  now: number,
+  slotLimit: number,
+  scenario: Scenario = 'default',
+): WorldState {
   return {
     startedAtMs: now,
     slotLimit,
@@ -72,10 +80,15 @@ export function createState(now: number, slotLimit: number): WorldState {
     seq: 0,
     jobs: 0,
     nextEntityId: 100,
-    character: structuredClone({
-      ...INITIAL_CHARACTER,
-      position: { type: 'at_node', location: START_LOCATION },
-    } as Character),
+    character: structuredClone(
+      withPhase2(
+        {
+          ...INITIAL_CHARACTER,
+          position: { type: 'at_node', location: START_LOCATION },
+        } as Character,
+        scenario,
+      ),
+    ),
     units: [],
     pending: [],
     tactic: 'balanced',
@@ -94,6 +107,7 @@ export function createState(now: number, slotLimit: number): WorldState {
     world: structuredClone(MOCK_WORLD),
     warPhase: 0,
     events: [],
+    p2: createP2(scenario),
   };
 }
 
@@ -123,6 +137,11 @@ export function narrate(state: WorldState, payload: Narration): void {
 }
 
 export function availableActions(state: WorldState): ActionId[] {
+  return [...baseActions(state), ...phase2Actions(state)];
+}
+
+function baseActions(state: WorldState): ActionId[] {
+  if (state.p2.dungeon) return ['leave_dungeon'];
   if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic'];
   const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic'];
   const { hp, mp, stats } = state.character;

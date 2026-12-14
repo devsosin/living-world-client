@@ -1,4 +1,6 @@
+import type { Equipment, StartingWeaponOption } from './items';
 import type { MapPoint } from './map';
+import type { SkillProgress, WeaponProficiency } from './skills';
 import type { Stats } from './stats';
 import type { EntityId, GameSeconds, LocationId, RouteId } from './types';
 
@@ -36,6 +38,16 @@ export interface ItemStack {
 
 export interface Inventory {
   stacks: ItemStack[];
+  /** PHASE 2: bag slots (24); absent on older servers. */
+  capacity?: number;
+}
+
+/** `adventurer` until a class is chosen; later values appear as the server unlocks them. */
+export type Job = 'adventurer' | 'warrior' | 'mage' | 'scout' | 'ranger' | 'merchant';
+
+/** A class the player may take now (`choose_class` from the adventurer, `advance_class` afterwards). */
+export interface ClassOption {
+  job: Job;
 }
 
 export interface Stamina {
@@ -46,7 +58,7 @@ export interface Stamina {
 export interface Character {
   id: EntityId;
   name: string;
-  job: 'adventurer';
+  job: Job;
   level: number;
   exp: number;
   hp: number;
@@ -60,4 +72,16 @@ export interface Character {
   inventory: Inventory;
   /** PHASE 1; absent on servers that predate it. */
   stamina?: Stamina;
+  /** PHASE 2 fields; all absent on servers that predate it. */
+  starting_weapon_chosen?: boolean;
+  /** Only while `starting_weapon_chosen` is false. */
+  starting_weapon_options?: StartingWeaponOption[];
+  /** Classes selectable right now; empty/absent means none (hidden until unlocked). */
+  class_options?: ClassOption[];
+  weapon_proficiency?: WeaponProficiency[];
+  equipment?: Equipment;
+  /** Stats with equipment applied; `stats` is the base. */
+  effective_stats?: Stats;
+  /** Discovered skills only. */
+  skill_progress?: SkillProgress[];
 }

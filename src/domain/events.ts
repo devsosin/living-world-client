@@ -1,7 +1,9 @@
 import type { Tactic, Unit } from './army';
+import type { ItemStack, Job, Stamina } from './character';
+import type { EquipSlot, WeaponType } from './items';
+import type { DiscoveredPlace, DungeonRoom, Trail } from './places';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { MapPoint } from './map';
-import type { Stamina } from './character';
 import type { MoveMode, MoveSwitch } from './path';
 import type { Encounter, Movement } from './movement';
 import type { PausedMove, RestEndReason, RestPlace } from './rest';
@@ -92,6 +94,8 @@ export type EventBody =
         point?: MapPoint;
         /** How it began: `noticed` (they saw us first), `approached` …; unknown values possible. */
         source?: EncounterSource;
+        /** PHASE 2: the dungeon room behind it (`source: dungeon`). */
+        dungeon_room?: string;
         /** The nearby roamer behind it (`rm_<n>`). */
         roamer_id?: string;
       };
@@ -121,7 +125,45 @@ export type EventBody =
     }
   | { kind: 'rest_ended'; payload: { reason: RestEndReason; hp: number; mp: number } }
   /** A move stopped after a battle; the snapshot's `paused_move` without `mode`. */
-  | { kind: 'move_paused'; payload: Omit<PausedMove, 'mode'> };
+  | { kind: 'move_paused'; payload: Omit<PausedMove, 'mode'> }
+  // PHASE 2 (server PR #157). Every payload field the client does not read stays optional.
+  | { kind: 'item_gained'; payload: { item: string; count: number; source?: string } }
+  | { kind: 'loot_pending'; payload: { item: string; count: number } }
+  | { kind: 'loot_discarded'; payload: { item: string; count: number } }
+  | {
+      kind: 'equipment_changed';
+      payload: { slot: EquipSlot; from: string | null; to: string | null };
+    }
+  | { kind: 'item_used'; payload: { item: string; hp?: number; mp?: number } }
+  | { kind: 'skill_discovered'; payload: { skill: string } }
+  | { kind: 'skill_mastery_up'; payload: { skill: string; level: number } }
+  | { kind: 'weapon_proficiency_up'; payload: { weapon_type: WeaponType; level: number } }
+  | { kind: 'starting_weapon_chosen'; payload: { weapon: string } }
+  | { kind: 'class_chosen'; payload: { to: Job } }
+  | { kind: 'class_advanced'; payload: { from: Job; to: Job } }
+  | { kind: 'trail_progressed'; payload: Trail }
+  | { kind: 'place_discovered'; payload: { place: DiscoveredPlace } }
+  | { kind: 'dungeon_entered'; payload: { dungeon_id: string; name: string } }
+  | { kind: 'dungeon_room_entered'; payload: { room: DungeonRoom } }
+  | { kind: 'dungeon_room_resolved'; payload: { room: string; result: string } }
+  | { kind: 'dungeon_cleared'; payload: { dungeon_id: string; rewards: ItemStack[] } }
+  | { kind: 'dungeon_failed'; payload: { dungeon_id: string } }
+  | { kind: 'dungeon_left'; payload: { dungeon_id: string } }
+  | {
+      kind: 'shop_traded';
+      payload: { kind: string; item?: string; count?: number; gold_change: number };
+    }
+  | {
+      kind: 'upkeep_settled';
+      payload: { wage_paid: number; food_used: number; unpaid: number[]; starving: number[] };
+    }
+  | {
+      kind: 'unit_morale_changed';
+      payload: { unit_id: EntityId; morale: number; delta: number; reason: string };
+    }
+  | { kind: 'unit_deserted'; payload: { unit_id: EntityId; name: string } }
+  | { kind: 'unit_recruited'; payload: { unit: Unit } }
+  | { kind: 'unit_dismissed'; payload: { unit_id: EntityId } };
 
 export type EventKind = EventBody['kind'];
 

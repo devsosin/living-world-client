@@ -1,6 +1,8 @@
 import type { ActionId } from './actions';
 import type { Army, PendingTamed, Tactic } from './army';
 import type { Character } from './character';
+import type { Catalog, PendingLootEntry } from './items';
+import type { DungeonEntrance, DungeonRun, Places, Shop, Tavern } from './places';
 import type { WorldClock } from './clock';
 import type { GameMap } from './map';
 import type { Nearby } from './nearby';
@@ -34,4 +36,14 @@ export interface WorldSnapshot {
   world?: WorldView;
   /** PHASE 1 surroundings; replaced by `nearby_updated` without bumping `seq`/`state_version`. */
   nearby?: Nearby;
+  /** PHASE 2: definitions of the items and the discovered skills the client may name. */
+  catalog?: Catalog;
+  pending_loot?: PendingLootEntry[];
+  places?: Places;
+  /** Null/absent unless inside a dungeon. */
+  dungeon?: DungeonRun | null;
+  dungeon_entrances?: DungeonEntrance[];
+  /** Present only where there is a shop / tavern. */
+  shop?: Shop | null;
+  tavern?: Tavern | null;
 }
