@@ -52,6 +52,10 @@ export function sellItem(ctx: Ctx, id: string | undefined, count = 1): MockRespo
   const { state } = ctx;
   if (!atShop(ctx)) return reject(state, 'NOT_AT_SHOP', '여기에는 상점이 없다.');
   const qty = Math.max(1, count);
+  const equipped = Object.values(state.character.equipment ?? {}).includes(id ?? null);
+  if (id && equipped && countOf(state.character, id) < qty) {
+    return reject(state, 'INVALID_ACTION', '착용 중인 장비는 팔 수 없다. 먼저 벗으세요.');
+  }
   if (!id || countOf(state.character, id) < qty) {
     return reject(state, 'ITEM_NOT_FOUND', '가방에 그런 아이템이 없다.');
   }
