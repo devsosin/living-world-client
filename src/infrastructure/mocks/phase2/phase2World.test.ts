@@ -155,6 +155,17 @@ describe('mock PHASE 2 world', () => {
     });
   });
 
+  it('refuses to sell equipped gear with INVALID_ACTION', () => {
+    const { world, act } = setup();
+    expect(world.snapshot().shop).not.toBeNull();
+    const weapon = world.snapshot().character.equipment?.weapon;
+    expect(weapon).toBeTruthy();
+    expect(act({ action_id: 'sell_item', target_id: weapon!, count: 1 })).toMatchObject({
+      status: 'rejected',
+      code: 'INVALID_ACTION',
+    });
+  });
+
   it('shop actions need the shop', () => {
     const { world, act } = setup();
     act({ action_id: 'move_to_location', target_id: 'north_forest' });

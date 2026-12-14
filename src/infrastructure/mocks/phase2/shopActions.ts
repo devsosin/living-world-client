@@ -22,7 +22,8 @@ export const atShop = ({ state }: Ctx) =>
   state.character.position.location === SHOP_PLACE &&
   !state.p2.dungeon;
 
-const sellPrice = (item: string) => Math.floor((itemDef(item)?.value ?? 0) * SELL_RATE);
+const sellPrice = (item: string, count = 1) =>
+  Math.floor(((itemDef(item)?.value ?? 0) * count * Math.round(SELL_RATE * 100)) / 100);
 
 export function buyItem(ctx: Ctx, id: string | undefined, count = 1): MockResponse {
   const { state } = ctx;
@@ -51,11 +52,15 @@ export function sellItem(ctx: Ctx, id: string | undefined, count = 1): MockRespo
   const { state } = ctx;
   if (!atShop(ctx)) return reject(state, 'NOT_AT_SHOP', '여기에는 상점이 없다.');
   const qty = Math.max(1, count);
+  const equipped = Object.values(state.character.equipment ?? {}).includes(id ?? null);
+  if (id && equipped && countOf(state.character, id) < qty) {
+    return reject(state, 'INVALID_ACTION', '착용 중인 장비는 팔 수 없다. 먼저 벗으세요.');
+  }
   if (!id || countOf(state.character, id) < qty) {
     return reject(state, 'ITEM_NOT_FOUND', '가방에 그런 아이템이 없다.');
   }
   removeFromBag(state.character, id, qty);
-  const gain = sellPrice(id) * qty;
+  const gain = sellPrice(id, qty);
   state.character.gold += gain;
   confirm(
     state,
@@ -73,7 +78,7 @@ export function sellBulk(ctx: Ctx, filter: string | undefined): MockResponse {
   const stacks = state.character.inventory.stacks.filter(
     (s) => itemDef(s.item)?.kind === 'material',
   );
-  const gain = stacks.reduce((sum, s) => sum + sellPrice(s.item) * s.count, 0);
+  const gain = stacks.reduce((sum, s) => sum + sellPrice(s.item, s.count), 0);
   for (const s of stacks) removeFromBag(state.character, s.item, s.count);
   state.character.gold += gain;
   confirm(
