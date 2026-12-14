@@ -99,3 +99,13 @@ export function itemLabel(
   const found = catalog?.items.find((i) => i.id === id);
   return found ? found.name : itemName(id);
 }
+
+/** One line per weapon family for the starting-weapon cards. Says nothing about classes (D-029 correction). */
+const WEAPON_BLURBS: Record<string, string> = {
+  sword: '균형 잡힌 근접 무기. 가까이서 맞서 싸운다.',
+  staff: '마력을 북돋는 지팡이. 마법을 쓰기에 알맞다.',
+  dagger: '가볍고 빠른 단검. 정확하게 찌른다.',
+  bow: '멀리서 쏘는 활. 거리를 두고 싸운다.',
+};
+export const weaponBlurb = (k: string | null | undefined) =>
+  own(WEAPON_BLURBS, k, '손에 익을 무기.');

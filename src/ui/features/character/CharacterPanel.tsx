@@ -1,12 +1,15 @@
 import { characterStatus, positionLabel } from '@/domain/characterView';
+import { jobLabel } from '@/domain/labels';
 import { shownVitals } from '@/domain/rest';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { BagPanel } from './bag/BagPanel';
+import { ClassSheet } from './ClassSheet';
 import { CharacterSheetTabs } from './CharacterSheetTabs';
 import { MoveModeToggle } from './MoveModeToggle';
 import { RestStatus } from './RestStatus';
 import { SkillsPanel } from './SkillsPanel';
+import { StartingWeaponChoice } from './StartingWeaponChoice';
 import { StatMeter } from './StatMeter';
 
 /** Read-only view of the server snapshot: no control here sends a command. */
@@ -48,7 +51,7 @@ export function CharacterPanel() {
       <header>
         <h2 className="text-lg font-semibold">{c.name}</h2>
         <p className="text-sm text-neutral-400">
-          Lv.{c.level} {c.job === 'adventurer' ? '모험가' : c.job} · {characterStatus(data)}
+          Lv.{c.level} {jobLabel(c.job)} · {characterStatus(data)}
         </p>
       </header>
       <div className="flex flex-col gap-1">
@@ -64,6 +67,7 @@ export function CharacterPanel() {
           />
         )}
       </div>
+      <StartingWeaponChoice />
       {rest && <RestStatus rest={rest} now={now} />}
       <MoveModeToggle snapshot={data} />
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
@@ -74,7 +78,9 @@ export function CharacterPanel() {
         <dt className="text-neutral-400">위치</dt>
         <dd>{positionLabel(c.position, map)}</dd>
       </dl>
-      <CharacterSheetTabs panels={{ bag: <BagPanel />, skills: <SkillsPanel /> }} />
+      <CharacterSheetTabs
+        panels={{ bag: <BagPanel />, skills: <SkillsPanel />, class: <ClassSheet /> }}
+      />
     </section>
   );
 }
