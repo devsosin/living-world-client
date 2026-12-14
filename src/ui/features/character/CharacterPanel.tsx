@@ -69,7 +69,8 @@ export function CharacterPanel() {
       </div>
       <StartingWeaponChoice />
       {rest && <RestStatus rest={rest} now={now} />}
-      <MoveModeToggle snapshot={data} />
+      {/* Phone: the status bar above every tab already shows it. */}
+      <MoveModeToggle snapshot={data} className="max-lg:hidden" />
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-neutral-400">골드</dt>
         <dd>{c.gold} G</dd>
