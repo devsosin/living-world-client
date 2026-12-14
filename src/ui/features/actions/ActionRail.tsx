@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { moveModeToggle } from '@/domain/moveMode';
 import { actionLabel, needsTarget, railActions, railShortcuts } from '@/domain/actionView';
 import type { ActionId } from '@/domain/actions';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -23,6 +24,7 @@ export function ActionRail({ className }: { className?: string }) {
 
   const setTab = useUiStore((s) => s.setMobileTab);
   const actions = data ? railActions(data) : [];
+  const toggle = data ? moveModeToggle(data) : null;
   // Only when nothing else is offered (e.g. on a bare point): otherwise the tabs are one tap away.
   const shortcuts = data && actions.length === 0 ? railShortcuts(data) : [];
   if (!data || (actions.length === 0 && shortcuts.length === 0)) return null;
@@ -51,11 +53,13 @@ export function ActionRail({ className }: { className?: string }) {
                 aria-pressed={needsTarget(id) ? active === id : undefined}
                 onClick={() => {
                   if (needsTarget(id)) setPicking(active === id ? null : id);
+                  else if (id === 'set_move_mode' && toggle)
+                    submit({ action_id: id, mode: toggle.next });
                   else submit({ action_id: id });
                 }}
                 className={buttonClass}
               >
-                {actionLabel(id)}
+                {id === 'set_move_mode' && toggle ? toggle.label : actionLabel(id)}
               </button>
             ))}
             {shortcuts.map((s) => (

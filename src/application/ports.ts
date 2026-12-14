@@ -2,7 +2,7 @@ import type { BattleInputAccepted, BattleInputDraft, BattleMessage } from '@/dom
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
 import type { MapPoint } from '@/domain/map';
 import type { Nearby } from '@/domain/nearby';
-import type { PathPreview } from '@/domain/path';
+import type { MoveMode, PathPreview } from '@/domain/path';
 import type { EventsPage, WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { ConnectionStatus, EventSeq, StateVersion } from '@/domain/types';
@@ -37,7 +37,7 @@ export interface ApiPort {
    * Read-only path preview to `target` from the character's position (state unchanged, safe to
    * repeat). A target with no way throws `ApiError` with code `UNREACHABLE`.
    */
-  previewPath(target: MapPoint, signal?: AbortSignal): Promise<PathPreview>;
+  previewPath(target: MapPoint, mode?: MoveMode, signal?: AbortSignal): Promise<PathPreview>;
   submitBattleInput(
     battleId: number,
     input: BattleInputDraft,

@@ -6,6 +6,8 @@ import type { Nearby } from '@/domain/nearby';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { MockResponse } from './idempotency';
 import { cancelMove, settleArrival, startMove } from './moveActions';
+import { setMoveMode } from './runMode';
+import type { MoveMode } from '@/domain/path';
 import { previewPath, startPointMove, withProgress } from './pointMoves';
 import { MOCK_MAP, TIME_SCALE } from './seed';
 import { settleTamed, tamedFromEncounter } from './tamedSettle';
@@ -91,9 +93,12 @@ export class MockWorld {
   }
 
   /** `GET path_preview`: read-only, the world is unchanged. */
-  previewPath(target: MapPoint | undefined): { status: number; body: PathPreviewResponse } {
+  previewPath(
+    target: MapPoint | undefined,
+    mode?: MoveMode,
+  ): { status: number; body: PathPreviewResponse } {
     settleArrival(this.ctx);
-    return previewPath(this.ctx, target);
+    return previewPath(this.ctx, target, mode);
   }
 
   snapshot(): WorldSnapshot {
@@ -108,11 +113,21 @@ export class MockWorld {
         server_time_ms: this.now(),
       },
       map: MOCK_MAP,
-      character: structuredClone(s.character),
+      character: {
+        ...structuredClone(s.character),
+        ...(s.character.stamina
+          ? {
+              stamina: {
+                current: Math.round(s.character.stamina.current),
+                max: s.character.stamina.max,
+              },
+            }
+          : {}),
+      },
       army: { units: structuredClone(s.units) },
       pending_tamed: { units: structuredClone(s.pending) },
       tactic: s.tactic,
-      movement: withProgress(s.movement, this.ctx.gameSeconds()),
+      movement: withProgress(s, this.ctx.gameSeconds()),
       encounter: s.encounter,
       available_actions: availableActions(s),
       world: structuredClone(s.world),
@@ -160,9 +175,11 @@ export class MockWorld {
     }
     switch (req.action_id) {
       case 'move_to_location':
-        return startMove(this.ctx, req.target_id);
+        return startMove(this.ctx, req.target_id, req.mode);
       case 'move_to_point':
         return startPointMove(this.ctx, req.target, req.mode);
+      case 'set_move_mode':
+        return setMoveMode(this.ctx, req.mode);
       case 'cancel_move':
         return cancelMove(this.ctx);
       case 'enlist_unit':
@@ -176,7 +193,7 @@ export class MockWorld {
       case 'rest':
         return rest(this.ctx);
       case 'approach_nearby':
-        return approachNearby(this.ctx, req.target_id);
+        return approachNearby(this.ctx, req.target_id, req.mode);
       case 'contribute_event':
         return contributeEvent(this.ctx, req.target_id, req.amount);
     }

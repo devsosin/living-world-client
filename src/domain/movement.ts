@@ -1,5 +1,5 @@
 import type { MapPoint } from './map';
-import type { PathView } from './path';
+import type { MoveMode, MoveSwitch, PathView } from './path';
 import type { EntityId, GameSeconds, LocationId, RouteId, SpeciesId } from './types';
 
 /**
@@ -17,6 +17,10 @@ export interface Movement {
   /** 0..1 and position when the snapshot was read; later positions come from the clock. */
   progress?: number;
   point?: MapPoint;
+  /** Current travel mode (`walk` when absent: older servers). */
+  mode?: MoveMode;
+  /** Planned change of mode (stamina runs out at `at_seconds`); absent when none is planned. */
+  mode_switch?: MoveSwitch;
 }
 
 /** Someone met on arrival. Combat and taming are a separate contract (client#8). */

@@ -1,5 +1,6 @@
 import { characterStatus, positionLabel } from '@/domain/characterView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+import { MoveModeToggle } from './MoveModeToggle';
 import { StatMeter } from './StatMeter';
 
 /** Read-only view of the server snapshot: no control here sends a command. */
@@ -40,7 +41,17 @@ export function CharacterPanel() {
       <div className="flex flex-col gap-1">
         <StatMeter label="HP" value={c.hp} max={c.stats.max_hp} barClass="bg-red-500" />
         <StatMeter label="MP" value={c.mp} max={c.stats.max_mp} barClass="bg-blue-500" />
+        {c.stamina && (
+          <StatMeter
+            label="스태"
+            value={c.stamina.current}
+            max={c.stamina.max}
+            barClass="bg-lime-500"
+            meterLabel="스태미나"
+          />
+        )}
       </div>
+      <MoveModeToggle snapshot={data} />
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-neutral-400">골드</dt>
         <dd>{c.gold} G</dd>

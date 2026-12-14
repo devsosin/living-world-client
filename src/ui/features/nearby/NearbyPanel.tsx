@@ -104,9 +104,14 @@ export function NearbyPanel({ className }: { className?: string }) {
           canApproach={canApproach(data.available_actions)}
           pending={pending}
           onClose={() => setSelectedId(null)}
-          onApproach={() =>
-            submit({ action_id: 'approach_nearby', target_id: selected.id }, () =>
-              setSelectedId(null),
+          onApproach={(mode) =>
+            submit(
+              {
+                action_id: 'approach_nearby',
+                target_id: selected.id,
+                ...(mode === 'run' ? { mode } : {}),
+              },
+              () => setSelectedId(null),
             )
           }
         />

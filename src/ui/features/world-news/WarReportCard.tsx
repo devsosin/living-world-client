@@ -61,14 +61,17 @@ export function WarReportCard({ war, title, factions, regionName }: Props) {
       </ul>
       {first && second && (
         <div className="mt-1 flex items-center gap-2 text-xs text-neutral-400">
-          <span className="shrink-0">{factionName(factions, first.faction)}</span>
+          <span className="shrink-0">
+            {factionName(factions, first.faction)}{' '}
+            <span className="text-neutral-500">(공격) {front}%</span>
+          </span>
           <div
             role="progressbar"
             aria-label="전선"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={front}
-            aria-valuetext={`전선 ${front}%`}
+            aria-valuetext={`전선 ${factionName(factions, first.faction)} ${front}%`}
             className="flex h-1.5 flex-1 overflow-hidden rounded bg-orange-700"
           >
             <div className="h-full bg-sky-500" style={{ width: `${front}%` }} />

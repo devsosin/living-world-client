@@ -2,7 +2,8 @@ import type { Location, MapPoint } from '@/domain/map';
 import { placePlayer } from '@/domain/mapPosition';
 import type { Movement } from '@/domain/movement';
 import type { PathPreviewResponse } from '@/domain/actions';
-import { sampleAt, type MoveMode, type PathView } from '@/domain/path';
+import { pointAtFraction, type MoveMode, type PathView } from '@/domain/path';
+import { RUN_SPEEDUP, beginMove, endMove, progressAt } from './runMode';
 import { narrateTravel } from './travelNarration';
 import { findPath } from './path/findPath';
 import { TerrainGrid } from './path/terrainGrid';
@@ -47,10 +48,6 @@ function plan(ctx: Ctx, target: MapPoint | undefined): Plan {
   return { path };
 }
 
-/** Mock assumption: running is this much faster and costs this much stamina per move. */
-const RUN_SPEEDUP = 1.5;
-const RUN_STAMINA_COST = 10;
-
 function asRun(path: PathView): PathView {
   const segments = path.segments.map((s) => ({
     ...s,
@@ -68,13 +65,12 @@ function asRun(path: PathView): PathView {
 export function previewPath(
   ctx: Ctx,
   target: MapPoint | undefined,
+  mode: MoveMode = 'walk',
 ): { status: number; body: PathPreviewResponse } {
   const planned = plan(ctx, target);
   if ('error' in planned) return planned.error as { status: number; body: PathPreviewResponse };
-  return {
-    status: 200,
-    body: { status: 'ok', path: planned.path, state_version: ctx.state.version },
-  };
+  const path = mode === 'run' ? asRun(planned.path) : planned.path;
+  return { status: 200, body: { status: 'ok', path, state_version: ctx.state.version } };
 }
 
 /** move_to_point: same pathfinding as the preview, then the move starts. */
@@ -89,20 +85,12 @@ export function startPointMove(
   const { state, gameSeconds } = ctx;
   const planned = plan(ctx, target);
   if ('error' in planned) return planned.error;
-  const path = mode === 'run' ? asRun(planned.path) : planned.path;
-  const stamina = state.character.stamina;
-  if (mode === 'run' && stamina) stamina.current = Math.max(0, stamina.current - RUN_STAMINA_COST);
+  const path = planned.path;
   const start = gameSeconds();
-  const end = start + path.total_seconds;
   state.narrated = new Set();
   state.narratedUntil = start;
-  state.movement = {
-    path,
-    started_at_seconds: start,
-    arrives_at_seconds: end,
-    progress: 0,
-    point: path.points[0],
-  };
+  state.movement = beginMove(state, path, start, mode);
+  const end = state.movement.arrives_at_seconds;
   state.character.position = { type: 'on_path', departed_at: start, to: path.points.at(-1)! };
   state.encounter = null;
   confirm(state, { kind: 'move_started', payload: state.movement }, moveStartedText(PLACE));
@@ -110,22 +98,19 @@ export function startPointMove(
 }
 
 /** Snapshot view of a point move: `progress` and `point` as of now (server PR #34 fields). */
-export function withProgress(m: Movement | null, now: number): Movement | null {
+export function withProgress(state: WorldState, now: number): Movement | null {
+  const m = state.movement;
   if (!m) return m;
-  const elapsed = now - m.started_at_seconds;
-  const total = m.arrives_at_seconds - m.started_at_seconds;
-  return {
-    ...m,
-    progress: total > 0 ? Math.min(1, Math.max(0, elapsed / total)) : 1,
-    point: sampleAt(m.path, elapsed),
-  };
+  const progress = progressAt(state, m, now);
+  return { ...m, progress, point: pointAtFraction(m.path, progress) };
 }
 
 /** cancel_move of a point move: stop where the marker is. */
 export function cancelPointMove({ state, gameSeconds }: Ctx, m: Movement): void {
-  const point = sampleAt(m.path, gameSeconds() - m.started_at_seconds);
+  const point = pointAtFraction(m.path, progressAt(state, m, gameSeconds()));
   state.character.position = { type: 'at_point', point };
   state.movement = null;
+  endMove(state);
   confirm(state, { kind: 'move_cancelled', payload: { point } }, moveStoppedText(PLACE));
 }
 
@@ -136,6 +121,7 @@ function settleAt(state: WorldState, point: MapPoint): Location | undefined {
     ? { type: 'at_node', location: node.id }
     : { type: 'at_point', point };
   state.movement = null;
+  endMove(state);
   return node;
 }
 
@@ -164,7 +150,7 @@ export function settlePointMove({ state, gameSeconds }: Ctx, m: Movement): void 
   const last = Math.min(now, m.arrives_at_seconds);
   let wasSlow = GRID.speedAt(path.points[0]!) === FOREST_SPEED;
   for (let t = m.started_at_seconds + CHECK_SECONDS; t <= last; t += CHECK_SECONDS) {
-    const point = sampleAt(path, t - m.started_at_seconds);
+    const point = pointAtFraction(path, progressAt(state, m, t));
     const slow = GRID.speedAt(point) === FOREST_SPEED;
     if (t > state.narratedUntil) {
       narrateTravel({ state, movement: m, t, point, slow, wasSlow });

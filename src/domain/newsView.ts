@@ -9,13 +9,14 @@ const NEWS_KINDS: ReadonlySet<string> = new Set([
   'world_event_resolved',
   'territory_changed',
   'war_report',
+  'chief_action',
 ]);
 
 export type NewsTone = 'alert' | 'info' | 'good' | 'bad';
 
 export interface NewsLine {
   seq: number;
-  /** Short chip: 사건 · 갱신 · 종료 · 영토 · 전황. */
+  /** Short chip: 사건 · 갱신 · 종료 · 영토 · 전황 · 움직임. */
   tag: string;
   /** The server's own (Korean, template) text. */
   text: string;
@@ -63,6 +64,8 @@ function toLine(e: WorldEvent): NewsLine | null {
         tone: 'info',
         incidentId: e.payload.event_id,
       };
+    case 'chief_action':
+      return { seq: e.seq, tag: '움직임', text: e.text, tone: 'info' };
     default:
       return null;
   }

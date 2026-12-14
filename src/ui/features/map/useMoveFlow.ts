@@ -3,7 +3,7 @@ import { moveOptions } from '@/domain/actionView';
 import type { MapPoint } from '@/domain/map';
 import { findLocation } from '@/domain/mapPosition';
 import type { LocationId } from '@/domain/types';
-import type { PathView } from '@/domain/path';
+import type { MoveMode, PathView } from '@/domain/path';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
@@ -28,6 +28,11 @@ export interface MoveFlow {
   /** Name of the chosen location, for the panel text. */
   targetName: string | null;
   path: PathView | null;
+  /** Travel mode the move will be sent with (the player's choice, `walk` by default). */
+  mode: MoveMode;
+  /** Server previews of both modes once known, to compare the times. */
+  times: Partial<Record<MoveMode, PathView>>;
+  setMode(mode: MoveMode): void;
   /** Server reason for `blocked`, or the rejection of the confirm request. */
   message: string | null;
   /** False while moving, in a battle or when the server does not offer `move_to_point`. */
@@ -57,12 +62,19 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
   );
   const target = enabled ? (picked?.point ?? null) : null;
   const location = target ? (picked?.location ?? null) : null;
-  const preview = usePathPreview(target, snapshot.state_version);
+  const [mode, setMode] = useState<MoveMode>('walk');
+  const walk = usePathPreview(target, snapshot.state_version, 'walk');
+  const run = usePathPreview(target, snapshot.state_version, 'run');
+  const preview = mode === 'run' ? run : walk;
   const { submit, pending, rejection } = useGuardedSubmit();
 
   let step: MoveStep = 'idle';
   if (target) step = preview.isError ? 'blocked' : preview.data ? 'ready' : 'loading';
   const path = step === 'ready' ? (preview.data?.path ?? null) : null;
+  const times = {
+    ...(walk.data ? { walk: walk.data.path } : {}),
+    ...(run.data ? { run: run.data.path } : {}),
+  };
   const message = preview.error?.message ?? rejection;
   const marker = target ? { point: target, status: markerStatus(step) } : null;
 
@@ -72,6 +84,9 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
     location,
     targetName: location ? (findLocation(snapshot.map, location)?.name ?? location) : null,
     path,
+    mode,
+    times,
+    setMode,
     message: step === 'blocked' || rejection ? message : null,
     enabled,
     sending: pending,
@@ -88,9 +103,10 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
     clear: () => setPicked(null),
     confirm() {
       if (!target || step !== 'ready') return;
-      const draft = location
+      const base = location
         ? ({ action_id: 'move_to_location', target_id: location } as const)
         : ({ action_id: 'move_to_point', target } as const);
+      const draft = mode === 'run' ? { ...base, mode } : base;
       submit(draft, () => setPicked(null));
     },
   };

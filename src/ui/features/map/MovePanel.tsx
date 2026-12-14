@@ -1,4 +1,6 @@
 import { formatDistanceKm, formatTravelSeconds } from '@/domain/duration';
+import { MOVE_MODE_LABELS, RUN_TRACE_HINT } from '@/domain/moveMode';
+import type { MoveMode } from '@/domain/path';
 import type { MoveFlow } from './useMoveFlow';
 
 const button =
@@ -32,6 +34,28 @@ export function MovePanel({ flow }: { flow: MoveFlow }) {
         <span role="status">
           {where} · {formatTravelSeconds(path.total_seconds)} ·{' '}
           {formatDistanceKm(path.total_distance_km)}
+        </span>
+      )}
+      {step !== 'blocked' && (
+        <div role="group" aria-label="이동 수단" className="flex gap-1">
+          {(['walk', 'run'] as const).map((m: MoveMode) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={flow.mode === m}
+              disabled={sending}
+              onClick={() => flow.setMode(m)}
+              className={`${button} ${flow.mode === m ? 'border-amber-300 bg-amber-300/10 text-amber-200' : 'border-neutral-600'}`}
+            >
+              {MOVE_MODE_LABELS[m]}
+              {flow.times[m] ? ` ${formatTravelSeconds(flow.times[m].total_seconds)}` : ''}
+            </button>
+          ))}
+        </div>
+      )}
+      {flow.mode === 'run' && step !== 'blocked' && (
+        <span className="basis-full text-xs text-amber-200">
+          스태미나를 쓰고, 바닥나면 걷기로 바뀝니다. {RUN_TRACE_HINT}
         </span>
       )}
       {step === 'blocked' && (

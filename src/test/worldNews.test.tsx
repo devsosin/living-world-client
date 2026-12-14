@@ -154,7 +154,7 @@ describe('WorldNews', () => {
       expect(ongoing).toHaveTextContent('병력 540');
       expect(screen.getByRole('progressbar', { name: '전선' })).toHaveAttribute(
         'aria-valuenow',
-        '40',
+        '60',
       );
       expect(ongoing).not.toHaveTextContent('결과');
 

@@ -44,7 +44,7 @@ export function createHandlers(world: MockWorld, battles: BattleRegistry = mockB
       const x = q.get('x');
       const y = q.get('y');
       const target = x !== null && y !== null ? { x: Number(x), y: Number(y) } : undefined;
-      const { status, body } = world.previewPath(target);
+      const { status, body } = world.previewPath(target, q.get('mode') === 'run' ? 'run' : 'walk');
       return HttpResponse.json(body, { status });
     }),
     http.post('/api/worlds/:worldId/actions', async ({ request }) => {

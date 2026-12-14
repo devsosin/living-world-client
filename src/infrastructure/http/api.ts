@@ -58,8 +58,8 @@ export function createHttpApi(worldId: string): ApiPort {
       });
       return decodeAccepted(await apiFetch(`${base}/actions`, { method: 'POST', body }));
     },
-    async previewPath(target, signal) {
-      const query = new URLSearchParams({ x: String(target.x), y: String(target.y) });
+    async previewPath(target, mode = 'walk', signal) {
+      const query = new URLSearchParams({ x: String(target.x), y: String(target.y), mode });
       return decodePathPreview(await apiFetch(`${base}/path_preview?${query}`, { signal }));
     },
     async submitBattleInput(battleId, input, idempotencyKey = newUuid()) {

@@ -63,7 +63,13 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
 
   const { marker, path } = flow;
   const view = useMemo(() => {
-    const place = placePlayer(map, character.position, gameSeconds, movement);
+    const place = placePlayer(
+      map,
+      character.position,
+      gameSeconds,
+      movement,
+      snapshot.clock.game_time_seconds,
+    );
     const name = (id: LocationId) => findLocation(map, id)?.name ?? id;
     return buildMapView(
       map,
@@ -73,7 +79,18 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
       { target: marker, preview: path },
       { world, territory: layers.territory, incidents: layers.incidents },
     );
-  }, [map, character.position, gameSeconds, movement, selected, marker, path, world, layers]);
+  }, [
+    map,
+    character.position,
+    gameSeconds,
+    movement,
+    snapshot.clock.game_time_seconds,
+    selected,
+    marker,
+    path,
+    world,
+    layers,
+  ]);
 
   // Pins only point at the news card: the phone shows it in the play tab, desktop beside the map.
   const showIncident = (id: string) => {
