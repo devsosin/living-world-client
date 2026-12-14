@@ -11,7 +11,7 @@ import { MapSvg } from './MapSvg';
 import { MovePanel } from './MovePanel';
 import { NodeInfo } from './NodeInfo';
 import { buildMapView } from './mapView';
-import { useGameSeconds } from './useGameSeconds';
+import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useMoveFlow } from './useMoveFlow';
 
 interface Props {

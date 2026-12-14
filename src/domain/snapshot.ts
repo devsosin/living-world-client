@@ -6,6 +6,7 @@ import type { GameMap } from './map';
 import type { Nearby } from './nearby';
 import type { WorldView } from './world';
 import type { Encounter, Movement } from './movement';
+import type { PausedMove, Rest } from './rest';
 import type { EventSeq, StateVersion } from './types';
 
 /** Full confirmed world state for this player (`GET /worlds/{id}/snapshot`). */
@@ -24,6 +25,10 @@ export interface WorldSnapshot {
   movement: Movement | null;
   /** Null when not in an encounter. */
   encounter: Encounter | null;
+  /** Null/absent unless resting (HP/MP in `character` rise per snapshot). */
+  rest?: Rest | null;
+  /** Null/absent unless a move was stopped after a battle and awaits the player's choice. */
+  paused_move?: PausedMove | null;
   available_actions: ActionId[];
   /** PHASE 1 factions, territories and world events; absent on older servers. */
   world?: WorldView;

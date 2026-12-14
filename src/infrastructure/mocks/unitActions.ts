@@ -81,20 +81,3 @@ export function setTactic({ state }: Ctx, targetId: string | undefined): MockRes
   );
   return accept(state, null, 0);
 }
-
-/** rest: restore HP/MP to the maximum; not while moving. */
-export function rest({ state }: Ctx): MockResponse {
-  if (state.movement) return reject(state, 'INVALID_ACTION', '이동 중에는 쉴 수 없습니다.');
-  const { stats } = state.character;
-  state.character.hp = stats.max_hp;
-  state.character.mp = stats.max_mp;
-  confirm(
-    state,
-    {
-      kind: 'state_changed',
-      payload: { cause: { type: 'rested', hp: stats.max_hp, mp: stats.max_mp } },
-    },
-    '휴식하며 체력을 회복했다.',
-  );
-  return accept(state, null, 0);
-}

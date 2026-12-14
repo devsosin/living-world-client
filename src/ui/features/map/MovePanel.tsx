@@ -1,6 +1,7 @@
 import { formatDistanceKm, formatTravelSeconds } from '@/domain/duration';
 import { MOVE_MODE_LABELS, RUN_TRACE_HINT } from '@/domain/moveMode';
 import type { MoveMode } from '@/domain/path';
+import { ContinueAfterBattleToggle } from '@/ui/common/ContinueAfterBattleToggle';
 import type { MoveFlow } from './useMoveFlow';
 
 const button =
@@ -57,6 +58,11 @@ export function MovePanel({ flow }: { flow: MoveFlow }) {
         <span className="basis-full text-xs text-amber-200">
           스태미나를 쓰고, 바닥나면 걷기로 바뀝니다. {RUN_TRACE_HINT}
         </span>
+      )}
+      {step !== 'blocked' && (
+        <div className="basis-full">
+          <ContinueAfterBattleToggle disabled={sending} />
+        </div>
       )}
       {step === 'blocked' && (
         <span role="alert" className="text-rose-300">

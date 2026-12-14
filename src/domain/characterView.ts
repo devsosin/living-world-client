@@ -2,14 +2,15 @@ import type { Position } from './character';
 import type { GameMap } from './map';
 import type { WorldSnapshot } from './snapshot';
 
-export type CharacterStatus = '이동 중' | '조우' | '대기';
+export type CharacterStatus = '이동 중' | '조우' | '휴식 중' | '대기';
 
 /** Presentation rule: what the character is doing, from confirmed snapshot fields only. */
 export function characterStatus(
-  snapshot: Pick<WorldSnapshot, 'movement' | 'encounter'>,
+  snapshot: Pick<WorldSnapshot, 'movement' | 'encounter' | 'rest'>,
 ): CharacterStatus {
   if (snapshot.encounter) return '조우';
   if (snapshot.movement) return '이동 중';
+  if (snapshot.rest) return '휴식 중';
   return '대기';
 }
 

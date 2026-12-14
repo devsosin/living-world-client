@@ -15,6 +15,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   contribute_event: '사건 기여',
   approach_nearby: '접근하기',
   set_move_mode: '이동 수단',
+  resume_move: '계속 이동',
 };
 
 export const TACTIC_LABELS: Record<Tactic, string> = {

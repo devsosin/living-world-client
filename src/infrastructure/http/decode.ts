@@ -58,6 +58,20 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
     body.nearby === undefined || (isObject(body.nearby) && Array.isArray(body.nearby.entries)),
     'snapshot.nearby',
   );
+  need(
+    body.rest == null ||
+      (isObject(body.rest) &&
+        typeof body.rest.started_at_seconds === 'number' &&
+        typeof body.rest.full_at_seconds === 'number'),
+    'snapshot.rest',
+  );
+  need(
+    body.paused_move == null ||
+      (isObject(body.paused_move) &&
+        typeof body.paused_move.reason === 'string' &&
+        isObject(body.paused_move.target)),
+    'snapshot.paused_move',
+  );
   const nearby = body.nearby === undefined ? undefined : decodeNearby(body.nearby);
   need(body.nearby === undefined || nearby !== null, 'snapshot.nearby');
   return {

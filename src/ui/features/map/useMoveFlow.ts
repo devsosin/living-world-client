@@ -5,6 +5,7 @@ import { findLocation } from '@/domain/mapPosition';
 import type { LocationId } from '@/domain/types';
 import type { MoveMode, PathView } from '@/domain/path';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import { useUiStore } from '@/ui/hooks/useUiStore';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { usePathPreview } from '@/ui/hooks/usePathPreview';
@@ -66,6 +67,7 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
   const walk = usePathPreview(target, snapshot.state_version, 'walk');
   const run = usePathPreview(target, snapshot.state_version, 'run');
   const preview = mode === 'run' ? run : walk;
+  const continueAfterBattle = useUiStore((s) => s.continueAfterBattle);
   const { submit, pending, rejection } = useGuardedSubmit();
 
   let step: MoveStep = 'idle';
@@ -106,7 +108,12 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
       const base = location
         ? ({ action_id: 'move_to_location', target_id: location } as const)
         : ({ action_id: 'move_to_point', target } as const);
-      const draft = mode === 'run' ? { ...base, mode } : base;
+      const draft = {
+        ...base,
+        ...(mode === 'run' ? { mode } : {}),
+        // The server's default is on, so only the opt-out is sent.
+        ...(continueAfterBattle ? {} : { continue_after_battle: false }),
+      };
       submit(draft, () => setPicked(null));
     },
   };

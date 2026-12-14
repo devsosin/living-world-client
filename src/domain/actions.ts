@@ -17,6 +17,7 @@ export const ACTION_IDS = [
   'contribute_event',
   'approach_nearby',
   'set_move_mode',
+  'resume_move',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -27,6 +28,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `replace_unit` = pending capture's id, plus `replace_target_id` = the army unit to release;
  * `set_tactic` = `attack|balanced|retreat`; `cancel_move` and `rest` take none.
  * `approach_nearby`: `target_id` = `nearby.entries[].id`.
+ * `resume_move` (only with a `paused_move`) takes none.
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
@@ -41,6 +43,8 @@ export interface ActionDraft {
   /** `contribute_event`: `target_id` is the event id. */
   kind?: ContributionKind;
   amount?: number;
+  /** `move_to_location` / `move_to_point`: keep going after a won battle; the server defaults to true, so only `false` is sent. */
+  continue_after_battle?: boolean;
 }
 
 /** Wire request body of `POST /worlds/{id}/actions`. */

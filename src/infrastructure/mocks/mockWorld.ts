@@ -14,7 +14,16 @@ import { settleTamed, tamedFromEncounter } from './tamedSettle';
 import { approachNearby } from './nearbyActions';
 import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
-import { enlistUnit, releaseUnit, replaceUnit, rest, setTactic } from './unitActions';
+import { enlistUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
+import {
+  endRest,
+  pauseMove,
+  rest,
+  resumeMove,
+  settleRest,
+  winBattleDuringMove,
+} from './restActions';
+import type { PauseReason } from '@/domain/rest';
 import {
   availableActions,
   createState,
@@ -92,6 +101,18 @@ export class MockWorld {
     return advanceWorld(this.ctx);
   }
 
+  /** Dev/test shortcut: a battle ended and the server stopped the move in progress (`move_paused`). */
+  pauseMove(reason: PauseReason): boolean {
+    settleArrival(this.ctx);
+    return pauseMove(this.ctx, reason);
+  }
+
+  /** Dev/test shortcut: a battle was won during a move (continues, or stops when `continue_after_battle` was off). */
+  winBattle(): boolean {
+    settleArrival(this.ctx);
+    return winBattleDuringMove(this.ctx);
+  }
+
   /** `GET path_preview`: read-only, the world is unchanged. */
   previewPath(
     target: MapPoint | undefined,
@@ -102,7 +123,7 @@ export class MockWorld {
   }
 
   snapshot(): WorldSnapshot {
-    settleArrival(this.ctx);
+    this.settle();
     const s = this.ctx.state;
     return {
       seq: s.seq,
@@ -129,6 +150,8 @@ export class MockWorld {
       tactic: s.tactic,
       movement: withProgress(s, this.ctx.gameSeconds()),
       encounter: s.encounter,
+      ...(s.rest ? { rest: { ...s.rest } } : {}),
+      ...(s.pausedMove ? { paused_move: { ...s.pausedMove } } : {}),
       available_actions: availableActions(s),
       world: structuredClone(s.world),
       nearby: nearbyAt(this.ctx),
@@ -145,6 +168,7 @@ export class MockWorld {
       req.mode ?? null,
       req.kind ?? null,
       req.amount ?? null,
+      req.continue_after_battle ?? null,
       req.expected_state_version,
     ]);
     const replay = s.idempotency.check(req.idempotency_key, fingerprint);
@@ -155,10 +179,26 @@ export class MockWorld {
       );
     }
 
-    settleArrival(this.ctx);
+    this.settle();
     const response = this.execute(req);
     if (response.status !== 409) s.idempotency.remember(req.idempotency_key, fingerprint, response);
     return response;
+  }
+
+  /** The rest and the arrival are brought up to date before every read or action. */
+  private settle(): void {
+    settleArrival(this.ctx);
+    settleRest(this.ctx);
+  }
+
+  /** A move that started ends the rest and replaces a stopped move; `continue_after_battle` is kept for it. */
+  private moving(req: ActionRequest, res: MockResponse): MockResponse {
+    const s = this.ctx.state;
+    if (res.status !== 200) return res;
+    endRest(this.ctx, 'moved');
+    s.pausedMove = null;
+    s.continueAfterBattle = req.continue_after_battle !== false;
+    return res;
   }
 
   private execute(req: ActionRequest): MockResponse {
@@ -175,9 +215,11 @@ export class MockWorld {
     }
     switch (req.action_id) {
       case 'move_to_location':
-        return startMove(this.ctx, req.target_id, req.mode);
+        return this.moving(req, startMove(this.ctx, req.target_id, req.mode));
       case 'move_to_point':
-        return startPointMove(this.ctx, req.target, req.mode);
+        return this.moving(req, startPointMove(this.ctx, req.target, req.mode));
+      case 'resume_move':
+        return this.moving(req, resumeMove(this.ctx));
       case 'set_move_mode':
         return setMoveMode(this.ctx, req.mode);
       case 'cancel_move':

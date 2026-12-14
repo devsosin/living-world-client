@@ -227,7 +227,7 @@ describe('MockWorld', () => {
     expect(world.captureEncounter()).toBe(false);
   });
 
-  it('set_tactic and rest are state_changed events with a cause', () => {
+  it('set_tactic is a state_changed event with a cause', () => {
     const { world, send } = setup();
     send({ action_id: 'set_tactic', target_id: 'attack' });
     expect(world.snapshot().tactic).toBe('attack');
@@ -238,13 +238,6 @@ describe('MockWorld', () => {
     expect(send({ action_id: 'set_tactic', target_id: 'berserk' })).toMatchObject({
       status: 422,
       body: { code: 'INVALID_ACTION' },
-    });
-
-    expect(world.snapshot().character.hp).toBeLessThan(world.snapshot().character.stats.max_hp);
-    send({ action_id: 'rest' });
-    expect(world.snapshot().character.hp).toBe(world.snapshot().character.stats.max_hp);
-    expect(world.events.at(-1)).toMatchObject({
-      payload: { cause: { type: 'rested' } },
     });
   });
 
