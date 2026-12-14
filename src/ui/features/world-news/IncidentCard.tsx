@@ -7,6 +7,7 @@ import {
   secondsLeft,
 } from '@/domain/newsView';
 import type { Incident } from '@/domain/world';
+import { ContributeControls } from './ContributeControls';
 import { useNow } from '@/ui/hooks/useNow';
 
 interface Props {
@@ -14,10 +15,18 @@ interface Props {
   regionName: string;
   clock: WorldClock;
   highlighted: boolean;
+  /** The server offers `contribute_event` right now. */
+  canContribute?: boolean;
 }
 
-/** One event: state badge, region, remaining game time and the server's progress. Read-only. */
-export function IncidentCard({ incident, regionName, clock, highlighted }: Props) {
+/** One event: state badge, region, remaining game time and the server's progress. Contribution buttons only when the server offers them. */
+export function IncidentCard({
+  incident,
+  regionName,
+  clock,
+  highlighted,
+  canContribute = false,
+}: Props) {
   const ref = useRef<HTMLLIElement>(null);
   // Picked on the map: bring the card into view (the list scrolls inside a small panel).
   useEffect(() => {
@@ -59,6 +68,7 @@ export function IncidentCard({ incident, regionName, clock, highlighted }: Props
           {left === null ? '기한 지남' : `남은 시간 ${formatRemaining(left)}`}
         </span>
       </div>
+      {active && canContribute && <ContributeControls incident={incident} />}
     </li>
   );
 }

@@ -103,3 +103,19 @@ export function outcomeLabel(outcome: IncidentOutcome): string {
 
 /** Events the player can still act on. */
 export const isIncidentActive = (e: Incident): boolean => e.state === 'active';
+
+export interface ContributionOption {
+  kind: ContributionKind;
+  label: string;
+}
+
+/** `kind`s the server confirmed for `contribute_event`; 토벌 is not an action (a battle win in the event's region counts). */
+export const CONTRIBUTION_OPTIONS: readonly ContributionOption[] = [
+  { kind: 'supply', label: '보급' },
+  { kind: 'scout', label: '정찰' },
+];
+
+/** Amounts offered per contribution; costs and effects are the server's to decide. */
+export const CONTRIBUTION_AMOUNTS: readonly number[] = [10, 20, 50];
+
+export const CONTRIBUTION_HUNT_NOTE = '토벌: 이 지역에서 전투에 이기면 기여로 기록됩니다.';

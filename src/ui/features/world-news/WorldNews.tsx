@@ -67,6 +67,7 @@ function NewsBody({ data, incidents, lines }: BodyProps) {
               regionName={regionName(e.region_id)}
               clock={data.clock}
               highlighted={focused === e.id}
+              canContribute={data.available_actions.includes('contribute_event')}
             />
           ))}
         </ul>
@@ -87,7 +88,9 @@ function CompactNews({ className, ...body }: BodyProps & { className?: string })
   const setOpen = useUiStore((s) => s.setNewsOpen);
   const summary =
     body.lines[0]?.text ??
-    (body.incidents.length > 0 ? `진행 중인 사건 ${body.incidents.length}건` : '새 소식 없음');
+    (body.incidents.length > 0
+      ? `진행 중인 사건 ${body.incidents.length}건${body.data?.available_actions.includes('contribute_event') ? ' · 기여 가능' : ''}`
+      : '새 소식 없음');
   return (
     <section
       aria-label="세계 소식 요약"
