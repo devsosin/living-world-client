@@ -89,6 +89,7 @@ export default defineConfig({
   projects: lanes.map((l) => ({
     name: l.name,
     testMatch: l.testMatch,
+    metadata: { enginePort: l.engine },
     use: { ...l.device, baseURL: `http://127.0.0.1:${l.web}` },
   })),
   webServer: active.flatMap((l): WebServer[] => [

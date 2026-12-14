@@ -44,6 +44,7 @@ test.beforeAll(async ({ browser }) => {
 
 test.afterAll(async () => page.context().close());
 
+// eslint-disable-next-line no-empty-pattern -- Playwright needs the fixtures destructuring
 test.afterEach(async ({}, info) => {
   if (info.status !== info.expectedStatus) {
     await info.attach('trail', { body: trail.join('\n'), contentType: 'text/plain' });
@@ -61,6 +62,14 @@ async function dismissResult() {
   await expect(battleRegion(page)).toBeHidden();
 }
 
+/** Plays a battle that is on screen to its end with the auto attack (the walk resumes on the server). */
+async function settleBattle() {
+  if (await battleRegion(page).isVisible()) {
+    await fight(page, {});
+    await dismissResult();
+  }
+}
+
 test('주변 목록: 패널에 항목이 보이고 서버 갱신(nearby_updated)에 따라 바뀐다', async () => {
   await play();
   const nearby = page.getByRole('region', { name: '주변' });
@@ -76,21 +85,38 @@ test('주변 목록: 패널에 항목이 보이고 서버 갱신(nearby_updated)
 });
 
 test('이동 서술(narration)과 달리기 전환: 스태미나가 서버 값대로 줄어든다', async () => {
+  test.setTimeout(240_000);
   const before = (await serverSnapshot(page)).character.stamina!;
   expect(before.current).toBe(before.max);
   await moveTo(page, 24, 56); // a long walk north (> 3 km, so narration lines are due)
   await play();
-  // narration lines are ambient log entries
-  await expect(page.locator('li[data-narration]').first()).toBeVisible({ timeout: 45_000 });
-
-  // toggle to running while the move is on (the button exists only while the server offers it)
+  // An encounter can interrupt the walk at any time: play such a battle out (the server resumes the
+  // walk afterwards) and carry on. Toggle to running as soon as the move is on.
   const toRun = moveToggle('달리기로 전환');
-  await expect(toRun).toBeEnabled();
+  await expect
+    .poll(
+      async () => {
+        await settleBattle();
+        return toRun.isVisible();
+      },
+      { timeout: 90_000, intervals: [250] },
+    )
+    .toBe(true);
   await toRun.click();
   await expect(moveToggle('걷기로 전환')).toBeVisible();
   await expect
     .poll(async () => (await serverSnapshot(page)).movement?.mode, { timeout: 15_000 })
     .toBe('run');
+  // narration lines are ambient log entries
+  await expect
+    .poll(
+      async () => {
+        await settleBattle();
+        return page.locator('li[data-narration]').count();
+      },
+      { timeout: 90_000, intervals: [500] },
+    )
+    .toBeGreaterThan(0);
   // running costs stamina; the server value is what the bar shows
   await expect
     .poll(async () => (await serverSnapshot(page)).character.stamina!.current, { timeout: 30_000 })
@@ -139,16 +165,29 @@ test('조우 → 전투 → 승리 → 이동 이어가기(continue_after_battle
 });
 
 test('낮은 HP·도주로 이동이 멈추면 휴식 선택 → HP 가 오른다', async () => {
+  test.setTimeout(240_000);
   await play();
+  const card = page.getByRole('region', { name: '멈춘 이동' });
   let snap = await serverSnapshot(page);
-  if (!snap.paused_move) {
-    // flee from the next encounter: the server stops the move and asks what to do
+  // Flee from encounters until the server has stopped the move AND something is hurt (rest is offered
+  // only then: at full HP the card has just "계속 이동"; a flee at full HP can leave no scratch).
+  for (let i = 0; i < 6; i++) {
+    const hurtNow =
+      snap.character.hp < snap.character.stats.max_hp ||
+      snap.army.units.some((u) => u.hp < u.stats.max_hp);
+    if (snap.paused_move && hurtNow) break;
+    if (snap.paused_move) {
+      await card.getByRole('button', { name: '계속 이동' }).click();
+      await expect.poll(async () => (await serverSnapshot(page)).paused_move ?? null).toBeNull();
+    }
     await moveUntilBattle(page, WALKS);
     const fled = await fight(page, { flee: true });
     expect(fled.title).toBe('도주 성공');
     await dismissResult();
+    snap = await serverSnapshot(page);
   }
-  const card = page.getByRole('region', { name: '멈춘 이동' });
+  expect(snap.paused_move, 'the server stopped the move after a flee').toBeTruthy();
+  expect(snap.available_actions).toContain('rest');
   await expect(card).toBeVisible();
   snap = await serverSnapshot(page);
   const hpBefore = snap.character.hp;
