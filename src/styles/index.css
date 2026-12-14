@@ -8,9 +8,9 @@
   --game-character: minmax(16rem, 1fr);
   --game-play: 3fr;
   /* Reference area rows: world news : map : bestiary */
-  --ref-news: 1fr;
+  --ref-news: 2fr;
   --ref-map: 3fr;
-  --ref-bestiary: 2fr;
+  --ref-bestiary: 1fr;
 }
 
 @theme {

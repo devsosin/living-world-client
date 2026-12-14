@@ -3,5 +3,9 @@
   "state_version": 1290,
   "text": "무너진 망루 곁을 지났다.",
   "kind": "narration",
-  "payload": { "trigger": "landmark_passed", "location_id": "ruined_watchtower", "text": "무너진 망루 곁을 지났다." }
+  "payload": {
+    "trigger": "landmark_passed",
+    "location_id": "ruined_watchtower",
+    "text": "무너진 망루 곁을 지났다."
+  }
 }

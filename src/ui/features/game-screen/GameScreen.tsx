@@ -8,6 +8,8 @@ interface Props {
   /** Panels are composed by the layout (features must not import each other). */
   character: ReactNode;
   army: ReactNode;
+  /** Phone-only 세계 소식 summary (top of the play tab). */
+  news: ReactNode;
   /** 주변 panel (below the character on desktop; top of the play tab on mobile). */
   nearby: ReactNode;
   log: ReactNode;
@@ -22,7 +24,7 @@ interface Props {
  * ratio is `--game-character : --game-play`. Mobile: the panes the layout passes in are shown
  * one tab at a time, so the DOM wrappers here collapse (`contents`).
  */
-export function GameScreen({ className, character, army, nearby, log, rail, battle }: Props) {
+export function GameScreen({ className, character, army, news, nearby, log, rail, battle }: Props) {
   const inBattle = useBattleStore((s) => s.phase !== 'idle');
   if (inBattle) {
     return <div className={`flex min-h-0 flex-col ${className ?? ''}`}>{battle}</div>;
@@ -34,6 +36,7 @@ export function GameScreen({ className, character, army, nearby, log, rail, batt
     >
       <div className="contents md:flex md:min-h-0 md:flex-col md:overflow-y-auto md:border-r md:border-neutral-700">
         {character}
+        {news}
         {nearby}
         {army}
       </div>
