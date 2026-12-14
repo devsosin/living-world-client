@@ -8,6 +8,7 @@ import { server } from '@/infrastructure/mocks/server';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { ActionRail } from '@/ui/features/actions/ActionRail';
+import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { EVENT_LOG_KEY } from '@/ui/hooks/useEventLog';
@@ -59,6 +60,40 @@ describe('rest display (CLT-35)', () => {
       expect(screen.getByRole('status')).toHaveTextContent('휴식 중 (야외)');
       // 6 game seconds per real second: 25 real seconds = 150 of the 1200 game seconds to full
       // (under the 30 s snapshot refresh, which would restart the line from the new snapshot).
+      await act(() => vi.advanceTimersByTimeAsync(25_000));
+      expect(Number(hp.getAttribute('aria-valuenow'))).toBe(47);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('army unit HP while resting', () => {
+  beforeEach(() => mockWorld.reset());
+
+  it('shows 휴식 중 and interpolates unit HP toward full_at_seconds; idle shows the snapshot value', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      const snap = mockWorld.snapshot();
+      const t0 = snap.clock.game_time_seconds;
+      const unit = {
+        id: 'u1',
+        name: '푸른 슬라임',
+        kind: { type: 'captured_monster' },
+        stats: { ...snap.character.stats, max_hp: 100 },
+        hp: 40,
+        status: 'injured',
+      };
+      const resting = {
+        ...snap,
+        army: { units: [unit] },
+        rest: { place: 'field', started_at_seconds: t0, full_at_seconds: t0 + 1200 },
+      };
+      server.use(http.get('/api/worlds/dev/snapshot', () => HttpResponse.json(resting)));
+      setup(<ArmyPanel />);
+      const hp = await screen.findByRole('meter', { name: '푸른 슬라임 HP' });
+      expect(hp).toHaveAttribute('aria-valuenow', '40');
+      expect(screen.getByText('휴식 중')).toBeInTheDocument();
       await act(() => vi.advanceTimersByTimeAsync(25_000));
       expect(Number(hp.getAttribute('aria-valuenow'))).toBe(47);
     } finally {

@@ -92,3 +92,14 @@ export function shownVitals(
     mp: restedValue(c.mp, c.stats.max_mp, from, rest.full_at_seconds, now),
   };
 }
+
+/** Unit HP to draw: interpolated toward `full_at_seconds` while the character rests (units rest with them), else the snapshot value. */
+export function shownUnitHp(
+  unit: { hp: number; stats: { max_hp: number } },
+  rest: Rest | null | undefined,
+  from: GameSeconds,
+  now: GameSeconds,
+): number {
+  if (!rest) return unit.hp;
+  return restedValue(unit.hp, unit.stats.max_hp, from, rest.full_at_seconds, now);
+}
