@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { createHandlers } from '@/infrastructure/mocks/handlers';
@@ -62,9 +62,11 @@ describe('skills screen', () => {
     expect(bar.textContent).toBe('');
     // defense 7 + 0 equipment vs requirement 5 → fine
     expect(panel).toHaveTextContent('방어 5');
-    // the discovery shows up in the log and as a toast
-    expect(await screen.findByRole('status')).toHaveTextContent('방어의 감을 얻었다.');
-    expect(screen.getByRole('log')).toHaveTextContent('스킬 발견');
+    // the discovery shows as a highlight card first, then folds into the log line
+    const banner = await screen.findByRole('status');
+    expect(banner).toHaveTextContent('방어의 감을 얻었다.');
+    await user.click(within(banner).getByRole('button'));
+    await waitFor(() => expect(screen.getByRole('log')).toHaveTextContent('스킬 발견'));
   });
 
   it('highlights an unmet stat requirement', async () => {

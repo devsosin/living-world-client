@@ -49,3 +49,86 @@ body {
   background: #0f1115;
   color: #e6e6e6;
 }
+
+/* Special events (CLT-68): highlight card over the play log, folding into an accented log line.
+   Phases are data-phase="show" | "collapse". Reduced motion: no movement, the accent stays. */
+@keyframes special-in {
+  from {
+    opacity: 0;
+    transform: translateY(-1rem) scale(0.94);
+  }
+  60% {
+    transform: translateY(0.15rem) scale(1.02);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes special-glow {
+  from {
+    box-shadow: 0 0 0.5rem 0 rgb(252 211 77 / 0.35);
+  }
+  to {
+    box-shadow: 0 0 1.5rem 0.25rem rgb(252 211 77 / 0.7);
+  }
+}
+@keyframes special-icon {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.18);
+  }
+}
+@keyframes special-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(1.5rem) scale(0.9);
+  }
+}
+@keyframes special-line-in {
+  from {
+    opacity: 0;
+    max-height: 0;
+    background-color: rgb(252 211 77 / 0.6);
+  }
+  to {
+    opacity: 1;
+    max-height: 6rem;
+  }
+}
+
+.special-card[data-phase='show'] {
+  animation: special-in 0.45s ease-out both;
+}
+.special-card[data-phase='collapse'] {
+  animation: special-out 0.4s ease-in both;
+}
+.special-glow {
+  animation: special-glow 1.2s ease-in-out infinite alternate;
+}
+.special-icon {
+  animation: special-icon 1.2s ease-in-out infinite;
+}
+.special-line {
+  animation: special-line-in 0.5s ease-out both;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .special-card,
+  .special-glow,
+  .special-icon,
+  .special-line {
+    animation: none !important;
+  }
+  .special-glow {
+    box-shadow: 0 0 1rem 0.15rem rgb(252 211 77 / 0.6);
+  }
+}

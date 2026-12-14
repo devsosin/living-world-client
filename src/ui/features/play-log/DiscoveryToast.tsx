@@ -3,14 +3,8 @@ import type { EventKind, WorldEvent } from '@/domain/events';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 
-/** Moments worth a pop-up on top of the log line: discovery and growth. */
-const TOAST_KINDS: readonly EventKind[] = [
-  'skill_discovered',
-  'skill_mastery_up',
-  'weapon_proficiency_up',
-  'class_chosen',
-  'class_advanced',
-];
+/** Growth ticks worth a small pop-up on top of the log line; big moments get a highlight card (SpecialEventBanner). */
+const TOAST_KINDS: readonly EventKind[] = ['skill_mastery_up', 'weapon_proficiency_up'];
 
 /** Seconds a toast stays up. */
 const SHOW_MS = 6000;

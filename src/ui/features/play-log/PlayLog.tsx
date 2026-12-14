@@ -1,9 +1,13 @@
 import type { WorldEvent } from '@/domain/events';
+import { isSpecialEvent } from '@/domain/specialEvents';
 import { useEventLog } from '@/ui/hooks/useEventLog';
+import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { CatchUpCard } from './CatchUpCard';
 import { PausedMoveCard } from './PausedMoveCard';
 import { LogEntry } from './LogEntry';
+import { SpecialEventBanner } from './SpecialEventBanner';
+import { useSpecialEvents } from './useSpecialEvents';
 import { useStickToBottom } from './useStickToBottom';
 
 /** Scene log of server-confirmed events. Text is the server template; nothing is added locally. */
@@ -17,10 +21,16 @@ export function PlayLog({ className }: { className?: string }) {
       e.kind === 'catch_up_completed',
   );
   const card = pinned && pinned.seq > dismissed ? pinned : undefined;
-  const events = card ? log.filter((e) => e !== card) : log;
+  const special = useSpecialEvents();
+  const items = useSnapshot().data?.catalog?.items;
+  // A special event's line appears when its card folds into it, not before.
+  const events = log.filter((e) => e !== card && !special.pending.has(e.seq));
   const { ref, onScroll } = useStickToBottom(events.length);
   return (
-    <section aria-label="플레이 로그" className={`flex min-h-0 flex-col ${className ?? ''}`}>
+    <section
+      aria-label="플레이 로그"
+      className={`relative flex min-h-0 flex-col ${className ?? ''}`}
+    >
       <PausedMoveCard />
       {card && <CatchUpCard catchUp={card.payload} onDismiss={() => dismiss(card.seq)} />}
       <div
@@ -29,18 +39,26 @@ export function PlayLog({ className }: { className?: string }) {
         tabIndex={0}
         className={`min-h-0 flex-1 overflow-y-auto px-3 pb-16 ${card ? 'pt-2' : 'pt-3 lg:pt-10'}`}
       >
-        {events.length === 0 ? (
+        {events.length === 0 && special.pending.size === 0 ? (
           card ? null : (
             <p className="text-neutral-500">아직 기록이 없습니다. 행동을 골라 보세요.</p>
           )
         ) : (
           <ol role="log" aria-label="이벤트 기록" aria-live="polite" className="text-sm">
             {events.map((e) => (
-              <LogEntry key={e.seq} event={e} />
+              <LogEntry key={e.seq} event={e} special={isSpecialEvent(e, items)} />
             ))}
           </ol>
         )}
       </div>
+      {special.current && (
+        <SpecialEventBanner
+          key={special.current.seq}
+          event={special.current}
+          phase={special.phase}
+          onDismiss={special.dismiss}
+        />
+      )}
     </section>
   );
 }
