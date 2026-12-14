@@ -29,6 +29,8 @@ const EVENT_KINDS = new Set([
   'world_event_resolved',
   'territory_changed',
   'war_report',
+  'move_mode_changed',
+  'chief_action',
   'narration',
   'catch_up_completed',
 ]);

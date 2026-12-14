@@ -1,4 +1,5 @@
-import type { Movement } from '@/domain/movement';
+import type { MoveMode, PathView } from '@/domain/path';
+import { beginMove, tickRun } from './runMode';
 import { routeTravel } from '@/domain/routeTravel';
 import { cancelPointMove, settlePointMove } from './pointMoves';
 import { moveStartedText } from './narration';
@@ -7,7 +8,11 @@ import { accept, confirm, reject, type Ctx } from './worldState';
 import type { MockResponse } from './idempotency';
 
 /** move_to_location: target must be a location joined to the current node by an open route. */
-export function startMove({ state, gameSeconds }: Ctx, targetId: string | undefined): MockResponse {
+export function startMove(
+  { state, gameSeconds }: Ctx,
+  targetId: string | undefined,
+  mode: MoveMode = 'walk',
+): MockResponse {
   const target = MOCK_MAP.locations.find((l) => l.id === targetId);
   if (!target) return reject(state, 'TARGET_NOT_FOUND', '목적지를 찾을 수 없습니다.');
   if (state.movement) return reject(state, 'ALREADY_MOVING', '이미 이동 중입니다.');
@@ -29,22 +34,20 @@ export function startMove({ state, gameSeconds }: Ctx, targetId: string | undefi
   }
 
   const start = gameSeconds();
-  const end = start + travel.seconds;
   // A location move is a one-leg path (server PR #44) that also names its route and ends.
-  const movement: Movement = {
+  const path: PathView = {
+    mode: 'walk',
+    points: [from.point, target.point],
+    segments: [{ distance_km: Math.round(travel.km * 10) / 10, seconds: travel.seconds }],
+    total_seconds: travel.seconds,
+    total_distance_km: Math.round(travel.km * 10) / 10,
+  };
+  const movement = beginMove(state, path, start, mode, {
     route: route.id,
     from: from.id,
     to: target.id,
-    path: {
-      mode: 'walk',
-      points: [from.point, target.point],
-      segments: [{ distance_km: Math.round(travel.km * 10) / 10, seconds: travel.seconds }],
-      total_seconds: travel.seconds,
-      total_distance_km: Math.round(travel.km * 10) / 10,
-    },
-    started_at_seconds: start,
-    arrives_at_seconds: end,
-  };
+  });
+  const end = movement.arrives_at_seconds;
   state.movement = movement;
   state.character.position = {
     type: 'on_route',
@@ -69,6 +72,7 @@ export function cancelMove(ctx: Ctx): MockResponse {
 
 /** Lazy world tick: resolve what happened on the path since the last look (encounter, arrival). */
 export function settleArrival(ctx: Ctx): void {
+  tickRun(ctx);
   const m = ctx.state.movement;
   if (m) settlePointMove(ctx, m);
 }

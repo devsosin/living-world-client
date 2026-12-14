@@ -68,7 +68,7 @@ export interface WarReport {
   event_id: string;
   phase: number;
   sides: WarSide[];
-  /** 0..1 front line position. */
+  /** 0..1 share of the front held by `sides[0]`, which is always the attacker (server PR #108). */
   front: number;
   status: 'ongoing' | 'ended' | (string & Record<never, never>);
   outcome?: string;

@@ -1,6 +1,8 @@
 import type { Tactic, Unit } from './army';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { MapPoint } from './map';
+import type { Stamina } from './character';
+import type { MoveMode, MoveSwitch } from './path';
 import type { Encounter, Movement } from './movement';
 import type { Incident, IncidentOutcome, TerritoryChange, WarReport } from './world';
 import type { EntityId, EventSeq, LocationId, StateVersion } from './types';
@@ -53,6 +55,25 @@ export interface CatchUp {
   omitted?: number;
 }
 
+/** `player` (the toggle) or `stamina_depleted` (auto walk); unknown values possible. */
+export type ModeChangeReason = string;
+
+/** Server-confirmed mode change of a move in progress (`arrives_at_seconds` is re-computed). */
+export interface ModeChange {
+  mode: MoveMode;
+  reason: ModeChangeReason;
+  arrives_at_seconds: number;
+  stamina?: Stamina;
+  mode_switch?: MoveSwitch;
+}
+
+/** What a faction chief did; `action` is `scout` | `attack` | `supply` | `negotiate` (unknown values possible). */
+export interface ChiefAction {
+  faction: string;
+  action: string;
+  region?: string;
+}
+
 /** `kind` + `payload` adjacent tag, as the server serializes it. */
 export type EventBody =
   | { kind: 'move_started'; payload: Movement }
@@ -84,7 +105,9 @@ export type EventBody =
   | { kind: 'narration'; payload: Narration }
   | { kind: 'catch_up_completed'; payload: CatchUp }
   | { kind: 'territory_changed'; payload: TerritoryChange }
-  | { kind: 'war_report'; payload: WarReport };
+  | { kind: 'war_report'; payload: WarReport }
+  | { kind: 'move_mode_changed'; payload: ModeChange }
+  | { kind: 'chief_action'; payload: ChiefAction };
 
 export type EventKind = EventBody['kind'];
 

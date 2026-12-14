@@ -4,6 +4,12 @@ import type { GameSeconds } from './types';
 /** Travel mode: `walk` (default) or `run` (costs stamina; PHASE 1). The server rejects unknown values. */
 export type MoveMode = 'walk' | 'run';
 
+/** Mode change the server expects during a move: at game second `at_seconds` the mode becomes `mode`. */
+export interface MoveSwitch {
+  at_seconds: GameSeconds;
+  mode: MoveMode;
+}
+
 /** One leg between two consecutive path points. */
 export interface PathSegment {
   distance_km: number;
@@ -58,4 +64,22 @@ export function sampleAt(path: PathView, elapsed: GameSeconds): MapPoint {
 /** 0..1 share of the whole trip done after `elapsed` game seconds. */
 export function pathFraction(path: PathView, elapsed: GameSeconds): number {
   return path.total_seconds > 0 ? Math.min(1, Math.max(0, elapsed / path.total_seconds)) : 1;
+}
+
+/** Point `fraction` (0..1) of the way along the path by distance (`segments[*].seconds` assume walking, so not by time). */
+export function pointAtFraction(path: PathView, fraction: number): MapPoint {
+  const { points, segments } = path;
+  const first = points[0];
+  if (!first) return { x: 0, y: 0 };
+  const total = segments.reduce((sum, s) => sum + s.distance_km, 0);
+  let left = Math.min(1, Math.max(0, fraction)) * total;
+  for (const [i, seg] of segments.entries()) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (!a || !b) break;
+    if (left <= seg.distance_km)
+      return seg.distance_km > 0 ? lerp(a, b, left / seg.distance_km) : b;
+    left -= seg.distance_km;
+  }
+  return points[points.length - 1] ?? first;
 }

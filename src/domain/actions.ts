@@ -16,6 +16,7 @@ export const ACTION_IDS = [
   'rest',
   'contribute_event',
   'approach_nearby',
+  'set_move_mode',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -26,12 +27,13 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `replace_unit` = pending capture's id, plus `replace_target_id` = the army unit to release;
  * `set_tactic` = `attack|balanced|retreat`; `cancel_move` and `rest` take none.
  * `approach_nearby`: `target_id` = `nearby.entries[].id`.
+ * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
   action_id: ActionId;
   /** `move_to_point` destination (0..100 map coordinates). */
   target?: MapPoint;
-  /** Travel mode of a point move; absent means `walk`. */
+  /** Travel mode: of a move (`move_to_point`, `move_to_location`, `approach_nearby`) or the `set_move_mode` target; absent means `walk`. */
   mode?: MoveMode;
   target_id?: string;
   /** Only `replace_unit` uses it. */

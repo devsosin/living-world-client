@@ -74,8 +74,9 @@ describe('server world fixtures (protocol/fixtures/world)', () => {
     } as ActionRequest);
     expect(run.body).toMatchObject({ status: 'accepted' });
     const s = world.snapshot();
-    expect(s.movement?.path.mode).toBe('run');
-    expect(s.character.stamina?.current).toBe(70);
+    expect(s.movement?.mode).toBe('run');
+    expect(s.movement?.mode_switch).toBeDefined();
+    expect(s.character.stamina?.current).toBe(80);
   });
 
   it('EVENT_NOT_ACTIVE: contributing to a proposed event is rejected like the fixture', () => {

@@ -40,6 +40,8 @@ const KIND_LABELS: Record<EventKind, string> = {
   war_report: '전황',
   narration: '길',
   catch_up_completed: '요약',
+  move_mode_changed: '이동 수단',
+  chief_action: '세력',
 };
 
 export function eventLabel(kind: EventKind): string {
@@ -79,6 +81,8 @@ export function isEventHighlighted(event: WorldEvent): boolean {
     const { type } = event.payload.cause;
     return type === 'tamed_pending' || type === 'pending_auto_released';
   }
+  // The player did not choose this one: running out of breath is worth noticing.
+  if (event.kind === 'move_mode_changed') return event.payload.reason === 'stamina_depleted';
   return isHighlighted(event.kind);
 }
 

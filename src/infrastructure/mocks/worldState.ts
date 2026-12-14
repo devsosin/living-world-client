@@ -29,6 +29,10 @@ export interface WorldState {
   pending: Unit[];
   tactic: Tactic;
   movement: Movement | null;
+  /** Share of the move done at a game second; the constant-speed base of the progress (`runMode`). */
+  moveAnchor: { t: number; p: number } | null;
+  /** Game second the stamina was last brought up to date. */
+  staminaAt: number;
   encounter: Encounter | null;
   idempotency: Idempotency;
   /** Current game seconds; set by `MockWorld` so state-only helpers (available actions) can ask. */
@@ -68,6 +72,8 @@ export function createState(now: number, slotLimit: number): WorldState {
     pending: [],
     tactic: 'balanced',
     movement: null,
+    moveAnchor: null,
+    staminaAt: START_GAME_SECONDS,
     encounter: null,
     idempotency: new Idempotency(),
     clock: () => START_GAME_SECONDS,
@@ -105,7 +111,7 @@ export function narrate(state: WorldState, payload: Narration): void {
 }
 
 export function availableActions(state: WorldState): ActionId[] {
-  if (state.movement) return ['cancel_move', 'set_tactic'];
+  if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic'];
   const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic', 'rest'];
   if (state.pending.length > 0) {
     actions.push(state.units.length < state.slotLimit ? 'enlist_unit' : 'replace_unit');

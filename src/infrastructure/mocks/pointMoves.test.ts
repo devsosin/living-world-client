@@ -52,7 +52,7 @@ describe('mock path preview and move_to_point', () => {
     const s0 = world.snapshot();
     const { path } = s0.movement!;
     expect(path).toBeDefined();
-    expect(s0.available_actions).toEqual(['cancel_move', 'set_tactic']);
+    expect(s0.available_actions).toEqual(['cancel_move', 'set_move_mode', 'set_tactic']);
     advance(path!.total_seconds / 6 / 2);
     const mid = world.snapshot().movement!;
     expect(mid.progress).toBeGreaterThan(0.4);

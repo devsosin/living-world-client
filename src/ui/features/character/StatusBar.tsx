@@ -1,5 +1,6 @@
 import { positionLabel } from '@/domain/characterView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+import { MoveModeToggle } from './MoveModeToggle';
 import { GameClock } from '@/ui/common/GameClock';
 
 /** Compact location / HP / time strip kept above every mobile tab. Read-only. */
@@ -18,7 +19,17 @@ export function StatusBar({ className }: { className?: string }) {
           <span aria-label="HP" className="whitespace-nowrap tabular-nums">
             HP {data.character.hp}/{data.character.stats.max_hp}
           </span>
+          {data.character.stamina && (
+            <span aria-label="스태미나" className="whitespace-nowrap tabular-nums">
+              스태 {data.character.stamina.current}/{data.character.stamina.max}
+            </span>
+          )}
           <GameClock clock={data.clock} />
+          {data.movement && (
+            <div className="basis-full">
+              <MoveModeToggle snapshot={data} />
+            </div>
+          )}
         </>
       ) : (
         <span className="text-neutral-400">불러오는 중…</span>

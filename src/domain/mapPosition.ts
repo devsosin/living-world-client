@@ -2,7 +2,7 @@ import type { Position } from './character';
 import type { GameMap, Location, MapPoint, Route } from './map';
 import type { Movement } from './movement';
 import { routeTravel } from './routeTravel';
-import { pathFraction, sampleAt, type PathView } from './path';
+import { pathFraction, pointAtFraction, sampleAt, type PathView } from './path';
 import type { GameSeconds, LocationId } from './types';
 
 /** Where the player is drawn: on a node, on a bare point, or part-way along a route or path. */
@@ -47,6 +47,26 @@ export function lerp(a: MapPoint, b: MapPoint, t: number): MapPoint {
 }
 
 /**
+ * Share of a move done at `now` once the walking timetable (`segments[*].seconds`) no longer
+ * holds: running or a mode switch makes those seconds wrong (they stay the walking ones). Then the
+ * server's `progress` at `readAt` is the anchor and the rest is spread evenly up to the
+ * server-sent `arrives_at_seconds`. Null while the timetable is still right (plain walk).
+ */
+export function movementFraction(
+  m: Movement,
+  now: GameSeconds,
+  readAt: GameSeconds | undefined,
+): number | null {
+  const planned = m.arrives_at_seconds - m.started_at_seconds;
+  const stale =
+    m.mode === 'run' || m.mode_switch !== undefined || Math.abs(planned - m.path.total_seconds) > 1;
+  if (!stale || m.progress === undefined || readAt === undefined) return null;
+  const span = m.arrives_at_seconds - readAt;
+  if (span <= 0 || now >= m.arrives_at_seconds) return 1;
+  return clamp01(m.progress + (1 - m.progress) * clamp01((now - readAt) / span));
+}
+
+/**
  * Mirror of the server's `GameMap::point_at`: fraction = elapsed / route seconds, clamped.
  * Past 1 the marker waits at `to`; arrival is only real once the server confirms it.
  */
@@ -55,8 +75,22 @@ export function placePlayer(
   position: Position,
   gameSeconds: GameSeconds,
   movement: Movement | null = null,
+  /** Game second the snapshot was read at; anchors `movement.progress` (see `movementFraction`). */
+  readAt?: GameSeconds,
 ): PlayerPlace | null {
   if (movement) {
+    const fraction = movementFraction(movement, gameSeconds, readAt);
+    if (fraction !== null) {
+      return {
+        kind: 'path',
+        path: movement.path,
+        from: movement.from,
+        to: movement.to,
+        fraction,
+        moving: true,
+        point: pointAtFraction(movement.path, fraction),
+      };
+    }
     const elapsed = gameSeconds - movement.started_at_seconds;
     return {
       kind: 'path',

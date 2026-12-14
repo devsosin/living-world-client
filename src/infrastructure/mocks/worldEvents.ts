@@ -101,7 +101,7 @@ const WAR_REPORTS: Record<'ongoing' | 'ended', WarReport> = {
       { faction: 'arden_kingdom', troops: 540, morale: 70, losses: 60 },
       { faction: 'redfang_orcs', troops: 350, morale: 55, losses: 50 },
     ],
-    front: 0.4,
+    front: 0.6,
     status: 'ongoing',
   },
   ended: {
@@ -111,7 +111,7 @@ const WAR_REPORTS: Record<'ongoing' | 'ended', WarReport> = {
       { faction: 'arden_kingdom', troops: 480, morale: 65, losses: 120 },
       { faction: 'redfang_orcs', troops: 210, morale: 20, losses: 190 },
     ],
-    front: 0.9,
+    front: 1,
     status: 'ended',
     outcome: 'occupied',
   },
