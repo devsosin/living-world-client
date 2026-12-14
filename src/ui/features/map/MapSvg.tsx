@@ -3,7 +3,9 @@ import type { MapPoint } from '@/domain/map';
 import type { LocationId } from '@/domain/types';
 import { Fixed } from './Fixed';
 import { PathLayer } from './PathLayer';
+import { IncidentPins } from './IncidentPins';
 import { TerrainLayer } from './TerrainLayer';
+import { TerritoryLayer } from './TerritoryLayer';
 import { nearestMarker, screenToMap } from './screenToMap';
 import { SHAPE_LABEL, type MapView, type NodeMarker, type NodeShape } from './mapView';
 import { LABEL_PX, placeLabels, type PlacedLabel } from './labelLayout';
@@ -14,6 +16,8 @@ interface Props {
   onSelectNode: (id: LocationId) => void;
   /** A tap/click on open ground (not on a node), in map coordinates. */
   onPickPoint: (point: MapPoint) => void;
+  /** A tap on an event pin (the map only forwards the id). */
+  onSelectIncident: (id: string) => void;
 }
 
 const R = 3.2;
@@ -106,7 +110,7 @@ function NodeLabel({
  * SVG renderer for a `MapView`. Clicks only choose a target; the move itself is confirmed in the
  * panel below the map and nothing here is sent to the server.
  */
-export function MapSvg({ view, onSelectNode, onPickPoint }: Props) {
+export function MapSvg({ view, onSelectNode, onPickPoint, onSelectIncident }: Props) {
   const fitPoints = useMemo(
     () => [...view.nodes.map((n) => n.point), ...(view.player ? [view.player.point] : [])],
     [view.nodes, view.player],
@@ -153,6 +157,7 @@ export function MapSvg({ view, onSelectNode, onPickPoint }: Props) {
       >
         <g ref={layerRef}>
           <TerrainLayer terrain={view.terrain} />
+          <TerritoryLayer shades={view.territories} />
           {view.routes.map((r) => (
             <line
               key={r.id}
@@ -181,6 +186,7 @@ export function MapSvg({ view, onSelectNode, onPickPoint }: Props) {
               );
             })}
           </g>
+          <IncidentPins pins={view.pins} onSelect={onSelectIncident} />
           {view.player && (
             <g
               data-testid="player-marker"
