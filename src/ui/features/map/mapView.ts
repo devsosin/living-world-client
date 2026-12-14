@@ -2,6 +2,15 @@ import type { GameMap, LocationKind, MapPoint, Terrain } from '@/domain/map';
 import type { PlayerPlace } from '@/domain/mapPosition';
 import type { PathView } from '@/domain/path';
 import type { LocationId } from '@/domain/types';
+import {
+  incidentPins,
+  legendFactions,
+  territoryShades,
+  type IncidentPin,
+  type LegendFaction,
+  type TerritoryShade,
+} from '@/domain/territoryView';
+import type { Incident, WorldView } from '@/domain/world';
 
 /**
  * Renderer-neutral data for the map: what to draw, with no SVG or React in it. `MapSvg` is one
@@ -56,6 +65,15 @@ export interface MapOverlay {
 
 export const NO_OVERLAY: MapOverlay = { target: null, preview: null };
 
+/** Server world state to draw over the map, with the player's layer choices. */
+export interface MapLayerInput {
+  world: WorldView | undefined;
+  territory: boolean;
+  incidents: boolean;
+}
+
+export const NO_LAYERS: MapLayerInput = { world: undefined, territory: false, incidents: false };
+
 export interface MapView {
   terrain: Terrain | null;
   trail: Trail | null;
@@ -63,6 +81,13 @@ export interface MapView {
   nodes: NodeMarker[];
   routes: RouteLine[];
   player: PlayerMarker | null;
+  /** Region tint by controller (empty when the layer is off or the server sent no territories). */
+  territories: TerritoryShade[];
+  /** Controllers present in `territories`, for the legend. */
+  factions: LegendFaction[];
+  /** Whether any shaded region is contested (legend hatch entry). */
+  hasContested: boolean;
+  pins: IncidentPin[];
 }
 
 const STRONGHOLD_KINDS: LocationKind[] = ['settlement', 'stronghold'];
@@ -84,6 +109,7 @@ export function buildMapView(
   selected: LocationId | null,
   locationName: (id: LocationId) => string,
   overlay: MapOverlay = NO_OVERLAY,
+  layers: MapLayerInput = NO_LAYERS,
 ): MapView {
   const contested = new Set(map.regions.filter((r) => r.contested).map((r) => r.id));
   const pointOf = new Map(map.locations.map((l) => [l.id, l.point]));
@@ -135,7 +161,13 @@ export function buildMapView(
       moving: place.moving,
     };
   }
+  const territories = layers.territory ? territoryShades(map, layers.world) : [];
+  const open: Incident[] = layers.incidents ? (layers.world?.events ?? []) : [];
   return {
+    territories,
+    factions: legendFactions(territories),
+    hasContested: territories.some((t) => t.contested),
+    pins: incidentPins(map, open),
     terrain: map.terrain ?? null,
     trail,
     target: overlay.target,

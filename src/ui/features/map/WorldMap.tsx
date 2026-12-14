@@ -4,6 +4,8 @@ import { findLocation, placePlayer } from '@/domain/mapPosition';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { LocationId } from '@/domain/types';
 import { SNAPSHOT_KEY, useSnapshot } from '@/ui/hooks/useSnapshot';
+import { useUiStore } from '@/ui/hooks/useUiStore';
+import { LayerToggles } from './LayerToggles';
 import { MapLegend } from './MapLegend';
 import { MapSvg } from './MapSvg';
 import { MovePanel } from './MovePanel';
@@ -40,7 +42,11 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<LocationId | null>(null);
   const flow = useMoveFlow(snapshot);
-  const { map, character, movement } = snapshot;
+  const layers = useUiStore((s) => s.mapLayers);
+  const setTab = useUiStore((s) => s.setMobileTab);
+  const setNewsOpen = useUiStore((s) => s.setNewsOpen);
+  const focusIncident = useUiStore((s) => s.focusIncident);
+  const { map, character, movement, world } = snapshot;
   const gameSeconds = useGameSeconds(
     snapshot.clock,
     receivedAtMs,
@@ -59,8 +65,22 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
   const view = useMemo(() => {
     const place = placePlayer(map, character.position, gameSeconds, movement);
     const name = (id: LocationId) => findLocation(map, id)?.name ?? id;
-    return buildMapView(map, place, selected, name, { target: marker, preview: path });
-  }, [map, character.position, gameSeconds, movement, selected, marker, path]);
+    return buildMapView(
+      map,
+      place,
+      selected,
+      name,
+      { target: marker, preview: path },
+      { world, territory: layers.territory, incidents: layers.incidents },
+    );
+  }, [map, character.position, gameSeconds, movement, selected, marker, path, world, layers]);
+
+  // Pins only point at the news card: the phone shows it in the play tab, desktop beside the map.
+  const showIncident = (id: string) => {
+    focusIncident(id);
+    setNewsOpen(true);
+    setTab('play');
+  };
 
   return (
     <>
@@ -75,11 +95,17 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
             setSelected(null);
             if (flow.enabled) flow.select(point);
           }}
+          onSelectIncident={showIncident}
         />
       </div>
       <MovePanel flow={flow} />
       <NodeInfo map={map} selected={selected} />
-      <MapLegend terrain={map.terrain !== undefined} />
+      <LayerToggles hasWorld={world !== undefined} />
+      <MapLegend
+        terrain={map.terrain !== undefined}
+        factions={view.factions}
+        hasContested={view.hasContested}
+      />
     </>
   );
 }
