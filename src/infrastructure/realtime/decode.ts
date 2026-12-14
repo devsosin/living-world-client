@@ -1,4 +1,4 @@
-import type { WorldEvent } from '@/domain/events';
+import type { CatchUp, CatchUpHighlight, WorldEvent } from '@/domain/events';
 import type { Nearby } from '@/domain/nearby';
 import { decodeNearby } from '@/infrastructure/http/decode';
 import type { WorldSnapshot } from '@/domain/snapshot';
@@ -30,6 +30,7 @@ const EVENT_KINDS = new Set([
   'territory_changed',
   'war_report',
   'narration',
+  'catch_up_completed',
 ]);
 const NEARBY_FRAME_KIND = 'nearby_updated';
 const BATTLE_KINDS = new Set(['battle_frame', 'battle_snapshot']);
@@ -83,17 +84,43 @@ export function decodeEvent(body: unknown): WorldEvent | null {
   if (!isObject(body) || typeof body.kind !== 'string' || !EVENT_KINDS.has(body.kind)) return null;
   if (
     !isSeq(body.seq) ||
-    // narration does not bump state_version, so it is not required there
-    (body.kind !== 'narration' && !isSeq(body.state_version)) ||
+    // narration and catch-up summaries do not bump state_version, so it is not required there
+    (body.kind !== 'narration' &&
+      body.kind !== 'catch_up_completed' &&
+      !isSeq(body.state_version)) ||
     !isObject(body.payload) ||
     typeof body.text !== 'string' ||
     (body.kind === 'battle_started' && !isBattleStart(body.payload))
   ) {
     return null;
   }
+  if (body.kind === 'catch_up_completed') {
+    const payload = decodeCatchUp(body.payload);
+    return payload ? ({ ...body, payload } as unknown as WorldEvent) : null;
+  }
   if (body.kind === 'battle_ended') {
     const payload = decodeBattleEnd(body.payload);
     return payload ? ({ ...body, payload } as unknown as WorldEvent) : null;
   }
   return body as unknown as WorldEvent;
+}
+
+/** Summary payload; malformed highlight items are dropped, a missing list is empty. Null if unusable. */
+function decodeCatchUp(p: Record<string, unknown>): CatchUp | null {
+  if (typeof p.away_game_seconds !== 'number' || !Number.isFinite(p.away_game_seconds)) return null;
+  const items = Array.isArray(p.highlights) ? (p.highlights as unknown[]) : [];
+  const highlights = items.filter(
+    (h): h is CatchUpHighlight =>
+      isObject(h) && typeof h.text === 'string' && typeof h.importance === 'number',
+  );
+  return {
+    reason: typeof p.reason === 'string' ? p.reason : 'reconnect',
+    away_game_seconds: p.away_game_seconds,
+    from_seq: isSeq(p.from_seq) ? p.from_seq : 0,
+    highlights: highlights.map((h) => ({
+      ...h,
+      kind: typeof h.kind === 'string' ? h.kind : 'other',
+    })),
+    ...(typeof p.omitted === 'number' ? { omitted: p.omitted } : {}),
+  };
 }
