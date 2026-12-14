@@ -42,6 +42,9 @@ const KIND_LABELS: Record<EventKind, string> = {
   catch_up_completed: '요약',
   move_mode_changed: '이동 수단',
   chief_action: '세력',
+  rest_started: '휴식',
+  rest_ended: '휴식',
+  move_paused: '멈춤',
 };
 
 export function eventLabel(kind: EventKind): string {
@@ -57,7 +60,8 @@ export function isHighlighted(kind: EventKind): boolean {
     kind === 'battle_ended' ||
     kind === 'world_event_started' ||
     kind === 'world_event_resolved' ||
-    kind === 'territory_changed'
+    kind === 'territory_changed' ||
+    kind === 'move_paused'
   );
 }
 
@@ -69,6 +73,8 @@ const CAUSE_LABELS: Partial<Record<StateChangeCause['type'], string>> = {
 
 /** Chip label of a log entry; `state_changed` is refined by its cause (pending flow). */
 export function eventTag(event: WorldEvent): string {
+  // The server continued a move after a won battle.
+  if (event.kind === 'move_started' && event.payload.resumed) return '이동을 이어 간다';
   if (event.kind === 'state_changed') {
     return CAUSE_LABELS[event.payload.cause.type] ?? eventLabel(event.kind);
   }

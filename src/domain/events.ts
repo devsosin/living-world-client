@@ -4,6 +4,7 @@ import type { MapPoint } from './map';
 import type { Stamina } from './character';
 import type { MoveMode, MoveSwitch } from './path';
 import type { Encounter, Movement } from './movement';
+import type { PausedMove, RestEndReason, RestPlace } from './rest';
 import type { Incident, IncidentOutcome, TerritoryChange, WarReport } from './world';
 import type { EntityId, EventSeq, LocationId, StateVersion } from './types';
 
@@ -107,7 +108,20 @@ export type EventBody =
   | { kind: 'territory_changed'; payload: TerritoryChange }
   | { kind: 'war_report'; payload: WarReport }
   | { kind: 'move_mode_changed'; payload: ModeChange }
-  | { kind: 'chief_action'; payload: ChiefAction };
+  | { kind: 'chief_action'; payload: ChiefAction }
+  | {
+      kind: 'rest_started';
+      payload: {
+        place: RestPlace;
+        started_at_seconds: number;
+        full_at_seconds: number;
+        hp: number;
+        mp: number;
+      };
+    }
+  | { kind: 'rest_ended'; payload: { reason: RestEndReason; hp: number; mp: number } }
+  /** A move stopped after a battle; the snapshot's `paused_move` without `mode`. */
+  | { kind: 'move_paused'; payload: Omit<PausedMove, 'mode'> };
 
 export type EventKind = EventBody['kind'];
 

@@ -4,6 +4,7 @@ import type { Character } from '@/domain/character';
 import type { EventBody, Narration, WorldEvent } from '@/domain/events';
 import type { WorldView } from '@/domain/world';
 import type { Encounter, Movement } from '@/domain/movement';
+import type { PausedMove, Rest } from '@/domain/rest';
 import { canApproach } from './nearbyWorld';
 import { Idempotency, type MockResponse } from './idempotency';
 import {
@@ -34,6 +35,13 @@ export interface WorldState {
   /** Game second the stamina was last brought up to date. */
   staminaAt: number;
   encounter: Encounter | null;
+  /** Resting since a game second (server `rest`), with the HP/MP it started from. */
+  rest: Rest | null;
+  restFrom: { hp: number; mp: number } | null;
+  /** Move stopped after a battle, waiting for `resume_move` (server `paused_move`). */
+  pausedMove: PausedMove | null;
+  /** `continue_after_battle` of the current move (server default: true). */
+  continueAfterBattle: boolean;
   idempotency: Idempotency;
   /** Current game seconds; set by `MockWorld` so state-only helpers (available actions) can ask. */
   clock: () => number;
@@ -75,6 +83,10 @@ export function createState(now: number, slotLimit: number): WorldState {
     moveAnchor: null,
     staminaAt: START_GAME_SECONDS,
     encounter: null,
+    rest: null,
+    restFrom: null,
+    pausedMove: null,
+    continueAfterBattle: true,
     idempotency: new Idempotency(),
     clock: () => START_GAME_SECONDS,
     narrated: new Set(),
@@ -112,7 +124,12 @@ export function narrate(state: WorldState, payload: Narration): void {
 
 export function availableActions(state: WorldState): ActionId[] {
   if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic'];
-  const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic', 'rest'];
+  const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic'];
+  const { hp, mp, stats } = state.character;
+  if (!state.rest && !state.encounter && (hp < stats.max_hp || mp < stats.max_mp)) {
+    actions.push('rest');
+  }
+  if (state.pausedMove) actions.push('resume_move');
   if (state.pending.length > 0) {
     actions.push(state.units.length < state.slotLimit ? 'enlist_unit' : 'replace_unit');
   }

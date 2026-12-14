@@ -4,6 +4,7 @@ import { actionLabel, needsTarget, railActions, railShortcuts } from '@/domain/a
 import type { ActionId } from '@/domain/actions';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import { ContinueAfterBattleToggle } from '@/ui/common/ContinueAfterBattleToggle';
 import { MovePicker } from './MovePicker';
 import { ReleasePicker } from './pickers';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
@@ -22,6 +23,7 @@ export function ActionRail({ className }: { className?: string }) {
   const { submit, pending, rejection } = useGuardedSubmit();
   const [picking, setPicking] = useState<ActionId | null>(null);
 
+  const continueAfterBattle = useUiStore((s) => s.continueAfterBattle);
   const setTab = useUiStore((s) => s.setMobileTab);
   const actions = data ? railActions(data) : [];
   const toggle = data ? moveModeToggle(data) : null;
@@ -31,7 +33,16 @@ export function ActionRail({ className }: { className?: string }) {
   const active = picking && actions.includes(picking) ? picking : null;
   const close = () => setPicking(null);
   const send = (id: ActionId) => (targetId: string) =>
-    submit({ action_id: id, target_id: targetId }, close);
+    submit(
+      {
+        action_id: id,
+        target_id: targetId,
+        ...(id === 'move_to_location' && !continueAfterBattle
+          ? { continue_after_battle: false }
+          : {}),
+      },
+      close,
+    );
   const pickerProps = { snapshot: data, disabled: pending, onClose: close };
 
   return (
@@ -77,7 +88,10 @@ export function ActionRail({ className }: { className?: string }) {
             ))}
           </div>
           {active === 'move_to_location' && (
-            <MovePicker {...pickerProps} onPick={send('move_to_location')} />
+            <>
+              <ContinueAfterBattleToggle disabled={pending} />
+              <MovePicker {...pickerProps} onPick={send('move_to_location')} />
+            </>
           )}
           {active === 'release_unit' && (
             <ReleasePicker {...pickerProps} onPick={send('release_unit')} />

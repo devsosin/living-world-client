@@ -31,6 +31,9 @@ const EVENT_KINDS = new Set([
   'war_report',
   'move_mode_changed',
   'chief_action',
+  'rest_started',
+  'rest_ended',
+  'move_paused',
   'narration',
   'catch_up_completed',
 ]);

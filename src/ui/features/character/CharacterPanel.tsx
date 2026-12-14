@@ -1,11 +1,20 @@
 import { characterStatus, positionLabel } from '@/domain/characterView';
+import { shownVitals } from '@/domain/rest';
+import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { MoveModeToggle } from './MoveModeToggle';
+import { RestStatus } from './RestStatus';
 import { StatMeter } from './StatMeter';
 
 /** Read-only view of the server snapshot: no control here sends a command. */
 export function CharacterPanel() {
-  const { data, isPending, isError, refetch, isFetching } = useSnapshot();
+  const { data, isPending, isError, refetch, isFetching, dataUpdatedAt } = useSnapshot();
+  // Between snapshots the bars follow a straight line to `full_at_seconds`; each snapshot corrects it.
+  const now = useGameSeconds(
+    data?.clock ?? { game_time_seconds: 0, time_scale: 1, server_time_ms: 0 },
+    dataUpdatedAt,
+    !!data?.rest,
+  );
 
   if (isPending)
     return (
@@ -29,7 +38,8 @@ export function CharacterPanel() {
     );
   }
 
-  const { character: c, map } = data;
+  const { character: c, map, rest } = data;
+  const vitals = shownVitals(c, rest, data.clock.game_time_seconds, now);
   return (
     <section aria-label="캐릭터" className="flex flex-col gap-3 p-3">
       <header>
@@ -39,8 +49,8 @@ export function CharacterPanel() {
         </p>
       </header>
       <div className="flex flex-col gap-1">
-        <StatMeter label="HP" value={c.hp} max={c.stats.max_hp} barClass="bg-red-500" />
-        <StatMeter label="MP" value={c.mp} max={c.stats.max_mp} barClass="bg-blue-500" />
+        <StatMeter label="HP" value={vitals.hp} max={c.stats.max_hp} barClass="bg-red-500" />
+        <StatMeter label="MP" value={vitals.mp} max={c.stats.max_mp} barClass="bg-blue-500" />
         {c.stamina && (
           <StatMeter
             label="스태"
@@ -51,6 +61,7 @@ export function CharacterPanel() {
           />
         )}
       </div>
+      {rest && <RestStatus rest={rest} now={now} />}
       <MoveModeToggle snapshot={data} />
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-neutral-400">골드</dt>

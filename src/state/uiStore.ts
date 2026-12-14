@@ -29,6 +29,9 @@ export interface UiState {
   /** Map layers shown over the terrain. */
   mapLayers: MapLayers;
   setMapLayer(layer: keyof MapLayers, on: boolean): void;
+  /** "전투 후 계속 이동": sent with the next move (server default: on). */
+  continueAfterBattle: boolean;
+  setContinueAfterBattle(on: boolean): void;
   /** WebSocket link state (client-side fact, not game state). */
   connection: ConnectionStatus;
   setConnection(status: ConnectionStatus): void;
@@ -49,6 +52,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   dismissCatchUp: (seq) => set((s) => ({ dismissedCatchUp: Math.max(s.dismissedCatchUp, seq) })),
   mapLayers: { territory: true, incidents: true },
   setMapLayer: (layer, on) => set((s) => ({ mapLayers: { ...s.mapLayers, [layer]: on } })),
+  continueAfterBattle: true,
+  setContinueAfterBattle: (continueAfterBattle) => set({ continueAfterBattle }),
   connection: 'idle',
   setConnection: (connection) => set({ connection }),
 }));

@@ -2,6 +2,7 @@ import type { WorldEvent } from '@/domain/events';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { CatchUpCard } from './CatchUpCard';
+import { PausedMoveCard } from './PausedMoveCard';
 import { LogEntry } from './LogEntry';
 import { useStickToBottom } from './useStickToBottom';
 
@@ -20,6 +21,7 @@ export function PlayLog({ className }: { className?: string }) {
   const { ref, onScroll } = useStickToBottom(events.length);
   return (
     <section aria-label="플레이 로그" className={`flex min-h-0 flex-col ${className ?? ''}`}>
+      <PausedMoveCard />
       {card && <CatchUpCard catchUp={card.payload} onDismiss={() => dismiss(card.seq)} />}
       <div
         ref={ref}

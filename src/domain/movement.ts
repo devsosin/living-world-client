@@ -21,6 +21,8 @@ export interface Movement {
   mode?: MoveMode;
   /** Planned change of mode (stamina runs out at `at_seconds`); absent when none is planned. */
   mode_switch?: MoveSwitch;
+  /** `move_started` only: the server continued a move after a won battle. */
+  resumed?: boolean;
 }
 
 /** Someone met on arrival. Combat and taming are a separate contract (client#8). */
