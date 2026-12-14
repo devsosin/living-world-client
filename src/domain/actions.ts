@@ -1,5 +1,7 @@
 import { BATTLE_ERROR_STATUS } from './battle/errors';
+import type { EquipSlot } from './items';
 import type { MapPoint } from './map';
+import type { BulkFilter, TrapChoice } from './places';
 import type { MoveMode, PathView } from './path';
 import type { ContributionKind } from './world';
 import type { GameSeconds, StateVersion } from './types';
@@ -18,6 +20,26 @@ export const ACTION_IDS = [
   'approach_nearby',
   'set_move_mode',
   'resume_move',
+  // PHASE 2
+  'equip_item',
+  'unequip_item',
+  'use_item',
+  'discard_item',
+  'claim_loot',
+  'choose_starting_weapon',
+  'choose_class',
+  'advance_class',
+  'investigate_sign',
+  'enter_dungeon',
+  'choose_room',
+  'resolve_trap',
+  'use_rest_room',
+  'leave_dungeon',
+  'buy_item',
+  'sell_item',
+  'sell_bulk',
+  'recruit_mercenary',
+  'dismiss_unit',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -29,6 +51,11 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `set_tactic` = `attack|balanced|retreat`; `cancel_move` and `rest` take none.
  * `approach_nearby`: `target_id` = `nearby.entries[].id`.
  * `resume_move` (only with a `paused_move`) takes none.
+ * PHASE 2: `equip_item` = item id + `slot`; `unequip_item` = `slot`; `use_item`/`claim_loot` = item id;
+ * `discard_item`/`buy_item`/`sell_item` = item id + `count`; `sell_bulk` = `filter`;
+ * `choose_starting_weapon` = item id; `choose_class`/`advance_class` = job (from `class_options`);
+ * `enter_dungeon` = dungeon id; `choose_room` = room id; `resolve_trap` = `choice`;
+ * `recruit_mercenary` = candidate id; `dismiss_unit` = unit id.
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
@@ -45,6 +72,14 @@ export interface ActionDraft {
   amount?: number;
   /** `move_to_location` / `move_to_point`: keep going after a won battle; the server defaults to true, so only `false` is sent. */
   continue_after_battle?: boolean;
+  /** `equip_item` target slot / `unequip_item` slot. */
+  slot?: EquipSlot;
+  /** `discard_item`, `buy_item`, `sell_item`: how many. */
+  count?: number;
+  /** `resolve_trap` */
+  choice?: TrapChoice;
+  /** `sell_bulk` */
+  filter?: BulkFilter;
 }
 
 /** Wire request body of `POST /worlds/{id}/actions`. */
@@ -78,6 +113,21 @@ export const ERROR_STATUS = {
   TARGET_NOT_FOUND: 404,
   /** `contribute_event` on an event that is not `active`. */
   EVENT_NOT_ACTIVE: 422,
+  // PHASE 2
+  BAG_FULL: 422,
+  ITEM_NOT_FOUND: 404,
+  LEVEL_TOO_LOW: 422,
+  SLOT_MISMATCH: 422,
+  NOT_ENOUGH_GOLD: 422,
+  NOT_AT_SHOP: 422,
+  NOTHING_TO_INVESTIGATE: 422,
+  DUNGEON_COOLDOWN: 422,
+  ALREADY_IN_DUNGEON: 422,
+  NOT_IN_DUNGEON: 422,
+  ROOM_NOT_AVAILABLE: 422,
+  STARTING_WEAPON_ALREADY_CHOSEN: 422,
+  SKILL_REQUIREMENT_NOT_MET: 422,
+  CLASS_REQUIREMENT_NOT_MET: 422,
   ...BATTLE_ERROR_STATUS,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;
