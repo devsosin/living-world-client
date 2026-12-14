@@ -13,7 +13,13 @@ import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
  * the button exists only while the server offers `set_move_mode`, and the mode on screen changes
  * only when the next snapshot confirms it (no optimistic switch).
  */
-export function MoveModeToggle({ snapshot }: { snapshot: WorldSnapshot }) {
+export function MoveModeToggle({
+  snapshot,
+  className = '',
+}: {
+  snapshot: WorldSnapshot;
+  className?: string;
+}) {
   const { submit, pending, rejection } = useGuardedSubmit();
   const { movement } = snapshot;
   if (!movement) return null;
@@ -21,7 +27,7 @@ export function MoveModeToggle({ snapshot }: { snapshot: WorldSnapshot }) {
   const toggle = moveModeToggle(snapshot);
   const switchText = modeSwitchText(movement);
   return (
-    <div aria-label="이동 수단" className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+    <div aria-label="이동 수단" className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs ${className}`}>
       <span
         className={`rounded px-1.5 py-0.5 font-semibold ${mode === 'run' ? 'bg-amber-700 text-white' : 'bg-neutral-700 text-neutral-200'}`}
       >
