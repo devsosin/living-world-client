@@ -110,40 +110,81 @@ export async function fight(page: Page, plan: FightPlan, timeoutMs = 100_000): P
   return log;
 }
 
+export interface SnapshotLite {
+  character: {
+    hp: number;
+    mp: number;
+    stats: { max_hp: number; max_mp: number };
+    stamina?: { current: number; max: number };
+  };
+  army: {
+    units: Array<{
+      id: number;
+      name: string;
+      hp: number;
+      status: string;
+      stats: { max_hp: number };
+    }>;
+  };
+  movement: { mode?: string } | null;
+  encounter: unknown;
+  paused_move?: { reason: string } | null;
+  rest?: { full_at_seconds: number } | null;
+  available_actions: string[];
+  clock: { game_time_seconds: number };
+  world?: { events: unknown[] };
+}
+
+/** The server snapshot: the source of truth the UI is checked against. */
+export async function serverSnapshot(page: Page): Promise<SnapshotLite> {
+  const res = await page.request.get('/api/worlds/dev/snapshot');
+  expect(res.ok()).toBe(true);
+  return (await res.json()) as SnapshotLite;
+}
+
+/**
+ * Waits until the current walk ends (arrived, or a battle is on screen). A battle start is a separate
+ * server event from the arrival, so a finished walk gets a few seconds to turn into a battle.
+ */
+async function waitWalkEnd(page: Page): Promise<'battle' | 'arrived'> {
+  const battle = battleRegion(page);
+  await expect
+    .poll(
+      async () => {
+        if (await battle.isVisible()) return 'battle';
+        const snap = await serverSnapshot(page);
+        // an encounter is announced a moment before its battle_started; keep waiting for it
+        return snap.movement === null && snap.encounter === null ? 'arrived' : 'walking';
+      },
+      { timeout: 60_000, intervals: [300] },
+    )
+    .not.toBe('walking');
+  const started = await battle.waitFor({ timeout: 6000 }).then(
+    () => true,
+    () => false,
+  );
+  return started ? 'battle' : 'arrived';
+}
+
 /**
  * Walks to the given points one after another until an encounter starts a battle. A walk is not
  * guaranteed to meet anything (the server rolls it); a finished walk without a battle is not an error.
- * Arrival is read from the server snapshot (`movement` is null again), not from the marker.
+ * Arrival is read from the server snapshot (`movement` is null again), not from the marker. A move the
+ * server resumed on its own after the last battle (continue_after_battle) is waited out, not restarted.
  */
 export async function moveUntilBattle(page: Page, points: Array<[number, number]>) {
   const battle = battleRegion(page);
+  if (await battle.isVisible()) return;
   for (const [x, y] of points) {
-    const accepted = page.waitForResponse(
-      (r) => r.request().method() === 'POST' && r.url().endsWith('/worlds/dev/actions'),
-    );
-    await moveTo(page, x, y);
-    const res = await accepted;
-    expect(res.status(), await res.text()).toBe(200);
-    await expect
-      .poll(
-        async () => {
-          if (await battle.isVisible()) return 'battle';
-          const res = await page.request.get('/api/worlds/dev/snapshot');
-          const snap = (await res.json()) as { movement: unknown; encounter: unknown };
-          // an encounter is announced a moment before its battle_started; keep waiting for it
-          return snap.movement === null && snap.encounter === null ? 'arrived' : 'walking';
-        },
-        { timeout: 60_000, intervals: [300] },
-      )
-      .not.toBe('walking');
-    // the arrival and the battle start are separate server events; give the second one a few seconds
-    if (
-      await battle.waitFor({ timeout: 6000 }).then(
-        () => true,
-        () => false,
-      )
-    )
-      return;
+    if ((await serverSnapshot(page)).movement === null) {
+      const accepted = page.waitForResponse(
+        (r) => r.request().method() === 'POST' && r.url().endsWith('/worlds/dev/actions'),
+      );
+      await moveTo(page, x, y);
+      const res = await accepted;
+      expect(res.status(), await res.text()).toBe(200);
+    }
+    if ((await waitWalkEnd(page)) === 'battle') return;
   }
   throw new Error(`no encounter after ${points.length} walks`);
 }
