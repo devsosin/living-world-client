@@ -1,9 +1,9 @@
 @import 'tailwindcss';
 
 :root {
-  /* Desktop split: left game screen : right reference area */
-  --split-game: 1fr;
-  --split-reference: 1fr;
+  /* Desktop split: left game screen : right reference area (medium: tabs, 5 : 4; wide: 1 : 1) */
+  --split-game: 5fr;
+  --split-reference: 4fr;
   /* Left game screen: character column : play (log) column */
   --game-character: minmax(16rem, 1fr);
   --game-play: 3fr;
@@ -13,7 +13,16 @@
   --ref-bestiary: 1fr;
 }
 
+@media (min-width: 106.25rem) {
+  :root {
+    --split-game: 1fr;
+    --split-reference: 1fr;
+  }
+}
+
 @theme {
+  /* Wide (21:9-class) desktop: from here the three reference panels sit stacked; below it they are tabs. */
+  --breakpoint-wide: 106.25rem;
   --font-sans: 'Pretendard', system-ui, sans-serif;
 }
 
@@ -21,6 +30,18 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+/* The app fits the viewport; only inner panels scroll. #root is the containing block of absolutely
+   positioned descendants (e.g. .sr-only) so they can never stretch the document, and clips them. */
+html,
+body {
+  overflow: hidden;
+}
+
+#root {
+  position: relative;
+  overflow: hidden;
 }
 
 body {

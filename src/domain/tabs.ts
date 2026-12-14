@@ -24,3 +24,15 @@ export function isGameTab(tab: MobileTabId): boolean {
 export function shownTab(selected: MobileTabId, inBattle: boolean): MobileTabId {
   return inBattle && isGameTab(selected) ? 'play' : selected;
 }
+
+/**
+ * Reference tabs (세계 소식 / 지도 / 도감): the right column on medium desktop widths
+ * (`lg` up to `wide`), where one panel at a time gets the whole column height.
+ */
+export const REF_TABS = [
+  { id: 'news', label: '세계 소식' },
+  { id: 'map', label: '지도' },
+  { id: 'bestiary', label: '도감' },
+] as const;
+
+export type RefTabId = (typeof REF_TABS)[number]['id'];

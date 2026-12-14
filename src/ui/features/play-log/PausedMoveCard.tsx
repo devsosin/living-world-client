@@ -28,7 +28,7 @@ export function PausedMoveCard() {
   return (
     <section
       aria-label="멈춘 이동"
-      className="mx-3 mt-3 shrink-0 rounded border border-amber-700 bg-neutral-800 p-3 text-sm md:mt-10"
+      className="mx-3 mt-3 shrink-0 rounded border border-amber-700 bg-neutral-800 p-3 text-sm lg:mt-10"
     >
       <h3 className="font-semibold text-amber-300">이동이 멈췄다</h3>
       <p className="mt-1 text-neutral-200">{pauseReasonText(paused.reason)}</p>

@@ -12,7 +12,7 @@ interface Props {
 }
 
 const btn =
-  'flex min-h-12 min-w-16 flex-1 flex-col items-center justify-center rounded border px-2 py-1 text-sm md:flex-none md:min-w-24';
+  'flex min-h-12 min-w-16 flex-1 flex-col items-center justify-center rounded border px-2 py-1 text-sm lg:flex-none lg:min-w-24';
 const on = 'border-amber-300 bg-neutral-800 hover:bg-neutral-700';
 const off = 'cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500';
 
@@ -70,7 +70,7 @@ export function SkillBar({ buttons, pending, manual, error, onUse, onAuto }: Pro
           aria-pressed={!manual}
           aria-keyshortcuts="a"
           onClick={onAuto}
-          className={`${btn} ${manual ? on : 'border-neutral-600 bg-neutral-900 text-neutral-300'} md:ml-auto`}
+          className={`${btn} ${manual ? on : 'border-neutral-600 bg-neutral-900 text-neutral-300'} lg:ml-auto`}
         >
           <span>
             <kbd className="mr-1 text-xs text-neutral-400">A</kbd>자동
