@@ -5,8 +5,10 @@ import { GameClock } from '@/ui/common/GameClock';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import { wars as warsOf, type War } from '@/domain/warView';
 import { IncidentCard } from './IncidentCard';
 import { NewsLineItem } from './NewsLineItem';
+import { WarReportCard } from './WarReportCard';
 
 interface Props {
   className?: string;
@@ -21,10 +23,20 @@ interface Props {
  */
 export function WorldNews({ className, compact = false }: Props) {
   const { data } = useSnapshot();
-  const lines = newsLines(useEventLog());
+  const log = useEventLog();
+  const lines = newsLines(log);
   const incidents = openIncidents(data?.world);
+  const wars = warsOf(log);
   if (compact) {
-    return <CompactNews className={className} data={data} incidents={incidents} lines={lines} />;
+    return (
+      <CompactNews
+        className={className}
+        data={data}
+        incidents={incidents}
+        lines={lines}
+        wars={wars}
+      />
+    );
   }
   return (
     <section aria-label="세계 소식" className={`flex min-h-0 flex-col ${className ?? ''}`}>
@@ -37,7 +49,7 @@ export function WorldNews({ className, compact = false }: Props) {
         )}
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 py-2">
-        <NewsBody data={data} incidents={incidents} lines={lines} />
+        <NewsBody data={data} incidents={incidents} lines={lines} wars={wars} />
       </div>
     </section>
   );
@@ -47,13 +59,14 @@ interface BodyProps {
   data: WorldSnapshot | undefined;
   incidents: Incident[];
   lines: NewsLine[];
+  wars: War[];
 }
 
-function NewsBody({ data, incidents, lines }: BodyProps) {
+function NewsBody({ data, incidents, lines, wars }: BodyProps) {
   const focused = useUiStore((s) => s.focusedIncident);
   if (!data) return null;
   const regionName = (id: string) => data.map.regions.find((r) => r.id === id)?.name ?? id;
-  if (incidents.length === 0 && lines.length === 0) {
+  if (incidents.length === 0 && lines.length === 0 && wars.length === 0) {
     return <p className="py-4 text-center text-neutral-400">소식이 아직 없습니다.</p>;
   }
   return (
@@ -68,6 +81,19 @@ function NewsBody({ data, incidents, lines }: BodyProps) {
               clock={data.clock}
               highlighted={focused === e.id}
               canContribute={data.available_actions.includes('contribute_event')}
+            />
+          ))}
+        </ul>
+      )}
+      {wars.length > 0 && (
+        <ul aria-label="국경전" className="mb-2 flex flex-col gap-1.5">
+          {wars.map((w) => (
+            <WarReportCard
+              key={w.eventId}
+              war={w}
+              title={data.world?.events.find((e) => e.id === w.eventId)?.title ?? '국경전'}
+              factions={data.world?.factions ?? []}
+              regionName={regionName}
             />
           ))}
         </ul>
