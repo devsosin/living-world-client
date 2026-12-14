@@ -133,4 +133,47 @@ describe('WorldNews', () => {
       await waitFor(() => expect(toggle).toHaveTextContent('기여 가능'));
     });
   });
+
+  describe('war report (CLT-26)', () => {
+    it('shows no war section before any report', async () => {
+      setup();
+      await screen.findByRole('list', { name: '사건' });
+      expect(screen.queryByRole('list', { name: '국경전' })).not.toBeInTheDocument();
+    });
+
+    it('shows phases in order, sides, front and the final outcome with the territory change', async () => {
+      const { queryClient } = setup();
+      await screen.findByRole('list', { name: '사건' });
+      mockWorld.advanceWorld(); // event starts
+      mockWorld.advanceWorld(); // war phase 2
+      queryClient.setQueryData(EVENT_LOG_KEY, [...mockWorld.events]);
+      const ongoing = await screen.findByRole('list', { name: '국경전' });
+      expect(ongoing).toHaveTextContent('교전 중');
+      expect(ongoing).toHaveTextContent('2단계');
+      expect(ongoing).toHaveTextContent('아르덴 왕국');
+      expect(ongoing).toHaveTextContent('병력 540');
+      expect(screen.getByRole('progressbar', { name: '전선' })).toHaveAttribute(
+        'aria-valuenow',
+        '40',
+      );
+      expect(ongoing).not.toHaveTextContent('결과');
+
+      mockWorld.advanceWorld(); // ended + territory change
+      queryClient.setQueryData(EVENT_LOG_KEY, [...mockWorld.events]);
+      await waitFor(() =>
+        expect(screen.getByRole('list', { name: '국경전' })).toHaveTextContent('결과 점령'),
+      );
+      const card = screen.getByRole('list', { name: '국경전' });
+      expect(card).toHaveTextContent('종료');
+      expect(card).toHaveTextContent('붉은엄니 부족 → 아르덴 왕국');
+      const phases = within(within(card).getByRole('list', { name: '단계별 보고' })).getAllByRole(
+        'listitem',
+      );
+      expect(phases.map((p) => p.textContent)).toEqual([
+        expect.stringContaining('2단계'),
+        expect.stringContaining('4단계'),
+      ]);
+      expect(phases[1]).toHaveTextContent('국경전이 끝났다');
+    });
+  });
 });
