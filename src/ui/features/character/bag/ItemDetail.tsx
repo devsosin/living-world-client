@@ -74,7 +74,7 @@ export function ItemDetail({
   return (
     <section
       aria-label={`${name} 상세`}
-      className="flex flex-col gap-2 rounded border border-neutral-600 bg-neutral-800 p-2"
+      className="sticky bottom-0 z-10 flex max-h-[40dvh] flex-col gap-2 overflow-y-auto rounded border border-neutral-600 bg-neutral-800 p-2 shadow-[0_-6px_8px_-4px_rgba(0,0,0,0.6)]"
     >
       <header className="flex items-start justify-between gap-2">
         <h3 className="flex items-center gap-1 font-semibold">
