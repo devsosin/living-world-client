@@ -13,20 +13,61 @@ if (!bin) throw new Error('WORLD_ENGINE_BIN is unset; run via scripts/e2e-real.s
 
 const SEED = process.env.WORLD_ENGINE_SEED ?? '7';
 const TIME_SCALE = process.env.WORLD_ENGINE_TIME_SCALE ?? '600';
-const lanes = [
+const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } };
+const phone = { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } };
+
+/**
+ * One lane = one engine (fixed seed) + one Vite dev server + one Playwright project. Every spec file
+ * gets its own lanes so two files never share a world. `spawnsEngine` lanes only get the Vite server:
+ * the spec starts (and restarts) its own engine on that port, see catchup.spec.ts.
+ */
+interface Lane {
+  name: string;
+  testMatch: string;
+  engine: number;
+  web: number;
+  device: typeof desktop;
+  spawnsEngine?: boolean;
+}
+const lanes: Lane[] = [
+  { name: 'desktop', testMatch: 'phase0.spec.ts', engine: 18181, web: 4191, device: desktop },
+  { name: 'mobile', testMatch: 'phase0.spec.ts', engine: 18182, web: 4192, device: phone },
   {
-    name: 'desktop',
-    engine: 18181,
-    web: 4191,
-    device: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
+    name: 'phase1-desktop',
+    testMatch: 'phase1.spec.ts',
+    engine: 18183,
+    web: 4193,
+    device: desktop,
   },
-  {
-    name: 'mobile',
-    engine: 18182,
-    web: 4192,
-    device: { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } },
-  },
+  { name: 'phase1-mobile', testMatch: 'phase1.spec.ts', engine: 18184, web: 4194, device: phone },
 ];
+// The restart scenario needs a database: scripts/e2e-real.sh starts a throwaway Postgres and sets this.
+if (process.env.E2E_PG_URL_BASE) {
+  lanes.push(
+    {
+      name: 'catchup-desktop',
+      testMatch: 'catchup.spec.ts',
+      engine: 18185,
+      web: 4195,
+      device: desktop,
+      spawnsEngine: true,
+    },
+    {
+      name: 'catchup-mobile',
+      testMatch: 'catchup.spec.ts',
+      engine: 18186,
+      web: 4196,
+      device: phone,
+      spawnsEngine: true,
+    },
+  );
+}
+
+// `--project=x` should only start the servers of those lanes (engines are cheap, Vite servers are not).
+const wanted = process.argv.flatMap((a, i, all) =>
+  a.startsWith('--project=') ? [a.slice(10)] : a === '--project' && all[i + 1] ? [all[i + 1]] : [],
+);
+const active = wanted.length > 0 ? lanes.filter((l) => wanted.includes(l.name)) : lanes;
 
 export default defineConfig({
   testDir: 'tests/e2e-real',
@@ -47,19 +88,24 @@ export default defineConfig({
   },
   projects: lanes.map((l) => ({
     name: l.name,
+    testMatch: l.testMatch,
     use: { ...l.device, baseURL: `http://127.0.0.1:${l.web}` },
   })),
-  webServer: lanes.flatMap((l): WebServer[] => [
-    {
-      command: bin,
-      url: `http://127.0.0.1:${l.engine}/health`,
-      reuseExistingServer: false,
-      env: {
-        WORLD_ENGINE_ADDR: `127.0.0.1:${l.engine}`,
-        WORLD_ENGINE_SEED: SEED,
-        WORLD_ENGINE_TIME_SCALE: TIME_SCALE,
-      },
-    },
+  webServer: active.flatMap((l): WebServer[] => [
+    ...(l.spawnsEngine
+      ? []
+      : [
+          {
+            command: bin,
+            url: `http://127.0.0.1:${l.engine}/health`,
+            reuseExistingServer: false,
+            env: {
+              WORLD_ENGINE_ADDR: `127.0.0.1:${l.engine}`,
+              WORLD_ENGINE_SEED: SEED,
+              WORLD_ENGINE_TIME_SCALE: TIME_SCALE,
+            },
+          },
+        ]),
     {
       command: `pnpm dev --host 127.0.0.1 --port ${l.web} --strictPort --bypass-lock`,
       url: `http://127.0.0.1:${l.web}`,
