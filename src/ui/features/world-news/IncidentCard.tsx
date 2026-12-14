@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { currentGameSeconds, type WorldClock } from '@/domain/clock';
 import {
   formatRemaining,
@@ -17,12 +18,18 @@ interface Props {
 
 /** One event: state badge, region, remaining game time and the server's progress. Read-only. */
 export function IncidentCard({ incident, regionName, clock, highlighted }: Props) {
+  const ref = useRef<HTMLLIElement>(null);
+  // Picked on the map: bring the card into view (the list scrolls inside a small panel).
+  useEffect(() => {
+    if (highlighted) ref.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [highlighted]);
   const now = useNow(1000);
   const left = secondsLeft(incident, currentGameSeconds(clock, now));
   const percent = progressPercent(incident.progress);
   const active = incident.state === 'active';
   return (
     <li
+      ref={ref}
       id={`incident-${incident.id}`}
       aria-current={highlighted ? 'true' : undefined}
       className={`rounded border px-2 py-1.5 text-sm ${highlighted ? 'border-amber-400' : 'border-neutral-700'}`}

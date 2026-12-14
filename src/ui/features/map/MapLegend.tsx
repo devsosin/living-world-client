@@ -1,3 +1,5 @@
+import type { LegendFaction } from '@/domain/territoryView';
+import { styleOf } from './territoryStyle';
 import { NodeGlyph } from './MapSvg';
 import { TERRAIN_ORDER, TERRAIN_STYLE } from './terrainStyle';
 import { SHAPE_LABEL, type NodeShape } from './mapView';
@@ -8,7 +10,14 @@ const ENTRIES: [NodeShape, string][] = [
   ['contested', 'fill-rose-500'],
 ];
 
-export function MapLegend({ terrain }: { terrain: boolean }) {
+interface Props {
+  terrain: boolean;
+  /** Controllers painted on the map (territory layer on). */
+  factions: LegendFaction[];
+  hasContested: boolean;
+}
+
+export function MapLegend({ terrain, factions, hasContested }: Props) {
   return (
     <ul aria-label="범례" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-300">
       {ENTRIES.map(([shape, fill]) => (
@@ -39,6 +48,32 @@ export function MapLegend({ terrain }: { terrain: boolean }) {
         />
         현재 위치
       </li>
+      {factions.map((f) => (
+        <li key={f.faction} className="flex items-center gap-1">
+          <span
+            aria-hidden="true"
+            className={`inline-block size-2.5 rounded-sm opacity-70 ${styleOf(f.slot).swatch}`}
+          />
+          {f.name} 통제
+        </li>
+      ))}
+      {hasContested && (
+        <li className="flex items-center gap-1">
+          <svg viewBox="0 0 10 10" width="12" height="12" aria-hidden="true">
+            <rect
+              x="0.5"
+              y="0.5"
+              width="9"
+              height="9"
+              fill="none"
+              strokeDasharray="2 1.4"
+              className="stroke-neutral-300"
+            />
+            <path d="M0 8 L8 0 M2 10 L10 2" className="stroke-neutral-300" />
+          </svg>
+          분쟁 중 (빗금)
+        </li>
+      )}
       {terrain &&
         TERRAIN_ORDER.map((t) => (
           <li key={t} className="flex items-center gap-1">

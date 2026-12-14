@@ -124,7 +124,7 @@ describe('WorldMap', () => {
     server.use(http.post('/api/worlds/:worldId/actions', () => (posted(), HttpResponse.json({}))));
     const before = mockWorld.snapshot();
     renderMap();
-    fireEvent.click(await screen.findByRole('button', { name: /북쪽 숲/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^북쪽 숲, 탐험 지역/ }));
     expect(
       screen.getByText(/북쪽 숲 → 회색 협곡 · 게임 1시간 21분 · 위험도 4/),
     ).toBeInTheDocument();

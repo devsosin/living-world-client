@@ -2,6 +2,11 @@ import { createStore } from 'zustand/vanilla';
 import type { MobileTabId } from '@/domain/tabs';
 import type { ConnectionStatus } from '@/domain/types';
 
+export interface MapLayers {
+  territory: boolean;
+  incidents: boolean;
+}
+
 /** UI-only state. Server state belongs to TanStack Query / the socket, never here. */
 export interface UiState {
   mobileTab: MobileTabId;
@@ -18,6 +23,9 @@ export interface UiState {
   /** Incident picked on the map (highlights its news card). UI-only. */
   focusedIncident: string | null;
   focusIncident(id: string | null): void;
+  /** Map layers shown over the terrain. */
+  mapLayers: MapLayers;
+  setMapLayer(layer: keyof MapLayers, on: boolean): void;
   /** WebSocket link state (client-side fact, not game state). */
   connection: ConnectionStatus;
   setConnection(status: ConnectionStatus): void;
@@ -34,6 +42,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setNewsOpen: (newsOpen) => set({ newsOpen }),
   focusedIncident: null,
   focusIncident: (focusedIncident) => set({ focusedIncident }),
+  mapLayers: { territory: true, incidents: true },
+  setMapLayer: (layer, on) => set((s) => ({ mapLayers: { ...s.mapLayers, [layer]: on } })),
   connection: 'idle',
   setConnection: (connection) => set({ connection }),
 }));
