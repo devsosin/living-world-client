@@ -27,7 +27,7 @@ export function UnitGlyph({ unit }: { unit: UnitMarker }) {
   return (
     <g
       transform={`translate(${x} ${y})`}
-      opacity={unit.defeated ? 0.4 : 1}
+      opacity={unit.defeated ? 0.4 : unit.fleeing ? 0.75 : 1}
       data-testid={`unit-${unit.id}`}
       data-side={unit.side}
       data-x={x.toFixed(2)}
@@ -47,6 +47,15 @@ export function UnitGlyph({ unit }: { unit: UnitMarker }) {
         />
       )}
       <Body unit={unit} />
+      {unit.fleeing && (
+        <circle
+          r={R * 1.35}
+          fill="none"
+          strokeWidth={0.12}
+          strokeDasharray="0.2 0.2"
+          className="stroke-orange-300"
+        />
+      )}
       {unit.defeated && (
         <text textAnchor="middle" y={0.25} fontSize={0.9} className="fill-white">
           ✕
@@ -81,6 +90,7 @@ export function UnitGlyph({ unit }: { unit: UnitMarker }) {
         {unit.label}
         {unit.casting ? ' ✦' : ''}
         {onCooldown && !unit.casting ? ' ⏱' : ''}
+        {unit.fleeing ? ' 도주 중 ➜' : ''}
       </text>
     </g>
   );

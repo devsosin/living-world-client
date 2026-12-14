@@ -32,8 +32,18 @@ export interface BattleStartInfo {
   units: BattleUnitInfo[];
 }
 
-export const UNIT_STATES = ['idle', 'moving', 'attacking', 'casting', 'defeated'] as const;
+export const UNIT_STATES = [
+  'idle',
+  'moving',
+  'attacking',
+  'casting',
+  'defeated',
+  'fleeing',
+] as const;
 export type UnitState = (typeof UNIT_STATES)[number];
+
+/** True for a state this client knows; a newer server may send others. */
+export const isUnitState = (v: unknown): v is UnitState => UNIT_STATES.includes(v as UnitState);
 
 /** Remaining cooldown of one skill; only skills on cooldown are listed. */
 export interface Cooldown {

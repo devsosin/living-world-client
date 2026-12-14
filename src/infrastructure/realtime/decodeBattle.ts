@@ -8,7 +8,7 @@ import type {
   FrameUnit,
   TamedInfo,
 } from '@/domain/battle';
-import { UNIT_STATES } from '@/domain/battle';
+import { isUnitState } from '@/domain/battle';
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -18,10 +18,16 @@ function decodeUnit(u: unknown): FrameUnit | null {
   if (!isObject(u) || !isNum(u.id) || !isNum(u.hp) || !isNum(u.mp)) return null;
   const { pos } = u;
   if (!Array.isArray(pos) || pos.length !== 2 || !isNum(pos[0]) || !isNum(pos[1])) return null;
-  if (!UNIT_STATES.includes(u.state as FrameUnit['state'])) return null;
   const cd = u.cd === undefined ? [] : u.cd;
   if (!Array.isArray(cd)) return null;
-  return { ...(u as unknown as FrameUnit), pos: [pos[0], pos[1]], cd: cd as FrameUnit['cd'] };
+  // A state from a newer server is shown as idle rather than dropping the whole frame.
+  const state = isUnitState(u.state) ? u.state : 'idle';
+  return {
+    ...(u as unknown as FrameUnit),
+    pos: [pos[0], pos[1]],
+    cd: cd as FrameUnit['cd'],
+    state,
+  };
 }
 
 /** Frame events are display data; unknown `type`s (newer server) are dropped, not fatal. */

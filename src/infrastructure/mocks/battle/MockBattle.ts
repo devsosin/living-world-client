@@ -66,6 +66,7 @@ export class MockBattle {
   private finished = false;
   private moveTarget: Vec2 | null = null;
   private guardTicks = 0;
+  private wolfFled = false;
   private queue: BattleInputDraft[] = [];
   private units: Unit[] = [
     { id: PLAYER, pos: [4, 8], hp: 60, maxHp: 60, mp: 20, cd: [], state: 'idle' },
@@ -75,6 +76,8 @@ export class MockBattle {
   constructor(
     readonly battleId = 7,
     seed = 1,
+    /** HP ratio at or below which the wolf flees (0 = never, the default). */
+    private readonly fleeBelow = 0,
   ) {
     this.start = mockStartInfo(battleId);
     this.rng = createRng(seed);
@@ -206,13 +209,25 @@ export class MockBattle {
     if (!tamed) {
       this.move(p, this.moveTarget ?? w.pos, this.moveTarget ? 0 : MELEE_RANGE);
       if (this.moveTarget && dist(p.pos, this.moveTarget) < 1e-9) this.moveTarget = null;
-      this.move(w, p.pos, MELEE_RANGE);
+      const fleeing = w.hp > 0 && w.hp <= w.maxHp * this.fleeBelow;
+      if (fleeing) {
+        // Runs away from the player at 0.7x speed and no longer bites.
+        const away: Vec2 = [w.pos[0] * 2 - p.pos[0], w.pos[1] * 2 - p.pos[1]];
+        w.pos = stepToward(w.pos, away, MOVE_PER_TICK * 0.7);
+        w.pos = [
+          Math.min(MAP.width, Math.max(0, w.pos[0])),
+          Math.min(MAP.height, Math.max(0, w.pos[1])),
+        ];
+        this.wolfFled =
+          Math.min(w.pos[0], w.pos[1], MAP.width - w.pos[0], MAP.height - w.pos[1]) <= 0;
+      } else this.move(w, p.pos, MELEE_RANGE);
       if (!acted) this.attack(p, w, ATTACK_DAMAGE.player, events);
+      if (fleeing) w.state = 'fleeing';
       const bite =
         this.guardTicks > 0
           ? Math.ceil(ATTACK_DAMAGE.wolf * GUARD.damageRatio)
           : ATTACK_DAMAGE.wolf;
-      this.attack(w, p, bite, events);
+      if (!fleeing) this.attack(w, p, bite, events);
       this.guardTicks = Math.max(0, this.guardTicks - 1);
     }
     for (const u of this.units) {
@@ -225,7 +240,7 @@ export class MockBattle {
     const taken: TamedInfo[] = tamed
       ? [{ id: WOLF, species: 'wolf', hp: w.hp, max_hp: w.maxHp }]
       : [];
-    if (tamed) this.units = this.units.filter((u) => u.id !== WOLF);
+    if (tamed || this.wolfFled) this.units = this.units.filter((u) => u.id !== WOLF);
     const end = this.resolve(tamed, taken);
     return { frame: this.frame(events), end };
   }
@@ -266,6 +281,16 @@ export class MockBattle {
           ? { type: 'victory', experience: 0, gold: 0, drops: [] }
           : { type: 'victory', experience: 30, gold: 12, drops: ['wolf_pelt'] },
       );
+    }
+    if (this.wolfFled) {
+      // A fled enemy pays by the damage it took; no drops, no taming.
+      const dealt = (w.maxHp - w.hp) / w.maxHp;
+      return end({
+        type: 'victory',
+        experience: Math.round(30 * dealt),
+        gold: Math.round(12 * dealt),
+        drops: [],
+      });
     }
     if (p.hp === 0) {
       return end({
