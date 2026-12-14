@@ -25,11 +25,14 @@ export function ActionRail({ className }: { className?: string }) {
 
   const continueAfterBattle = useUiStore((s) => s.continueAfterBattle);
   const setTab = useUiStore((s) => s.setMobileTab);
+  const setShopOpen = useUiStore((s) => s.setShopOpen);
   const actions = data ? railActions(data) : [];
   const toggle = data ? moveModeToggle(data) : null;
+  // Shop sheet: only where the snapshot carries a shop and the server offers buying.
+  const atShop = !!data?.shop && data.available_actions.includes('buy_item');
   // Only when nothing else is offered (e.g. on a bare point): otherwise the tabs are one tap away.
   const shortcuts = data && actions.length === 0 ? railShortcuts(data) : [];
-  if (!data || (actions.length === 0 && shortcuts.length === 0)) return null;
+  if (!data || (actions.length === 0 && shortcuts.length === 0 && !atShop)) return null;
   const active = picking && actions.includes(picking) ? picking : null;
   const close = () => setPicking(null);
   const send = (id: ActionId) => (targetId: string) =>
@@ -73,6 +76,18 @@ export function ActionRail({ className }: { className?: string }) {
                 {id === 'set_move_mode' && toggle ? toggle.label : actionLabel(id)}
               </button>
             ))}
+            {atShop && (
+              <button
+                type="button"
+                onClick={() => {
+                  setShopOpen(true);
+                  setOpen(false);
+                }}
+                className={buttonClass}
+              >
+                상점
+              </button>
+            )}
             {shortcuts.map((s) => (
               <button
                 key={s.id}

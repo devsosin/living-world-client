@@ -79,6 +79,22 @@ describe('run toggle (CLT-27)', () => {
     ).toBeInTheDocument();
   });
 
+  it('on a phone the toggle shows once: the character panel hides its copy below lg', async () => {
+    const { queryClient } = setup(
+      <>
+        <StatusBar />
+        <CharacterPanel />
+      </>,
+    );
+    await screen.findByLabelText('스태미나', { selector: 'span' });
+    startMove();
+    await act(() => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }));
+    await waitFor(() => expect(screen.getAllByLabelText('이동 수단')).toHaveLength(2));
+    const [bar, panel] = screen.getAllByLabelText('이동 수단');
+    expect(bar).not.toHaveClass('max-lg:hidden');
+    expect(panel).toHaveClass('max-lg:hidden');
+  });
+
   it('the move picker previews both modes and sends the chosen mode', async () => {
     setup(<WorldMap />);
     const map = await screen.findByRole('group', { name: '월드 지도' });

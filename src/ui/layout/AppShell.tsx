@@ -9,6 +9,7 @@ import { StatusBar } from '@/ui/features/character/StatusBar';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
+import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
@@ -95,6 +96,7 @@ export function AppShell() {
           </RefPane>
         </div>
       </main>
+      <ShopSheet />
       <nav className="pb-[env(safe-area-inset-bottom)] lg:hidden">
         <MobileTabs />
       </nav>
