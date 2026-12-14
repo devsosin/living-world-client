@@ -1,3 +1,6 @@
+import { shownUnitHp, type Rest } from '@/domain/rest';
+import type { GameSeconds } from '@/domain/types';
+import { StatMeter } from './StatMeter';
 import { summarizeArmy, type Army, type Unit } from '@/domain/army';
 
 function unitKindLabel(unit: Unit): string {
@@ -12,7 +15,18 @@ function unitKindLabel(unit: Unit): string {
 }
 
 /** Counts, `n/8` command slots and the unit list. Solo play (no units) gets an empty state. */
-export function ArmySummary({ army }: { army: Army }) {
+export function ArmySummary({
+  army,
+  rest,
+  snapshotSeconds = 0,
+  now = 0,
+}: {
+  army: Army;
+  /** Present while the character rests; unit HP then follows a line to `full_at_seconds`. */
+  rest?: Rest | null;
+  snapshotSeconds?: GameSeconds;
+  now?: GameSeconds;
+}) {
   const sum = summarizeArmy(army);
   return (
     <section aria-label="부대" className="flex flex-col gap-1 text-sm">
@@ -30,17 +44,23 @@ export function ArmySummary({ army }: { army: Army }) {
       ) : (
         <ul className="flex flex-col gap-1">
           {army.units.map((u) => (
-            <li
-              key={u.id}
-              className="flex items-center justify-between rounded bg-neutral-800 px-2 py-1"
-            >
-              <span>
-                {u.name} <span className="text-neutral-400">({unitKindLabel(u)})</span>
-              </span>
-              <span className="tabular-nums">
-                HP {u.hp}/{u.stats.max_hp}
-                {u.status === 'injured' && <span className="ml-1 text-red-400">부상</span>}
-              </span>
+            <li key={u.id} className="flex flex-col gap-1 rounded bg-neutral-800 px-2 py-1">
+              <div className="flex items-center justify-between">
+                <span>
+                  {u.name} <span className="text-neutral-400">({unitKindLabel(u)})</span>
+                </span>
+                <span>
+                  {rest && <span className="mr-1 text-emerald-300">휴식 중</span>}
+                  {u.status === 'injured' && <span className="text-red-400">부상</span>}
+                </span>
+              </div>
+              <StatMeter
+                label="HP"
+                meterLabel={`${u.name} HP`}
+                value={shownUnitHp(u, rest, snapshotSeconds, now)}
+                max={u.stats.max_hp}
+                barClass="bg-red-500"
+              />
             </li>
           ))}
         </ul>
