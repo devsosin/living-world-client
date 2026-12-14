@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import type { BattleStartInfo } from '@/domain/battle';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
+import { checkedStats } from '@/domain/skillView';
+import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { buildControls } from './controls';
 import { BattleField } from './BattleField';
 import { BattleHud } from './BattleHud';
@@ -39,10 +41,15 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   if (fleeingNow && !fledSeen) setFledSeen(true);
   const player = view?.units.find((u) => u.isPlayer) ?? null;
   const controls = useBattleControls(start.battle_id, player?.pos ?? null);
+  const { data: snapshot } = useSnapshot();
+  const skills = snapshot?.catalog
+    ? { defs: snapshot.catalog.skills, stats: checkedStats(snapshot.character) }
+    : undefined;
   const active = phase === 'active';
   const buttons = useMemo(
-    () => buildControls(start, current, player?.id ?? null),
-    [start, current, player?.id],
+    () => buildControls(start, current, player?.id ?? null, skills),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- skills is rebuilt each render; its source objects are the real deps
+    [start, current, player?.id, snapshot?.catalog, snapshot?.character],
   );
   const lastAttempt = tameAttempts.at(-1);
 

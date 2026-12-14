@@ -7,7 +7,10 @@ import {
   type BattleInputDraft,
   type BattleStartInfo,
 } from '@/domain/battle';
-import { skillName } from '@/domain/labels';
+import { skillName, statLabel } from '@/domain/labels';
+import type { SkillDef } from '@/domain/skills';
+import { unmetRequirements } from '@/domain/skillView';
+import type { Stats } from '@/domain/stats';
 import type { EntityId } from '@/domain/types';
 
 /** One control button, ready to render. `draft` is sent only when `enabled`. */
@@ -24,8 +27,26 @@ export interface ControlButton {
   draft: BattleInputDraft | null;
 }
 
-const labelOf = (c: BattleActionCandidate): string =>
-  c.action_id === 'tame' ? skillName('tame') : skillName(c.skill_id);
+/** Discovered skills (snapshot catalog) and the stats their requirements are checked against. */
+export interface SkillContext {
+  defs: readonly SkillDef[];
+  stats: Stats;
+}
+
+const labelOf = (c: BattleActionCandidate, skills?: SkillContext): string => {
+  if (c.action_id === 'tame') return skillName('tame');
+  return skills?.defs.find((d) => d.id === c.skill_id)?.name ?? skillName(c.skill_id);
+};
+
+/** "공격 10 필요": why a skill is off, from its public stat requirements (display only; the server decides). */
+function requirementHint(c: BattleActionCandidate, skills?: SkillContext): string | null {
+  const def = skills?.defs.find((d) => d.id === c.skill_id);
+  if (!def || !skills) return null;
+  const unmet = unmetRequirements(def, skills.stats);
+  return unmet.length
+    ? unmet.map((u) => `${statLabel(u.stat)} ${u.needed} 필요`).join(' · ')
+    : null;
+}
 
 const cooldownKey = (c: BattleActionCandidate): string =>
   c.action_id === 'tame' ? 'tame' : (c.skill_id ?? '');
@@ -39,6 +60,7 @@ export function buildControls(
   start: BattleStartInfo,
   frame: BattleFrame | null,
   playerId: EntityId | null,
+  skills?: SkillContext,
 ): ControlButton[] {
   const candidates = frame?.available_actions ?? [];
   const player = frame?.units.find((u) => u.id === playerId);
@@ -47,10 +69,10 @@ export function buildControls(
     const cooldownSeconds = cd ? (cd.ticks * start.tick_ms) / 1000 : null;
     return {
       key: `${c.action_id}:${cooldownKey(c)}:${c.target_id ?? ''}`,
-      label: labelOf(c),
+      label: labelOf(c, skills),
       shortcut: SHORTCUTS[i] ?? '',
       enabled: c.enabled,
-      hint: c.enabled ? null : reasonText(c.reason),
+      hint: c.enabled ? null : (requirementHint(c, skills) ?? reasonText(c.reason)),
       cooldownSeconds,
       draft: c.enabled ? draftOf(c) : null,
     };

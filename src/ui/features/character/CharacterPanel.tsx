@@ -6,6 +6,7 @@ import { BagPanel } from './bag/BagPanel';
 import { CharacterSheetTabs } from './CharacterSheetTabs';
 import { MoveModeToggle } from './MoveModeToggle';
 import { RestStatus } from './RestStatus';
+import { SkillsPanel } from './SkillsPanel';
 import { StatMeter } from './StatMeter';
 
 /** Read-only view of the server snapshot: no control here sends a command. */
@@ -73,7 +74,7 @@ export function CharacterPanel() {
         <dt className="text-neutral-400">위치</dt>
         <dd>{positionLabel(c.position, map)}</dd>
       </dl>
-      <CharacterSheetTabs panels={{ bag: <BagPanel /> }} />
+      <CharacterSheetTabs panels={{ bag: <BagPanel />, skills: <SkillsPanel /> }} />
     </section>
   );
 }

@@ -164,3 +164,12 @@ describe('mock PHASE 2 world', () => {
     });
   });
 });
+
+describe('mock skill secrecy (D-035)', () => {
+  it('a fresh snapshot carries no skill definition, name or hint before discovery', () => {
+    const text = JSON.stringify(new MockWorld().snapshot());
+    for (const word of ['scouting', '정찰의', '흔적과 기척', 'requirements', 'mastery_effects']) {
+      expect(text).not.toContain(word);
+    }
+  });
+});
