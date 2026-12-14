@@ -20,8 +20,7 @@ export function NodeInfo({ map, selected }: { map: GameMap; selected: LocationId
         {routes.map((r) => (
           <li key={r.id}>
             {loc.name} → {findLocation(map, otherEnd(r, loc.id))?.name ?? '?'} ·{' '}
-            {formatTravelSeconds(routeTravel(map, r)?.seconds ?? 0)} · 위험도{' '}
-            {r.danger}
+            {formatTravelSeconds(routeTravel(map, r)?.seconds ?? 0)} · 위험도 {r.danger}
             {r.blocked ? ' · 통행 불가' : ''}
           </li>
         ))}

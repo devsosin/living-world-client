@@ -52,6 +52,11 @@ export function AppShell() {
                 <ArmyPanel />
               </Pane>
             }
+            news={
+              <div className={active === 'play' ? 'block md:hidden' : 'hidden'}>
+                <WorldNews compact />
+              </div>
+            }
             nearby={
               <Pane tab="play" active={active} className="md:shrink-0">
                 <NearbyPanel />
