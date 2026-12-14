@@ -6,7 +6,7 @@ import type { Character } from '@/domain/character';
 import type { Catalog, EquipSlot, ItemDef } from '@/domain/items';
 import { itemKindLabel, rarityLabel, slotLabel, statLabel, weaponTypeLabel } from '@/domain/labels';
 import { ItemIcon } from '@/ui/common/ItemIcon';
-import { StatDeltas } from './StatDeltas';
+import { StatDeltas } from '@/ui/common/StatDeltas';
 
 export type Selection = { from: 'bag'; item: string } | { from: 'slot'; slot: EquipSlot };
 
