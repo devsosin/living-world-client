@@ -19,8 +19,8 @@ export interface ItemDef {
   kind: ItemKind;
   value: number;
   usable?: boolean;
-  /** Equipment only. */
-  slot?: EquipSlot;
+  /** Equipment only; `accessory` fits both accessory slots. */
+  slot?: EquipSlot | 'accessory';
   weapon_type?: WeaponType;
   rarity?: Rarity;
   required_level?: number;

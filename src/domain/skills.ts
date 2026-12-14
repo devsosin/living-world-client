@@ -1,3 +1,4 @@
+import type { Stats } from './stats';
 import type { WeaponType } from './items';
 
 export type SkillKind = 'active' | 'passive' | 'exploration' | 'support' | string;
@@ -8,10 +9,10 @@ export interface SkillDef {
   name: string;
   kind: SkillKind;
   description?: string;
+  /** Hashed icon file name, sent only for discovered skills (design/25). */
+  icon?: string;
   /** Stat requirements, shown once the skill is discovered (D-039). */
-  requirements?: Partial<
-    Record<'attack' | 'defense' | 'accuracy' | 'evasion' | 'max_hp' | 'max_mp', number>
-  >;
+  requirements?: Partial<Stats>;
   mastery_effects?: string[];
 }
 

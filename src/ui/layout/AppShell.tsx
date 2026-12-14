@@ -20,6 +20,10 @@ import { Pane } from './Pane';
 import { RefPane } from './RefPane';
 import { RefTabs } from './RefTabs';
 
+/** Phone: a tall panel scrolls inside its pane (the page never scrolls); the bottom inset keeps its last row clear of the tab bar. Desktop: the left column scrolls. */
+const SCROLL_ON_PHONE =
+  'lg:shrink-0 max-lg:overflow-y-auto max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
+
 export function AppShell() {
   useRealtime();
   useEventHistory();
@@ -44,12 +48,12 @@ export function AppShell() {
           <GameScreen
             className="flex-1"
             character={
-              <Pane tab="character" active={active} className="lg:shrink-0">
+              <Pane tab="character" active={active} className={SCROLL_ON_PHONE}>
                 <CharacterPanel />
               </Pane>
             }
             army={
-              <Pane tab="army" active={active} className="lg:shrink-0">
+              <Pane tab="army" active={active} className={SCROLL_ON_PHONE}>
                 <ArmyPanel />
               </Pane>
             }
@@ -89,7 +93,7 @@ export function AppShell() {
           </RefPane>
         </div>
       </main>
-      <nav className="lg:hidden">
+      <nav className="pb-[env(safe-area-inset-bottom)] lg:hidden">
         <MobileTabs />
       </nav>
     </div>
