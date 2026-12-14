@@ -1,8 +1,9 @@
 import { eventTag, isEventHighlighted, isNarration } from '@/domain/eventLog';
 import type { WorldEvent } from '@/domain/events';
+import { specialIcon } from '@/domain/specialEvents';
 
 /** One confirmed event: kind chip + the server's template text. Narration is a quiet ambient line. */
-export function LogEntry({ event }: { event: WorldEvent }) {
+export function LogEntry({ event, special = false }: { event: WorldEvent; special?: boolean }) {
   if (isNarration(event)) {
     // Ambient line: muted italic with a glyph; the sr-only prefix keeps it identifiable without color.
     return (
@@ -17,6 +18,18 @@ export function LogEntry({ event }: { event: WorldEvent }) {
     );
   }
   const strong = isEventHighlighted(event);
+  if (special) {
+    // What the highlight card folded into: a slightly accented line that stays in the history.
+    return (
+      <li className="special-line my-0.5 flex items-baseline gap-2 rounded-r border-l-2 border-amber-400 bg-amber-400/10 py-1 pl-2">
+        <span aria-hidden="true">{specialIcon(event.kind)}</span>
+        <span className="shrink-0 rounded bg-amber-700 px-1.5 text-xs text-white">
+          {eventTag(event)}
+        </span>
+        <span className="font-semibold">{event.text}</span>
+      </li>
+    );
+  }
   return (
     <li className="flex items-baseline gap-2 py-1">
       <span
