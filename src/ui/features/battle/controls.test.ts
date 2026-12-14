@@ -49,3 +49,24 @@ describe('buildControls', () => {
     });
   });
 });
+
+describe('buildControls with discovered skills', () => {
+  const skills = {
+    defs: [{ id: 'fireball', name: '불꽃 구슬', kind: 'active', requirements: { max_mp: 30 } }],
+    stats: { max_hp: 100, max_mp: 20, attack: 12, defense: 4, accuracy: 6, evasion: 3 },
+  };
+  const candidate = (enabled: boolean) =>
+    frame({
+      available_actions: [{ action_id: 'use_skill', skill_id: 'fireball', target_id: 2, enabled }],
+    });
+
+  it('uses the catalog name and says which stat is short when the skill is off', () => {
+    const [button] = buildControls(start, candidate(false), 1, skills);
+    expect(button).toMatchObject({ label: '불꽃 구슬', enabled: false, hint: '최대 MP 30 필요' });
+  });
+
+  it('keeps the server verdict: an enabled skill stays enabled whatever the stats say', () => {
+    const [button] = buildControls(start, candidate(true), 1, skills);
+    expect(button).toMatchObject({ enabled: true, hint: null });
+  });
+});

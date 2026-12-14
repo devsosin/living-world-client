@@ -41,6 +41,7 @@ export type RefTabId = (typeof REF_TABS)[number]['id'];
 export const SHEET_TABS = [
   { id: 'status', label: '상태' },
   { id: 'bag', label: '가방' },
+  { id: 'skills', label: '스킬' },
 ] as const;
 
 export type SheetTabId = (typeof SHEET_TABS)[number]['id'];
