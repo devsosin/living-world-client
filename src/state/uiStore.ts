@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla';
-import type { MobileTabId, RefTabId } from '@/domain/tabs';
+import type { MobileTabId, RefTabId, SheetTabId } from '@/domain/tabs';
 import type { ConnectionStatus } from '@/domain/types';
 
 export interface MapLayers {
@@ -14,6 +14,9 @@ export interface UiState {
   /** Medium desktop: which reference panel the right column shows. */
   refTab: RefTabId;
   setRefTab(tab: RefTabId): void;
+  /** Character sheet section (상태 · 가방 · 스킬 · 직업). */
+  sheetTab: SheetTabId;
+  setSheetTab(tab: SheetTabId): void;
   /** Floating action rail expanded. */
   railOpen: boolean;
   setRailOpen(open: boolean): void;
@@ -45,6 +48,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setMobileTab: (mobileTab) => set({ mobileTab }),
   refTab: 'news',
   setRefTab: (refTab) => set({ refTab }),
+  sheetTab: 'status',
+  setSheetTab: (sheetTab) => set({ sheetTab }),
   railOpen: false,
   setRailOpen: (railOpen) => set({ railOpen }),
   nearbyOpen: true,

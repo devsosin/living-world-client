@@ -2,6 +2,8 @@ import { characterStatus, positionLabel } from '@/domain/characterView';
 import { shownVitals } from '@/domain/rest';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+import { BagPanel } from './bag/BagPanel';
+import { CharacterSheetTabs } from './CharacterSheetTabs';
 import { MoveModeToggle } from './MoveModeToggle';
 import { RestStatus } from './RestStatus';
 import { StatMeter } from './StatMeter';
@@ -71,6 +73,7 @@ export function CharacterPanel() {
         <dt className="text-neutral-400">위치</dt>
         <dd>{positionLabel(c.position, map)}</dd>
       </dl>
+      <CharacterSheetTabs panels={{ bag: <BagPanel /> }} />
     </section>
   );
 }

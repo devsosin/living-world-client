@@ -1,5 +1,6 @@
 import type { Character, Job } from '@/domain/character';
-import type { EquipSlot, ItemDef } from '@/domain/items';
+import { slotsFor } from '@/domain/bagView';
+import type { EquipSlot } from '@/domain/items';
 import { EQUIP_SLOTS } from '@/domain/items';
 import type { Stats } from '@/domain/stats';
 import type { MockResponse } from '../idempotency';
@@ -17,13 +18,6 @@ import { BAG_CAPACITY } from './state';
 const capacity = (c: Character) => c.inventory.capacity ?? BAG_CAPACITY;
 export const countOf = (c: Character, id: string) =>
   c.inventory.stacks.find((s) => s.item === id)?.count ?? 0;
-
-/** Slots an item with this def may sit in: accessories fit both accessory slots. */
-function slotsFor(def: ItemDef): EquipSlot[] {
-  if (def.slot === 'accessory_1' || def.slot === 'accessory_2')
-    return ['accessory_1', 'accessory_2'];
-  return def.slot ? [def.slot] : [];
-}
 
 /** How many of `count` fit into the bag (a new kind takes a free slot; an existing stack always fits). */
 function fits(c: Character, id: string, count: number): number {
