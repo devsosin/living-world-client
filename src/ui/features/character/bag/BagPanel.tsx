@@ -88,12 +88,6 @@ export function BagPanel() {
         busy={pending}
         onSubmit={submit}
       />
-      <BagGrid
-        cells={cells}
-        catalog={catalog}
-        selected={shown?.from === 'bag' ? shown.item : null}
-        onPick={(item) => setSelection({ from: 'bag', item })}
-      />
       {shown && (
         <ItemDetail
           selection={shown}
@@ -106,6 +100,12 @@ export function BagPanel() {
           onClose={() => setSelection(null)}
         />
       )}
+      <BagGrid
+        cells={cells}
+        catalog={catalog}
+        selected={shown?.from === 'bag' ? shown.item : null}
+        onPick={(item) => setSelection({ from: 'bag', item })}
+      />
       {!shown && rejection && (
         <p role="alert" className="text-sm text-red-300">
           {rejection}
