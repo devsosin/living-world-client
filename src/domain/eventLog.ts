@@ -1,4 +1,4 @@
-import type { EventKind, StateChangeCause, WorldEvent } from './events';
+import type { CatchUp, CatchUpHighlight, EventKind, StateChangeCause, WorldEvent } from './events';
 
 /** Keep the log bounded; older entries scroll out of memory, not out of the server's record. */
 export const MAX_LOG_ENTRIES = 200;
@@ -39,6 +39,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   territory_changed: '영토',
   war_report: '전황',
   narration: '길',
+  catch_up_completed: '요약',
 };
 
 export function eventLabel(kind: EventKind): string {
@@ -79,4 +80,21 @@ export function isEventHighlighted(event: WorldEvent): boolean {
     return type === 'tamed_pending' || type === 'pending_auto_released';
   }
   return isHighlighted(event.kind);
+}
+
+/** "게임 시간 2시간 30분" part of the catch-up title; under a minute shows "1분 미만". */
+export function formatAway(seconds: number): string {
+  const minutes = Math.floor(Math.max(0, seconds) / 60);
+  if (minutes < 1) return '1분 미만';
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m}분`;
+  return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
+}
+
+export const MAX_CATCH_UP_LINES = 5;
+
+/** Highlight lines to show: most important first (stable for ties), at most 5. */
+export function catchUpLines(c: CatchUp): CatchUpHighlight[] {
+  return [...c.highlights].sort((a, b) => b.importance - a.importance).slice(0, MAX_CATCH_UP_LINES);
 }

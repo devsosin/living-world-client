@@ -23,6 +23,9 @@ export interface UiState {
   /** Incident picked on the map (highlights its news card). UI-only. */
   focusedIncident: string | null;
   focusIncident(id: string | null): void;
+  /** `seq` of the newest catch-up summary the player closed (cards up to it stay hidden). */
+  dismissedCatchUp: number;
+  dismissCatchUp(seq: number): void;
   /** Map layers shown over the terrain. */
   mapLayers: MapLayers;
   setMapLayer(layer: keyof MapLayers, on: boolean): void;
@@ -42,6 +45,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setNewsOpen: (newsOpen) => set({ newsOpen }),
   focusedIncident: null,
   focusIncident: (focusedIncident) => set({ focusedIncident }),
+  dismissedCatchUp: 0,
+  dismissCatchUp: (seq) => set((s) => ({ dismissedCatchUp: Math.max(s.dismissedCatchUp, seq) })),
   mapLayers: { territory: true, incidents: true },
   setMapLayer: (layer, on) => set((s) => ({ mapLayers: { ...s.mapLayers, [layer]: on } })),
   connection: 'idle',

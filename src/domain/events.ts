@@ -32,6 +32,27 @@ export interface Narration {
   variant?: string;
 }
 
+/** One line of the "자리를 비운 동안" summary. Unknown `kind` values are shown by their `text`. */
+export interface CatchUpHighlight {
+  kind: string;
+  text: string;
+  /** 0–100; the server sorts desc and sends at most 5. */
+  importance: number;
+  /** The log event it came from, when there is one. */
+  seq?: EventSeq;
+}
+
+/** What happened while the player was away (server-built; bumps `seq`, not `state_version`). */
+export interface CatchUp {
+  /** `restart` | `reconnect`; unknown values possible. */
+  reason: string;
+  away_game_seconds: number;
+  from_seq: EventSeq;
+  highlights: CatchUpHighlight[];
+  /** Important events that did not fit in `highlights`. */
+  omitted?: number;
+}
+
 /** `kind` + `payload` adjacent tag, as the server serializes it. */
 export type EventBody =
   | { kind: 'move_started'; payload: Movement }
@@ -61,6 +82,7 @@ export type EventBody =
   | { kind: 'world_event_updated'; payload: { event: Incident } }
   | { kind: 'world_event_resolved'; payload: { event: Incident; outcome: IncidentOutcome } }
   | { kind: 'narration'; payload: Narration }
+  | { kind: 'catch_up_completed'; payload: CatchUp }
   | { kind: 'territory_changed'; payload: TerritoryChange }
   | { kind: 'war_report'; payload: WarReport };
 
