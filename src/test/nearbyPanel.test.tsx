@@ -133,7 +133,9 @@ describe('placement', () => {
     const panel = await screen.findByRole('region', { name: '주변' });
     const play = document.getElementById('panel-play')!;
     expect(play.contains(panel)).toBe(true);
-    await user.click(screen.getByRole('tab', { name: '지도' }));
+    await user.click(
+      within(screen.getByRole('tablist', { name: '화면 전환' })).getByRole('tab', { name: '지도' }),
+    );
     expect(document.getElementById('panel-map')!.textContent).not.toMatch(/고블린/);
   });
 });

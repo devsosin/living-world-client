@@ -10,24 +10,23 @@ function renderShell() {
   return render(<AppShell />, { wrapper: Wrapper });
 }
 
+const phoneTabs = () => within(screen.getByRole('tablist', { name: '화면 전환' }));
 const selected = () =>
-  screen
+  phoneTabs()
     .getAllByRole('tab')
     .filter((t) => t.getAttribute('aria-selected') === 'true')
     .map((t) => t.textContent);
 
 describe('AppShell', () => {
-  beforeEach(() => uiStore.setState({ mobileTab: 'play', railOpen: true }));
+  beforeEach(() => uiStore.setState({ mobileTab: 'play', refTab: 'news', railOpen: true }));
 
   it('has the designed mobile tabs: play, character, map, army, bestiary', () => {
     renderShell();
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      '플레이',
-      '캐릭터',
-      '지도',
-      '부대',
-      '도감',
-    ]);
+    expect(
+      phoneTabs()
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['플레이', '캐릭터', '지도', '부대', '도감']);
     expect(MOBILE_TABS).toHaveLength(5);
   });
 
@@ -35,7 +34,7 @@ describe('AppShell', () => {
     renderShell();
     expect(selected()).toEqual(['플레이']);
     for (const name of ['캐릭터', '지도', '부대', '도감']) {
-      await userEvent.click(screen.getByRole('tab', { name }));
+      await userEvent.click(phoneTabs().getByRole('tab', { name }));
       expect(selected()).toEqual([name]);
     }
   });
@@ -45,6 +44,23 @@ describe('AppShell', () => {
     for (const name of ['플레이 로그', '캐릭터', '부대', '세계 소식', '지도', '도감']) {
       expect(await screen.findByRole('region', { name })).toBeInTheDocument();
     }
+  });
+
+  it('has reference tabs (세계 소식, 지도, 도감) for medium widths and switches them', async () => {
+    renderShell();
+    const refTabs = within(screen.getByRole('tablist', { name: '자료 전환' }));
+    expect(refTabs.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      '세계 소식',
+      '지도',
+      '도감',
+    ]);
+    expect(refTabs.getByRole('tab', { selected: true })).toHaveTextContent('세계 소식');
+    await userEvent.click(refTabs.getByRole('tab', { name: '지도' }));
+    expect(uiStore.getState().refTab).toBe('map');
+    expect(refTabs.getByRole('tab', { selected: true })).toHaveTextContent('지도');
+    // The play log and the action rail are not part of the reference tabs: they stay put.
+    expect(screen.getByRole('region', { name: '플레이 로그' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /행동 접기/ })).toBeInTheDocument();
   });
 
   it('shows the world time with its time of day in the 세계 소식 header', async () => {
@@ -63,7 +79,7 @@ describe('AppShell', () => {
     expect(within(bar).getByLabelText('HP')).toHaveTextContent('HP 82/100');
     expect(within(bar).getByLabelText('게임 시각')).toBeInTheDocument();
     for (const name of ['캐릭터', '지도', '부대', '도감']) {
-      await userEvent.click(screen.getByRole('tab', { name }));
+      await userEvent.click(phoneTabs().getByRole('tab', { name }));
       expect(screen.getByRole('banner', { name: '상태 바' })).toBeVisible();
     }
   });

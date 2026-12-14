@@ -9,7 +9,7 @@ interface Props {
   children: ReactNode;
 }
 
-/** Shown on mobile only while its tab is active; always shown from md up. */
+/** Shown on mobile only while its tab is active; always shown from lg up. */
 export function Pane({ tab, active, className, children }: Props) {
   const tabProps = tab
     ? { id: `panel-${tab}`, role: 'tabpanel', 'aria-labelledby': `tab-${tab}` }
@@ -18,7 +18,7 @@ export function Pane({ tab, active, className, children }: Props) {
   return (
     <div
       {...tabProps}
-      className={`${shown ? 'flex' : 'hidden'} min-h-0 flex-col md:flex ${className ?? ''}`}
+      className={`${shown ? 'flex' : 'hidden'} min-h-0 flex-col lg:flex ${className ?? ''}`}
     >
       {children}
     </div>

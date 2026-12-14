@@ -11,7 +11,7 @@ export function CatchUpCard({ catchUp, onDismiss }: { catchUp: CatchUp; onDismis
   return (
     <section
       aria-label="자리를 비운 동안"
-      className="mx-3 mt-3 max-h-[40%] shrink-0 overflow-y-auto rounded border border-amber-700 bg-neutral-800 p-3 text-sm md:mt-10"
+      className="mx-3 mt-3 max-h-[40%] shrink-0 overflow-y-auto rounded border border-amber-700 bg-neutral-800 p-3 text-sm lg:mt-10"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-semibold text-amber-300">

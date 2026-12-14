@@ -39,7 +39,7 @@ export function NearbySheet({ entry, canApproach, pending, onApproach, onClose }
         aria-modal="true"
         aria-labelledby="nearby-sheet-title"
         onKeyDown={(e) => e.key === 'Escape' && onClose()}
-        className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 rounded-t-xl border border-neutral-600 bg-neutral-900 p-4 shadow-xl md:inset-x-auto md:bottom-4 md:left-4 md:w-80 md:rounded-xl"
+        className="fixed inset-x-0 bottom-0 z-30 flex flex-col gap-3 rounded-t-xl border border-neutral-600 bg-neutral-900 p-4 shadow-xl lg:inset-x-auto lg:bottom-4 lg:left-4 lg:w-80 lg:rounded-xl"
       >
         <div className="flex items-center gap-2">
           <span aria-hidden className="text-xl">

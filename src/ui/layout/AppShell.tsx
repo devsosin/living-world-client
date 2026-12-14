@@ -17,14 +17,15 @@ import { useRealtime } from '@/ui/hooks/useRealtime';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MobileTabs } from './MobileTabs';
 import { Pane } from './Pane';
-
-const border = 'border border-neutral-700';
+import { RefPane } from './RefPane';
+import { RefTabs } from './RefTabs';
 
 export function AppShell() {
   useRealtime();
   useEventHistory();
   const selected = useUiStore((s) => s.mobileTab);
   const setTab = useUiStore((s) => s.setMobileTab);
+  const refTab = useUiStore((s) => s.refTab);
   const battleId = useBattleStore((s) => s.start?.battle_id ?? null);
   const inBattle = useBattleStore((s) => s.phase !== 'idle');
   const active = shownTab(selected, inBattle);
@@ -34,31 +35,31 @@ export function AppShell() {
   }, [battleId, setTab]);
   const gameShown = isGameTab(active);
   return (
-    <div className="flex h-dvh flex-col md:block">
-      <StatusBar className="md:hidden" />
-      <main className="min-h-0 flex-1 md:grid md:h-full md:grid-cols-[var(--split-game)_var(--split-reference)]">
+    <div className="flex h-dvh flex-col lg:block">
+      <StatusBar className="lg:hidden" />
+      <main className="min-h-0 flex-1 lg:grid lg:h-full lg:grid-cols-[var(--split-game)_var(--split-reference)]">
         <div
-          className={`${gameShown ? 'flex' : 'hidden'} h-full min-h-0 flex-col md:flex ${border}`}
+          className={`${gameShown ? 'flex' : 'hidden'} h-full min-h-0 flex-col lg:flex border border-neutral-700`}
         >
           <GameScreen
             className="flex-1"
             character={
-              <Pane tab="character" active={active} className="md:shrink-0">
+              <Pane tab="character" active={active} className="lg:shrink-0">
                 <CharacterPanel />
               </Pane>
             }
             army={
-              <Pane tab="army" active={active} className="md:shrink-0">
+              <Pane tab="army" active={active} className="lg:shrink-0">
                 <ArmyPanel />
               </Pane>
             }
             news={
-              <div className={active === 'play' ? 'block md:hidden' : 'hidden'}>
+              <div className={active === 'play' ? 'block lg:hidden' : 'hidden'}>
                 <WorldNews compact />
               </div>
             }
             nearby={
-              <Pane tab="play" active={active} className="md:shrink-0">
+              <Pane tab="play" active={active} className="lg:shrink-0">
                 <NearbyPanel />
               </Pane>
             }
@@ -71,22 +72,24 @@ export function AppShell() {
             battle={<BattleScreen className="flex-1" />}
           />
         </div>
-        {/* Reference area (read-only): stacked on desktop; map and bestiary are mobile tabs. */}
+        {/* Reference area (read-only). Phone: map and bestiary are bottom tabs. lg..wide: its own tabs,
+            one panel with the full column height. wide: all three stacked. */}
         <div
-          className={`min-h-0 md:grid md:h-full md:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-bestiary)] ${gameShown ? 'hidden md:grid' : 'h-full'}`}
+          className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'}`}
         >
-          <Pane active={active} className={`h-full ${border}`}>
+          <RefTabs />
+          <RefPane id="news" active={active} refTab={refTab}>
             <WorldNews className="flex-1" />
-          </Pane>
-          <Pane tab="map" active={active} className={`h-full ${border}`}>
+          </RefPane>
+          <RefPane id="map" tab="map" active={active} refTab={refTab}>
             <WorldMap className="flex-1" />
-          </Pane>
-          <Pane tab="bestiary" active={active} className={`h-full ${border}`}>
+          </RefPane>
+          <RefPane id="bestiary" tab="bestiary" active={active} refTab={refTab}>
             <Bestiary className="flex-1" />
-          </Pane>
+          </RefPane>
         </div>
       </main>
-      <nav className="md:hidden">
+      <nav className="lg:hidden">
         <MobileTabs />
       </nav>
     </div>
@@ -96,7 +99,7 @@ export function AppShell() {
 /** The rail belongs to the play tab on mobile (bottom area); always present on desktop. */
 function RailSlot({ active }: { active: string }) {
   return (
-    <div className={active === 'play' ? 'block' : 'hidden md:block'}>
+    <div className={active === 'play' ? 'block' : 'hidden lg:block'}>
       <ActionRail />
     </div>
   );

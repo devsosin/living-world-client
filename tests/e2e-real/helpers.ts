@@ -1,8 +1,11 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** Mobile shows one tab at a time; on desktop every panel is already visible. */
+/**
+ * Phone and medium desktop show one panel per tab (bottom tabs / reference tabs); wide desktop has no
+ * visible tab. Only one tab with a given name is visible at a time.
+ */
 export async function openTab(page: Page, name: '플레이' | '캐릭터' | '지도' | '부대' | '도감') {
-  const tab = page.getByRole('tab', { name, exact: true });
+  const tab = page.getByRole('tab', { name, exact: true }).filter({ visible: true });
   if (await tab.isVisible()) await tab.click();
 }
 

@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla';
-import type { MobileTabId } from '@/domain/tabs';
+import type { MobileTabId, RefTabId } from '@/domain/tabs';
 import type { ConnectionStatus } from '@/domain/types';
 
 export interface MapLayers {
@@ -11,6 +11,9 @@ export interface MapLayers {
 export interface UiState {
   mobileTab: MobileTabId;
   setMobileTab(tab: MobileTabId): void;
+  /** Medium desktop: which reference panel the right column shows. */
+  refTab: RefTabId;
+  setRefTab(tab: RefTabId): void;
   /** Floating action rail expanded. */
   railOpen: boolean;
   setRailOpen(open: boolean): void;
@@ -40,6 +43,8 @@ export interface UiState {
 export const uiStore = createStore<UiState>()((set) => ({
   mobileTab: 'play',
   setMobileTab: (mobileTab) => set({ mobileTab }),
+  refTab: 'news',
+  setRefTab: (refTab) => set({ refTab }),
   railOpen: false,
   setRailOpen: (railOpen) => set({ railOpen }),
   nearbyOpen: true,

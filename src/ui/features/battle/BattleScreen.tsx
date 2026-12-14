@@ -89,7 +89,7 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
           <li key={u.id}>{u.description}</li>
         ))}
       </ul>
-      <TextLog lines={log} className="max-h-24 shrink-0 px-2 pb-2 md:max-h-36" />
+      <TextLog lines={log} className="max-h-24 shrink-0 px-2 pb-2 lg:max-h-36" />
     </section>
   );
 }

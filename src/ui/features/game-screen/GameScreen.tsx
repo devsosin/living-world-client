@@ -32,9 +32,9 @@ export function GameScreen({ className, character, army, news, nearby, log, rail
   return (
     <section
       aria-label="게임 화면"
-      className={`flex min-h-0 flex-col md:grid md:grid-cols-[var(--game-character)_var(--game-play)] ${className ?? ''}`}
+      className={`flex min-h-0 flex-col lg:grid lg:grid-cols-[var(--game-character)_var(--game-play)] ${className ?? ''}`}
     >
-      <div className="contents md:flex md:min-h-0 md:flex-col md:overflow-y-auto md:border-r md:border-neutral-700">
+      <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-neutral-700">
         {character}
         {news}
         {nearby}
@@ -42,7 +42,7 @@ export function GameScreen({ className, character, army, news, nearby, log, rail
       </div>
       <div className="relative flex min-h-0 flex-1 flex-col">
         {log}
-        <div className="pointer-events-none absolute top-2 left-2 hidden md:block">
+        <div className="pointer-events-none absolute top-2 left-2 hidden lg:block">
           <ConnectionBadge />
         </div>
         <div className="pointer-events-none absolute right-2 bottom-2 z-10 flex justify-end">

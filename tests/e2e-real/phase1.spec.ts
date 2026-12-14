@@ -259,3 +259,25 @@ test('세계 소식: 세력 틱 뒤 세력·사건 소식 줄이 나타난다', 
   }
   await expect(page.getByText(line.text).first()).toBeVisible({ timeout: 15_000 });
 });
+
+test('화면: 긴 기록이 쌓인 뒤에도 페이지 스크롤이 생기지 않는다', async () => {
+  await play();
+  for (const [width, height] of [
+    [1280, 800],
+    [1440, 900],
+    [1512, 982],
+    [1920, 1080],
+    [2560, 1080],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const m = await page.evaluate(() => ({
+      sh: document.documentElement.scrollHeight,
+      sw: document.documentElement.scrollWidth,
+      ih: innerHeight,
+      iw: innerWidth,
+    }));
+    expect(m.sh, `${width}x${height} height`).toBeLessThanOrEqual(m.ih);
+    expect(m.sw, `${width}x${height} width`).toBeLessThanOrEqual(m.iw);
+  }
+});
