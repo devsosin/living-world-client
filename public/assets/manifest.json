@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "scale": {
+    "art_px_per_map_unit": 16
+  },
+  "sprites": {
+    "monsters": {
+      "forest_boar": {
+        "src": "sprites/monsters/forest_boar.png",
+        "frame": [
+          32,
+          32
+        ],
+        "anchor": [
+          16,
+          28
+        ],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          }
+        }
+      }
+    },
+    "bosses": {},
+    "characters": {},
+    "weapons": {},
+    "mercenaries": {}
+  },
+  "map": {},
+  "fx": {},
+  "icons": {
+    "ui": {
+      "atlas": "icons/ui.png",
+      "atlas_size": [
+        512,
+        32
+      ],
+      "frame": [
+        32,
+        32
+      ],
+      "frames": {
+        "icon_gold": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "tiles": {},
+  "banners": {},
+  "fallbacks": {
+    "items": {
+      "consumable": "item_generic_consumable",
+      "material": "item_generic_material",
+      "weapon": "item_generic_weapon",
+      "armor": "item_generic_armor",
+      "accessory": "item_generic_accessory"
+    },
+    "skills": "skill_generic"
+  }
+}
