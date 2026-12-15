@@ -11,6 +11,8 @@ export interface LabelItem {
 export interface PlacedLabel {
   /** Baseline offset from the unit centre, in map units. */
   dy: number;
+  /** Sideways shift that keeps the label inside the field. */
+  dx: number;
   /** No free spot: the label is hidden until the unit is hovered. */
   hidden: boolean;
 }
@@ -37,47 +39,64 @@ export function textWidth(text: string, fontSize: number): number {
 
 const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
+export interface LayoutOptions {
+  /** Label size in map units. */
+  fontSize: number;
+  /** Unit glyphs are drawn this many times larger (small screens); labels keep clear of them. */
+  scale?: number;
+  /** The field box; labels stay inside it (shifted sideways, or hidden when they cannot fit). */
+  bounds?: { width: number; height: number };
+}
+
 /**
  * Greedy label placement: each label tries below its unit, above the HP bar, then one more line
- * below and above, and takes the first spot that touches no placed label and no unit body. If none
- * is free it is hidden (shown on hover), so labels never pile up on a crowded field.
+ * below and above, and takes the first spot that touches no placed label and no unit body and lies
+ * inside the field. Sideways it is shifted to stay inside. If no spot is free it is hidden (shown
+ * on hover), so labels never pile up or leave the field.
  */
 export function layoutLabels(
   items: readonly LabelItem[],
-  fontSize: number,
+  { fontSize, scale = 1, bounds }: LayoutOptions,
 ): Map<number, PlacedLabel> {
+  const bodyR = BODY_R * scale;
+  const barTop = BAR_TOP * scale;
   const bodies: Box[] = items.map((i) => ({
-    x0: i.x - BAR_HALF,
-    x1: i.x + BAR_HALF,
-    y0: i.y - BAR_TOP,
-    y1: i.y + BODY_R,
+    x0: i.x - BAR_HALF * scale,
+    x1: i.x + BAR_HALF * scale,
+    y0: i.y - barTop,
+    y1: i.y + bodyR,
   }));
   const line = fontSize * 1.1;
   const offsets = [
-    BODY_R + line,
-    -BAR_TOP - fontSize * 0.2,
-    BODY_R + line * 2,
-    -BAR_TOP - fontSize * 0.2 - line,
+    bodyR + line,
+    -barTop - fontSize * 0.2,
+    bodyR + line * 2,
+    -barTop - fontSize * 0.2 - line,
   ];
   const placed: Box[] = [];
   const out = new Map<number, PlacedLabel>();
   for (const item of [...items].sort((a, b) => a.rank - b.rank || a.id - b.id)) {
     const half = textWidth(item.text, fontSize) / 2;
+    let dx = 0;
+    if (bounds) {
+      dx = Math.max(half - item.x, Math.min(bounds.width - half - item.x, 0));
+    }
     let chosen: { dy: number; box: Box } | null = null;
     for (const dy of offsets) {
       const box = {
-        x0: item.x - half,
-        x1: item.x + half,
+        x0: item.x + dx - half,
+        x1: item.x + dx + half,
         y0: item.y + dy - fontSize,
         y1: item.y + dy + fontSize * 0.2,
       };
-      if (![...placed, ...bodies].some((b) => overlaps(box, b))) {
+      const inside = !bounds || (box.y0 >= 0 && box.y1 <= bounds.height);
+      if (inside && ![...placed, ...bodies].some((b) => overlaps(box, b))) {
         chosen = { dy, box };
         break;
       }
     }
     if (chosen) placed.push(chosen.box);
-    out.set(item.id, { dy: chosen?.dy ?? offsets[0]!, hidden: !chosen });
+    out.set(item.id, { dy: chosen?.dy ?? offsets[0]!, dx, hidden: !chosen });
   }
   return out;
 }

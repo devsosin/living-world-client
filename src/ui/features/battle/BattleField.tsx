@@ -10,6 +10,9 @@ const PAD = 1;
 /** Smallest label size on screen; on a phone the field is scaled down, so map-unit text is enlarged. */
 const MIN_LABEL_PX = 11;
 const BASE_LABEL_UNITS = 0.75;
+/** Smallest unit body radius on screen: the 48×32 field is shrunk on a phone, so glyphs are enlarged. */
+const MIN_BODY_PX = 7;
+const BODY_UNITS = 0.65;
 
 /** Rendered pixels per map unit (the SVG keeps its aspect ratio); 0 until measured. */
 function usePxPerUnit(width: number, height: number) {
@@ -45,6 +48,7 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
   const { ref, px } = usePxPerUnit(width, height);
   const [hover, setHover] = useState<number | null>(null);
   const fontSize = px > 0 ? Math.max(BASE_LABEL_UNITS, MIN_LABEL_PX / px) : BASE_LABEL_UNITS;
+  const glyphScale = px > 0 ? Math.max(1, MIN_BODY_PX / (BODY_UNITS * px)) : 1;
   const labels = useMemo(
     () =>
       layoutLabels(
@@ -55,9 +59,9 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           text: `${u.level !== undefined ? `Lv${u.level} ` : ''}${u.label}`,
           rank: u.isPlayer ? 0 : u.side === 'allied' ? 1 : 2,
         })),
-        fontSize,
+        { fontSize, scale: glyphScale, bounds: { width, height } },
       ),
-    [view.units, fontSize],
+    [view.units, fontSize, glyphScale, width, height],
   );
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
     if (!onMoveTo) return;
@@ -119,6 +123,8 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           onHover={setHover}
           label={{
             dy: labels.get(u.id)?.dy ?? 0,
+            dx: labels.get(u.id)?.dx ?? 0,
+            scale: glyphScale,
             fontSize,
             visible: !labels.get(u.id)?.hidden || hover === u.id,
           }}

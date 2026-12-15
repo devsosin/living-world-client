@@ -24,7 +24,7 @@ function Body({ unit }: { unit: UnitMarker }) {
 interface GlyphProps {
   unit: UnitMarker;
   /** Label baseline offset and size in map units, from `layoutLabels`. */
-  label: { dy: number; fontSize: number; visible: boolean };
+  label: { dx: number; dy: number; fontSize: number; scale: number; visible: boolean };
   onHover?: (id: number | null) => void;
 }
 
@@ -44,53 +44,56 @@ export function UnitGlyph({ unit, label, onHover }: GlyphProps) {
       onPointerLeave={() => onHover?.(null)}
     >
       <title>{unit.description}</title>
-      {unit.isPlayer && (
-        <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
-      )}
-      {unit.casting && (
-        <circle
-          r={R * 1.35}
-          fill="none"
-          strokeWidth={0.12}
-          strokeDasharray="0.3 0.25"
-          className="stroke-amber-300 motion-safe:animate-pulse"
-        />
-      )}
-      <Body unit={unit} />
-      {unit.fleeing && (
-        <circle
-          r={R * 1.35}
-          fill="none"
-          strokeWidth={0.12}
-          strokeDasharray="0.2 0.2"
-          className="stroke-orange-300"
-        />
-      )}
-      {unit.defeated && (
-        <text textAnchor="middle" y={0.25} fontSize={0.9} className="fill-white">
-          ✕
-        </text>
-      )}
-      {!unit.defeated && (
-        <g transform={`translate(${-BAR_W / 2} ${-R * 1.7 - 0.55})`}>
-          <rect width={BAR_W} height={BAR_H} className="fill-neutral-800" />
-          <rect
-            width={BAR_W * unit.hpRatio}
-            height={BAR_H}
-            className={unit.hpRatio <= 0.3 ? 'fill-rose-400' : 'fill-emerald-400'}
-          />
-          <rect
-            width={BAR_W}
-            height={BAR_H}
+      <g transform={`scale(${label.scale})`}>
+        {unit.isPlayer && (
+          <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
+        )}
+        {unit.casting && (
+          <circle
+            r={R * 1.35}
             fill="none"
-            strokeWidth={0.05}
-            className="stroke-neutral-300"
+            strokeWidth={0.12}
+            strokeDasharray="0.3 0.25"
+            className="stroke-amber-300 motion-safe:animate-pulse"
           />
-        </g>
-      )}
+        )}
+        <Body unit={unit} />
+        {unit.fleeing && (
+          <circle
+            r={R * 1.35}
+            fill="none"
+            strokeWidth={0.12}
+            strokeDasharray="0.2 0.2"
+            className="stroke-orange-300"
+          />
+        )}
+        {unit.defeated && (
+          <text textAnchor="middle" y={0.25} fontSize={0.9} className="fill-white">
+            ✕
+          </text>
+        )}
+        {!unit.defeated && (
+          <g transform={`translate(${-BAR_W / 2} ${-R * 1.7 - 0.55})`}>
+            <rect width={BAR_W} height={BAR_H} className="fill-neutral-800" />
+            <rect
+              width={BAR_W * unit.hpRatio}
+              height={BAR_H}
+              className={unit.hpRatio <= 0.3 ? 'fill-rose-400' : 'fill-emerald-400'}
+            />
+            <rect
+              width={BAR_W}
+              height={BAR_H}
+              fill="none"
+              strokeWidth={0.05}
+              className="stroke-neutral-300"
+            />
+          </g>
+        )}
+      </g>
       {label.visible && (
         <text
           textAnchor="middle"
+          x={label.dx}
           y={label.dy}
           fontSize={label.fontSize}
           data-testid="unit-label"
