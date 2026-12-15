@@ -153,6 +153,7 @@ function baseActions(state: WorldState): ActionId[] {
     actions.push(state.units.length < state.slotLimit ? 'enlist_unit' : 'replace_unit');
   }
   if (state.units.length > 0 || state.pending.length > 0) actions.push('release_unit');
+  if (state.units.some((u) => u.kind.type === 'captured_monster')) actions.push('feed_unit');
   if (state.world.events.some((e) => e.state === 'active')) actions.push('contribute_event');
   if (canApproach({ state, gameSeconds: state.clock })) actions.push('approach_nearby');
   return actions;

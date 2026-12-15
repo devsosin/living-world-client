@@ -31,6 +31,7 @@ export function ArmyPanel({ formation }: { formation?: ReactNode }) {
         rest={data.rest}
         snapshotSeconds={data.clock.game_time_seconds}
         now={now}
+        offered={data.available_actions}
       />
       <PendingTamedList
         pending={data.pending_tamed}

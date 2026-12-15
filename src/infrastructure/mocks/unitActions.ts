@@ -81,3 +81,26 @@ export function setTactic({ state }: Ctx, targetId: string | undefined): MockRes
   );
   return accept(state, null, 0);
 }
+
+/** Game day a unit was last fed (the server limits feeding to once per unit and game day). */
+const fedOn = new WeakMap<object, number>();
+
+/** feed_unit: a captured monster in the army, once per game day, bond +3. Food is not modelled in the mock. */
+export function feedUnit({ state }: Ctx, targetId: string | undefined): MockResponse {
+  const unit = state.units.find((u) => String(u.id) === targetId);
+  if (!unit) return reject(state, 'TARGET_NOT_FOUND', '부대에 그런 유닛이 없습니다.');
+  if (unit.kind.type !== 'captured_monster') {
+    return reject(state, 'INVALID_ACTION', '포획 몬스터에게만 먹일 수 있습니다.');
+  }
+  const day = Math.floor(state.clock() / 86_400);
+  if (fedOn.get(unit) === day) return reject(state, 'INVALID_ACTION', '오늘 이미 먹였습니다.');
+  fedOn.set(unit, day);
+  const bond = Math.min(100, (unit.bond ?? 0) + 3);
+  unit.bond = bond;
+  confirm(
+    state,
+    { kind: 'bond_changed', payload: { unit_id: unit.id, delta: 3, bond, reason: 'fed' } },
+    `${withObject(unit.name)} 먹였다.`,
+  );
+  return accept(state, null, 0);
+}

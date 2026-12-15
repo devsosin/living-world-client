@@ -40,6 +40,7 @@ export const ACTION_IDS = [
   'sell_bulk',
   'recruit_mercenary',
   'dismiss_unit',
+  'feed_unit',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -55,7 +56,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `discard_item`/`buy_item`/`sell_item` = item id + `count`; `sell_bulk` = `filter`;
  * `choose_starting_weapon` = item id; `choose_class`/`advance_class` = job (from `class_options`);
  * `enter_dungeon` = dungeon id; `choose_room` = room id; `resolve_trap` = `choice`;
- * `recruit_mercenary` = candidate id; `dismiss_unit` = unit id.
+ * `recruit_mercenary` = candidate id; `dismiss_unit` = unit id; `feed_unit` = army unit id (D-043 C).
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
