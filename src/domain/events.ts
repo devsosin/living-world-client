@@ -20,8 +20,8 @@ export type StateChangeCause =
   /** A 4th waiting capture pushed out the oldest one (not a manual release). */
   | { type: 'pending_auto_released'; unit_id: EntityId }
   | { type: 'tactic_set'; tactic: Tactic }
-  /** `set_formation` accepted (assumed cause; the client reads the snapshot, not this). */
-  | { type: 'formation_set' };
+  /** `set_formation` accepted; `cells` = stored cell count (the client reads the snapshot, not this). */
+  | { type: 'formation_set'; cells?: number };
 
 /** `noticed` · `approached` · `ambush` (unknown values possible). */
 export type EncounterSource = string;

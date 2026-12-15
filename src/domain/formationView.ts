@@ -42,8 +42,8 @@ export function formationRoster(
 export const BLOCKED_LABEL = { injured: '부상 · 불참', sitting_out: '사기 낮음 · 불참' } as const;
 
 /**
- * Cells to edit: the server's, minus entries of units no longer in the roster (the server drops
- * them only at the next `set_formation`) or that cannot fight now.
+ * Cells to edit: the server's (it already hides units outside the army), minus units that cannot
+ * fight now (their saved cells come back once they recover).
  */
 export function placementsOf(
   formation: Formation | undefined,
