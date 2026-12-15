@@ -117,3 +117,71 @@ describe('formation editor (CLT-79)', () => {
     expect(screen.queryByRole('region', { name: '진형' })).toBeNull();
   });
 });
+
+describe('formation editor on a phone (CLT-80)', () => {
+  const realMatchMedia = globalThis.matchMedia;
+  beforeEach(() => {
+    // Below the lg breakpoint: the phone layout.
+    globalThis.matchMedia = ((query: string) => ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    })) as unknown as typeof matchMedia;
+  });
+  afterEach(() => {
+    globalThis.matchMedia = realMatchMedia;
+  });
+
+  it('zooms into the placeable columns with an inert whole-field thumbnail above', async () => {
+    const world = new MockWorld({ slotLimit: 4 });
+    setup(world);
+    const area = await screen.findByRole('region', { name: '놓을 수 있는 영역(확대)' });
+    const grid = within(area).getByRole('group', { name: '진형 격자' });
+    // columns 0..4 × 8 rows are drawn, never the enemy half
+    expect(grid.children).toHaveLength(5 * 8);
+    expect(grid.getAttribute('style')).toContain('repeat(5, minmax(2.75rem');
+    expect(screen.getByTestId('formation-thumbnail')).toHaveAttribute('aria-hidden', 'true');
+    // every cell is at least 44 px (h-11 / min-w-11 = 2.75rem)
+    for (const cell of grid.children) expect(cell.className).toMatch(/h-11 min-w-11/);
+  });
+
+  it('tap a chip, tap a cell to place; tap a placed cell to pick it up; swap by tapping another', async () => {
+    const user = userEvent.setup();
+    const world = new MockWorld({ slotLimit: 4 });
+    world.settleTamed([wolf, bear]);
+    setup(world);
+    const grid = await screen.findByRole('group', { name: '진형 격자' });
+    await user.click(await chip(1));
+    expect(screen.getByRole('status')).toHaveTextContent('선택됨');
+    await user.click(within(grid).getByRole('button', { name: '열 2 행 2, 비어 있음' }));
+    expect(screen.getByRole('status')).toHaveTextContent('열 2 행 2에 놓았습니다');
+    await user.click(await chip(2));
+    await user.click(within(grid).getByRole('button', { name: '열 3 행 2, 비어 있음' }));
+    // pick up the first by tapping its cell, then drop it on the second: they trade places
+    await user.click(within(grid).getByRole('button', { name: '열 2 행 2, 늑대 놓임' }));
+    expect(
+      within(grid).getByRole('button', { name: '열 2 행 2, 늑대 놓임, 선택됨' }),
+    ).toBeVisible();
+    await user.click(within(grid).getByRole('button', { name: '열 3 행 2, 늑대 놓임' }));
+    expect(screen.getByRole('status')).toHaveTextContent('자리를 바꿨습니다');
+    expect((await chip(1)).textContent).toContain('열 3 행 2');
+    expect((await chip(2)).textContent).toContain('열 2 행 2');
+  });
+
+  it('does not let a unit that sits out for morale be placed', async () => {
+    const world = new MockWorld({ slotLimit: 4 });
+    world.settleTamed([wolf]);
+    const snap = world.snapshot();
+    snap.army.units[0]!.morale = 10;
+    server.use(
+      http.get('/api/worlds/:worldId/snapshot', () => HttpResponse.json(snap)),
+      ...createHandlers(world),
+    );
+    const { Wrapper } = createWrapper();
+    render(<ArmyPanel />, { wrapper: Wrapper });
+    const sitting = await chip(1);
+    expect(sitting).toBeDisabled();
+    expect(sitting).toHaveTextContent('불참');
+  });
+});

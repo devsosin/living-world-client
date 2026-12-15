@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { cellLabel, type FormationCell } from '@/domain/formation';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { allowedMaxCol, cellLabel, type FormationCell } from '@/domain/formation';
 import {
   BLOCKED_LABEL,
   cellOf,
@@ -14,6 +14,8 @@ import type { WorldSnapshot } from '@/domain/snapshot';
 import { formationStore } from '@/state/formationStore';
 import { useFormationStore } from '@/ui/hooks/useFormationStore';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
+import { useDesktop } from '@/ui/hooks/useDesktop';
+import { FieldThumbnail } from './FieldThumbnail';
 import { FormationGridView } from './FormationGrid';
 
 const button =
@@ -27,6 +29,8 @@ const button =
 export function FormationEditor({ snapshot }: { snapshot: WorldSnapshot }) {
   const { formation, character, army } = snapshot;
   const { submit, pending, rejection } = useGuardedSubmit();
+  const desktop = useDesktop();
+  const [notice, setNotice] = useState<string | null>(null);
   const storedDraft = useFormationStore((s) => s.draft);
   const selected = useFormationStore((s) => s.selected);
   const roster = useMemo(() => formationRoster(character, army.units), [character, army.units]);
@@ -37,7 +41,10 @@ export function FormationEditor({ snapshot }: { snapshot: WorldSnapshot }) {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) first.current = false;
-    else formationStore.getState().reset();
+    else {
+      formationStore.getState().reset();
+      setNotice(null);
+    }
   }, [serverKey]);
 
   if (!formation) return null;
@@ -48,6 +55,8 @@ export function FormationEditor({ snapshot }: { snapshot: WorldSnapshot }) {
   const placeable = roster.filter((r) => !r.blocked);
   const selectedUnit = roster.find((r) => r.id === selected);
   const { setDraft, select } = formationStore.getState();
+  /** Phone: the zoomed area ends at the last column the server lets the player use. */
+  const zoomCols = allowedMaxCol(grid) + 1;
 
   function onCell(cell: FormationCell) {
     const occupant = unitAt(draft, cell);
@@ -55,17 +64,27 @@ export function FormationEditor({ snapshot }: { snapshot: WorldSnapshot }) {
       if (occupant !== undefined) select(occupant);
       return;
     }
-    setDraft(placeUnit(draft, grid, selected, cell));
+    const mover = roster.find((r) => r.id === selected);
+    const next = placeUnit(draft, grid, selected, cell);
+    if (next !== draft && mover) {
+      setNotice(
+        occupant !== undefined && occupant !== selected
+          ? `${mover.name}의 자리를 바꿨습니다 · ${cellLabel(cell)} (저장 전)`
+          : `${mover.name}을(를) ${cellLabel(cell)}에 놓았습니다 (저장 전)`,
+      );
+    }
+    setDraft(next);
     select(null);
   }
 
   return (
     <section aria-label="진형" className="flex flex-col gap-2 text-sm">
       <h3 className="font-semibold">진형</h3>
-      <p aria-live="polite" className="text-neutral-300">
+      <p role="status" aria-live="polite" className="text-neutral-300">
         {selectedUnit
           ? `${selectedUnit.name} 선택됨 · 놓을 칸을 누르세요.`
-          : `${draft.length}/${placeable.length}명 배치 · 놓지 않은 유닛은 자동 배치됩니다.`}
+          : (notice ??
+            `${draft.length}/${placeable.length}명 배치 · 놓지 않은 유닛은 자동 배치됩니다.`)}
       </p>
       {!offered && <p className="text-neutral-400">지금은 진형을 바꿀 수 없습니다(전투 중 등).</p>}
       <div role="group" aria-label="진형에 놓을 유닛" className="flex flex-wrap gap-2">
@@ -91,13 +110,34 @@ export function FormationEditor({ snapshot }: { snapshot: WorldSnapshot }) {
           );
         })}
       </div>
-      <FormationGridView
-        grid={grid}
-        cells={draft}
-        roster={roster}
-        selected={selected}
-        onCell={offered && !pending ? onCell : null}
-      />
+      {desktop ? (
+        <FormationGridView
+          grid={grid}
+          cells={draft}
+          roster={roster}
+          selected={selected}
+          onCell={offered && !pending ? onCell : null}
+        />
+      ) : (
+        <>
+          <FieldThumbnail grid={grid} cells={draft} zoomCols={zoomCols} />
+          <div
+            role="region"
+            aria-label="놓을 수 있는 영역(확대)"
+            tabIndex={0}
+            className="max-h-[min(24rem,55vh)] overflow-y-auto overscroll-contain"
+          >
+            <FormationGridView
+              grid={grid}
+              cells={draft}
+              roster={roster}
+              selected={selected}
+              onCell={offered && !pending ? onCell : null}
+              zoomCols={zoomCols}
+            />
+          </div>
+        </>
+      )}
       <p className="text-xs text-neutral-400">
         빗금 칸은 놓을 수 없습니다. 아군은 왼쪽에서 시작합니다.
       </p>
@@ -118,6 +158,7 @@ export function FormationEditor({ snapshot }: { snapshot: WorldSnapshot }) {
             onClick={() => {
               if (selected === null) return;
               setDraft(removeUnit(draft, selected));
+              setNotice(`${selectedUnit?.name ?? '유닛'}을(를) 칸에서 뺐습니다 (저장 전)`);
               select(null);
             }}
           >
