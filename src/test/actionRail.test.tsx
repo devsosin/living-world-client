@@ -49,9 +49,16 @@ describe('ActionRail + PlayLog', () => {
     const names = within(rail)
       .getAllByRole('button')
       .map((b) => b.textContent);
-    expect(names).toEqual(['이동', '휴식', '상점', '행동 ▾']);
+    expect(names).toEqual(['이동', '휴식', '상점', '행동 ▾']); // the shop button sits beside the toggle
     expect(screen.queryByRole('button', { name: '이동 취소' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '편입' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the shop button reachable while the action panel is collapsed', async () => {
+    uiStore.setState({ railOpen: false });
+    setup();
+    expect(await screen.findByRole('button', { name: '상점' })).toBeVisible();
+    expect(screen.queryByRole('button', { name: '이동' })).not.toBeInTheDocument();
   });
 
   it('plays move → encounter → capture with buttons only; the log shows server text', async () => {

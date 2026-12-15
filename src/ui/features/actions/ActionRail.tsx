@@ -77,18 +77,6 @@ export function ActionRail({ className }: { className?: string }) {
                 {id === 'set_move_mode' && toggle ? toggle.label : actionLabel(id)}
               </button>
             ))}
-            {atShop && (
-              <button
-                type="button"
-                onClick={() => {
-                  setShopOpen(true);
-                  setOpen(false);
-                }}
-                className={buttonClass}
-              >
-                상점
-              </button>
-            )}
             {shortcuts.map((s) => (
               <button
                 key={s.id}
@@ -124,6 +112,19 @@ export function ActionRail({ className }: { className?: string }) {
             </p>
           )}
         </div>
+      )}
+      {/* Outside the collapsed panel: on arrival at a settlement the shop must be one tap away. */}
+      {atShop && (
+        <button
+          type="button"
+          onClick={() => {
+            setShopOpen(true);
+            setOpen(false);
+          }}
+          className={`${buttonClass} min-h-11 border-amber-300/70 bg-neutral-900/95 font-semibold shadow-lg`}
+        >
+          상점
+        </button>
       )}
       <button
         type="button"
