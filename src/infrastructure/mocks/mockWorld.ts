@@ -17,6 +17,7 @@ import { advanceWorld, contributeEvent } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
 import { mockCodexRev } from './codex';
 import { growTamed } from './growth';
+import { addMercenary, settleUpkeep, upkeepPreview } from './upkeep';
 import {
   chooseRoom,
   enterDungeon,
@@ -43,7 +44,7 @@ import {
 } from './phase2/itemActions';
 import { atShop, MOCK_SHOP, buyItem, sellBulk, sellItem } from './phase2/shopActions';
 import type { Scenario } from './phase2/state';
-import { enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
+import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
   pauseMove,
@@ -153,6 +154,21 @@ export class MockWorld {
     return growTamed(this.ctx, amount);
   }
 
+  /** Dev/test shortcut: the midnight settlement (wages, food, morale, desertion). */
+  settleUpkeep(): boolean {
+    return settleUpkeep(this.ctx);
+  }
+
+  /** Dev/test shortcut: a mercenary on the payroll. */
+  addMercenary(name: string, wage: number, morale?: number): void {
+    addMercenary(this.ctx, name, wage, morale);
+  }
+
+  /** Dev/test shortcut: the gold and food the settlement draws on. */
+  setSupplies(gold: number, food: number): void {
+    this.ctx.state.supplies = { gold, food };
+  }
+
   /** Dev/test shortcut: the world reveals a skill the player has not known (`skill_discovered`). */
   discoverSkill(id: string): boolean {
     return discoverSkill(this.ctx.state, id);
@@ -221,7 +237,13 @@ export class MockWorld {
             }
           : {}),
       },
-      army: { units: structuredClone(s.units) },
+      army: {
+        units: structuredClone(s.units).map((u) =>
+          u.kind.type === 'captured_monster' ? { ...u, can_feed: canFeed(s, u) } : u,
+        ),
+        slots_cap: s.slotLimit,
+        ...(upkeepPreview(s) ? { upkeep_preview: upkeepPreview(s) } : {}),
+      },
       pending_tamed: { units: structuredClone(s.pending) },
       tactic: s.tactic,
       movement: withProgress(s, this.ctx.gameSeconds()),

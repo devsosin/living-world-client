@@ -4,6 +4,7 @@ import {
   tradeSummaryText,
   groupLog,
   growthSummaryText,
+  upkeepSummaryText,
   type LogRow,
 } from './logGroups';
 
@@ -138,5 +139,48 @@ describe('trade rows (CLT-109)', () => {
     expect(first.type === 'trade' && first.events).toEqual([a, b]);
     expect(tradeSummaryText([a, b] as never)).toBe('상점 거래: 구매 1 · 판매 1 · 골드 -18 G');
     expect(rows.some((r) => r.type === 'event' && r.event.kind === 'shop_traded')).toBe(false);
+  });
+});
+
+describe('upkeep settlement grouping (CLT-50)', () => {
+  const settled = () =>
+    ev('upkeep_settled', { wage_paid: 5, food_used: 3, unpaid: [7], starving: [] }, '정산');
+  const morale = (id: number, delta: number, reason: string) =>
+    ev('unit_morale_changed', { unit_id: id, morale: 50, delta, reason });
+
+  it('folds morale and fed/starved bond changes into one row; desertion stays its own line', () => {
+    seq = 0;
+    const log = [
+      settled(),
+      morale(7, -15, 'unpaid'),
+      morale(8, 5, 'upkeep'),
+      ev('bond_changed', { unit_id: 8, delta: 1, bond: 5, reason: 'fed' }),
+      ev('unit_deserted', { unit_id: 7, name: '방패병' }),
+      ev('narration'),
+    ];
+    const rows = groupLog(log);
+    expect(rows.map((r) => r.type)).toEqual(['upkeep', 'event', 'event']);
+    const up = rows[0]!;
+    expect(up.type === 'upkeep' && up.events).toHaveLength(3);
+  });
+
+  it('battle morale changes do not join a settlement', () => {
+    seq = 0;
+    const rows = groupLog([settled(), morale(7, 3, 'battle_won')]);
+    expect(rows.map((r) => r.type)).toEqual(['upkeep', 'event']);
+  });
+
+  it('summarises wages, food, trouble and morale deltas', () => {
+    seq = 0;
+    const rows = groupLog([
+      settled(),
+      morale(7, -15, 'unpaid'),
+      morale(8, 5, 'upkeep'),
+      morale(9, 5, 'upkeep'),
+    ]);
+    const r = rows[0]!;
+    expect(r.type === 'upkeep' && upkeepSummaryText(r.settled, r.events)).toBe(
+      '일일 정산: 급여 5 G · 식량 3 · 체불 1명 · 사기 +5 ×2 -15 ×1',
+    );
   });
 });

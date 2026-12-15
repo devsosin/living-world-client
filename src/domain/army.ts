@@ -1,7 +1,7 @@
 import type { Stats } from './stats';
 import type { EntityId, SpeciesId } from './types';
 
-/** One command slot per unit regardless of kind; PHASE 0 limit is 8 (DOC-2). Starts empty. */
+/** One command slot per unit regardless of kind; the fallback when the server sends no `slots_cap` (it follows the owner level up to 12, D-034 A). */
 export const ARMY_SLOT_LIMIT = 8;
 
 export type UnitKind =
@@ -17,9 +17,13 @@ export interface Unit {
   stats: Stats;
   hp: number;
   status: UnitStatus;
-  /** PHASE 2 */
+  /** 0–100 (always sent with army upkeep; design/24). */
   morale?: number;
+  /** Mercenary daily wage; absent otherwise. */
   wage?: number;
+  hired_at?: number;
+  /** Tamed monsters only: the server says whether a feed would work now (food, ready, not fed today). */
+  can_feed?: boolean;
   /** Tamed-monster growth (design/26); absent on mercenaries, soldiers and old responses. */
   species?: SpeciesId;
   level?: number;
@@ -75,7 +79,10 @@ export interface ArmySummary {
   limit: number;
 }
 
-export function summarizeArmy(army: Army, limit: number = ARMY_SLOT_LIMIT): ArmySummary {
+export function summarizeArmy(
+  army: Army,
+  limit: number = army.slots_cap ?? ARMY_SLOT_LIMIT,
+): ArmySummary {
   const count = (type: UnitKind['type']) => army.units.filter((u) => u.kind.type === type).length;
   return {
     mercenaries: count('mercenary'),

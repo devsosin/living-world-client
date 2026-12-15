@@ -1,7 +1,7 @@
 import { withObject } from './narration';
-import { TACTICS, type Tactic } from '@/domain/army';
+import { TACTICS, type Tactic, type Unit } from '@/domain/army';
 import type { MockResponse } from './idempotency';
-import { accept, confirm, reject, type Ctx } from './worldState';
+import { accept, confirm, reject, type Ctx, type WorldState } from './worldState';
 
 const SQUAD_FULL_MESSAGE = '지휘 슬롯이 가득 찼습니다. 방생하거나 교체하세요.';
 
@@ -85,6 +85,16 @@ export function setTactic({ state }: Ctx, targetId: string | undefined): MockRes
 /** Game day a unit was last fed (the server limits feeding to once per unit and game day). */
 const fedOn = new WeakMap<object, number>();
 
+/** Server `can_feed`: food left, ready and not fed this game day (captured monsters only). */
+export function canFeed(state: WorldState, unit: Unit): boolean {
+  return (
+    unit.kind.type === 'captured_monster' &&
+    unit.status === 'ready' &&
+    state.supplies.food > 0 &&
+    fedOn.get(unit) !== Math.floor(state.clock() / 86_400)
+  );
+}
+
 /** feed_unit: a captured monster in the army, once per game day, bond +3. Food is not modelled in the mock. */
 export function feedUnit({ state }: Ctx, targetId: string | undefined): MockResponse {
   const unit = state.units.find((u) => String(u.id) === targetId);
@@ -94,6 +104,8 @@ export function feedUnit({ state }: Ctx, targetId: string | undefined): MockResp
   }
   const day = Math.floor(state.clock() / 86_400);
   if (fedOn.get(unit) === day) return reject(state, 'INVALID_ACTION', '오늘 이미 먹였습니다.');
+  if (state.supplies.food < 1) return reject(state, 'INVALID_ACTION', '식량이 없습니다.');
+  state.supplies.food -= 1;
   fedOn.set(unit, day);
   const bond = Math.min(100, (unit.bond ?? 0) + 3);
   unit.bond = bond;

@@ -27,6 +27,8 @@ export interface WorldState {
   jobs: number;
   nextEntityId: number;
   character: Character;
+  /** Gold and food the daily settlement draws on (the mock keeps them apart from the bag). */
+  supplies: { gold: number; food: number };
   units: Unit[];
   /** Waiting captures, oldest first. */
   pending: Unit[];
@@ -89,6 +91,7 @@ export function createState(
         scenario,
       ),
     ),
+    supplies: { gold: 30, food: 6 },
     units: [],
     pending: [],
     tactic: 'balanced',

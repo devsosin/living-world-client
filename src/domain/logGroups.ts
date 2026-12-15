@@ -26,9 +26,20 @@ export type LogRow =
   /** Army growth of one battle or day, folded: XP, level-ups, bond changes. */
   | { type: 'growth'; key: number; events: GrowthEvent[] }
   /** One shop visit's consecutive trades, folded into a single line (CLT-109, D-079). */
+
+  /** One daily settlement: `upkeep_settled` plus the morale and feed/starve bond changes it caused (CLT-50). */
+  | { type: 'upkeep'; key: number; settled: Of<'upkeep_settled'>; events: UpkeepEvent[] }
   | { type: 'trade'; key: number; events: Of<'shop_traded'>[] };
 
 export type GrowthEvent = Of<'unit_xp_gained'> | Of<'unit_level_up'> | Of<'bond_changed'>;
+
+/** What a settlement folds in: morale changes for wages/food and the feed/starve bond changes. */
+export type UpkeepEvent = Of<'unit_morale_changed'> | Of<'bond_changed'>;
+
+const SETTLE_REASONS = new Set(['upkeep', 'unpaid', 'starved']);
+const isUpkeepChild = (e: WorldEvent): e is UpkeepEvent =>
+  (e.kind === 'unit_morale_changed' && SETTLE_REASONS.has(e.payload.reason)) ||
+  (e.kind === 'bond_changed' && (e.payload.reason === 'fed' || e.payload.reason === 'starved'));
 
 const isGrowth = (e: WorldEvent): e is GrowthEvent =>
   e.kind === 'unit_xp_gained' || e.kind === 'unit_level_up' || e.kind === 'bond_changed';
@@ -46,9 +57,22 @@ export function groupLog(
   const rows: LogRow[] = [];
   const open = new Map<number, Extract<LogRow, { type: 'battle' }>>();
   let collecting: Extract<LogRow, { type: 'battle' }> | null = null;
+  let upkeep: Extract<LogRow, { type: 'upkeep' }> | null = null;
   let growth: Extract<LogRow, { type: 'growth' }> | null = null;
   let trade: Extract<LogRow, { type: 'trade' }> | null = null;
   for (const e of events) {
+    if (e.kind === 'upkeep_settled') {
+      rows.push((upkeep = { type: 'upkeep', key: e.seq, settled: e, events: [] }));
+      collecting = null;
+      growth = null;
+      trade = null;
+      continue;
+    }
+    if (upkeep && isUpkeepChild(e)) {
+      upkeep.events.push(e);
+      continue;
+    }
+    if (!isSpecial(e)) upkeep = null;
     if (e.kind === 'shop_traded') {
       if (!trade) rows.push((trade = { type: 'trade', key: e.seq, events: [] }));
       trade.events.push(e);
@@ -178,4 +202,27 @@ export function growthSummaryText(events: readonly GrowthEvent[]): string {
   if (xp.size) parts.push(`경험치 ${xp.size}명`);
   if (bond.size) parts.push(`유대 ${bondSum > 0 ? '+' : ''}${bondSum} ×${bond.size}`);
   return `부대 성장: ${parts.join(' · ') || `${events.length}건`}`;
+}
+
+/** "일일 정산: 급여 120 G · 식량 6 · 체불 2명 · 굶음 1명 · 사기 +5 ×3 −15 ×2" (nothing-parts are left out). */
+export function upkeepSummaryText(
+  settled: Of<'upkeep_settled'>,
+  events: readonly UpkeepEvent[],
+): string {
+  const p = settled.payload;
+  const parts: string[] = [];
+  if (p.wage_paid > 0) parts.push(`급여 ${p.wage_paid} G`);
+  if (p.food_used > 0) parts.push(`식량 ${p.food_used}`);
+  if (p.unpaid.length) parts.push(`체불 ${p.unpaid.length}명`);
+  if (p.starving.length) parts.push(`굶음 ${p.starving.length}명`);
+  const byDelta = new Map<number, number>();
+  for (const e of events) {
+    if (e.kind !== 'unit_morale_changed' || e.payload.delta === 0) continue;
+    byDelta.set(e.payload.delta, (byDelta.get(e.payload.delta) ?? 0) + 1);
+  }
+  const moral = [...byDelta]
+    .sort((a, b) => b[0] - a[0])
+    .map(([d, n]) => `${d > 0 ? '+' : ''}${d} ×${n}`);
+  if (moral.length) parts.push(`사기 ${moral.join(' ')}`);
+  return `일일 정산: ${parts.join(' · ') || '변화 없음'}`;
 }
