@@ -1,19 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { battleNames, type BattleStartInfo } from '@/domain/battle';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { battleNames, type BattleFrame, type BattleStartInfo } from '@/domain/battle';
+import type { EntityId } from '@/domain/types';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { saveBattleLog } from '@/ui/hooks/useBattleLogStore';
 import { checkedStats } from '@/domain/skillView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
-import { buildControls } from './controls';
+import { buildControls, type ControlButton } from './controls';
 import { BattleField } from './BattleField';
 import { BattleHud } from './BattleHud';
+import { hudPlayerOf } from './hudPlayer';
 import { TextLog } from './TextLog';
 import { SkillBar } from './SkillBar';
 import { useBattleControls } from './useBattleControls';
 import { BattleResult } from './BattleResult';
 import { GrowthSummary } from './GrowthSummary';
 import { useBattleGrowth } from './useBattleGrowth';
-import { buildBattleView } from './fieldView';
+import { buildBattleView, SIDE_LABEL, STATE_LABEL, unitLabels } from './fieldView';
 import { useBattleLog } from './useBattleLog';
 import { useBattleSample } from './useBattleSample';
 
@@ -28,30 +30,21 @@ export function BattleScreen({ className }: { className?: string }) {
   return <Battle key={start.battle_id} start={start} className={className} />;
 }
 
+/**
+ * Everything here changes once per server frame (about 5 per second). Only `LiveField` runs at
+ * display rate (interpolation), so the HUD, skill bar, log and unit list are not re-rendered 60
+ * times a second.
+ */
 function Battle({ start, className }: { start: BattleStartInfo; className?: string }) {
   // Field selectors: the whole store would re-render this screen for any change, including actions.
   const phase = useBattleStore((s) => s.phase);
   const current = useBattleStore((s) => s.current);
-  const frames = useBattleStore((s) => s.frames);
   const end = useBattleStore((s) => s.end);
-  const tameAttempts = useBattleStore((s) => s.tameAttempts);
   const clear = useBattleStore((s) => s.clear);
   const { data: snapshot } = useSnapshot();
   const names = useMemo(
     () => battleNames(start, { playerName: snapshot?.character.name, army: snapshot?.army.units }),
     [start, snapshot?.character.name, snapshot?.army.units],
-  );
-  // The picture trails the newest frame by a small delay and is blended by server tick (no arrival jitter).
-  const sample = useBattleSample(frames, start.tick_ms);
-  const view = useMemo(
-    () =>
-      sample
-        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts, names, {
-            history: frames.map((f) => f.frame),
-            tickMs: start.tick_ms,
-          })
-        : null,
-    [start, sample, tameAttempts, names, frames],
   );
   const log = useBattleLog(start, current, names);
   // Keep the text log once the battle ends: the play log's summary line expands to it.
@@ -61,37 +54,39 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   const growth = useBattleGrowth(start.battle_id);
   // Remember whether an enemy fled: it may leave the frame before the result arrives.
   const [fledSeen, setFledSeen] = useState(false);
-  const fleeingNow = view?.units.some((u) => u.fleeing && u.side === 'hostile') ?? false;
+  const hostile = useMemo(
+    () => new Set(start.units.filter((u) => u.side === 'hostile').map((u) => u.id)),
+    [start.units],
+  );
+  const fleeingNow = current?.units.some((u) => u.state === 'fleeing' && hostile.has(u.id));
   if (fleeingNow && !fledSeen) setFledSeen(true);
-  const player = view?.units.find((u) => u.isPlayer) ?? null;
-  const controls = useBattleControls(start.battle_id, player?.pos ?? null);
+  const playerId = useMemo(() => start.units.find((u) => u.is_player)?.id ?? null, [start.units]);
+  const hudPlayer = useMemo(() => hudPlayerOf(start, current), [start, current]);
+  const controls = useBattleControls(start.battle_id, hudPlayer?.pos ?? null);
+  const { send } = controls;
   const skills = snapshot?.catalog
     ? { defs: snapshot.catalog.skills, stats: checkedStats(snapshot.character) }
     : undefined;
   const active = phase === 'active';
   const buttons = useMemo(
-    () => buildControls(start, current, player?.id ?? null, skills),
+    () => buildControls(start, current, playerId, skills),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- skills is rebuilt each render; its source objects are the real deps
-    [start, current, player?.id, snapshot?.catalog, snapshot?.character],
+    [start, current, playerId, snapshot?.catalog, snapshot?.character],
   );
-  const lastAttempt = tameAttempts.at(-1);
+  const onUse = useCallback((b: ControlButton) => b.draft && send(b.draft), [send]);
+  const onAuto = useCallback(() => send({ action_id: 'set_auto' }), [send]);
+  const onMoveTo = useMemo(
+    () =>
+      active
+        ? ([x, y]: readonly [number, number]) => send({ action_id: 'move_unit', to: { x, y } })
+        : undefined,
+    [active, send],
+  );
 
   return (
     <section aria-label="전투 화면" className={`relative flex min-h-0 flex-col ${className ?? ''}`}>
       <div className="relative min-h-0 flex-1 p-2">
-        {view ? (
-          <BattleField
-            view={view}
-            moveTarget={controls.target}
-            onMoveTo={
-              active
-                ? ([x, y]) => controls.send({ action_id: 'move_unit', to: { x, y } })
-                : undefined
-            }
-          />
-        ) : (
-          <p className="m-auto text-neutral-400">전투 준비 중…</p>
-        )}
+        <LiveField start={start} names={names} moveTarget={controls.target} onMoveTo={onMoveTo} />
         {phase === 'ended' && end && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
             <BattleResult end={end} fledEnemies={fledSeen} onDismiss={clear}>
@@ -104,33 +99,97 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
           </div>
         )}
       </div>
-      <BattleHud
-        start={start}
-        frame={sample?.current ?? null}
-        player={player}
-        ended={phase === 'ended'}
-      />
+      <BattleHud start={start} frame={current} player={hudPlayer} ended={phase === 'ended'} />
       {active && (
         <SkillBar
           buttons={buttons}
           pending={controls.pending}
           manual={controls.manual}
           error={controls.error}
-          onUse={(b) => b.draft && controls.send(b.draft)}
-          onAuto={() => controls.send({ action_id: 'set_auto' })}
+          onUse={onUse}
+          onAuto={onAuto}
         />
       )}
-      {lastAttempt && (
-        <p role="status" className="px-2 text-sm">
-          포획 시도: {lastAttempt.success ? '성공' : '실패'}
-        </p>
-      )}
-      <ul className="sr-only" aria-label="유닛 상태">
-        {view?.units.map((u) => (
-          <li key={u.id}>{u.description}</li>
-        ))}
-      </ul>
+      <TameStatus />
+      <UnitList start={start} frame={current} names={names} />
       <TextLog lines={log} className="max-h-24 shrink-0 px-2 pb-2 lg:max-h-36" />
     </section>
   );
 }
+
+/** The field, the one part drawn at display rate: it blends two server frames by the render clock. */
+const LiveField = memo(function LiveField({
+  start,
+  names,
+  moveTarget,
+  onMoveTo,
+}: {
+  start: BattleStartInfo;
+  names: ReadonlyMap<EntityId, string>;
+  moveTarget: readonly [number, number] | null;
+  onMoveTo?: (to: readonly [number, number]) => void;
+}) {
+  const frames = useBattleStore((s) => s.frames);
+  const tameAttempts = useBattleStore((s) => s.tameAttempts);
+  // The picture trails the newest frame by a small delay and is blended by server tick (no arrival jitter).
+  const sample = useBattleSample(frames, start.tick_ms);
+  const history = useMemo(() => frames.map((f) => f.frame), [frames]);
+  const view = useMemo(
+    () =>
+      sample
+        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts, names, {
+            history,
+            tickMs: start.tick_ms,
+          })
+        : null,
+    [start, sample, tameAttempts, names, history],
+  );
+  return view ? (
+    <BattleField view={view} moveTarget={moveTarget} onMoveTo={onMoveTo} />
+  ) : (
+    <p className="m-auto text-neutral-400">전투 준비 중…</p>
+  );
+});
+
+function TameStatus() {
+  const lastAttempt = useBattleStore((s) => s.tameAttempts.at(-1));
+  return lastAttempt ? (
+    <p role="status" className="px-2 text-sm">
+      포획 시도: {lastAttempt.success ? '성공' : '실패'}
+    </p>
+  ) : null;
+}
+
+/** Screen-reader list of every unit's state, from the newest frame. */
+const UnitList = memo(function UnitList({
+  start,
+  frame,
+  names,
+}: {
+  start: BattleStartInfo;
+  frame: BattleFrame | null;
+  names: ReadonlyMap<EntityId, string>;
+}) {
+  const lines = useMemo(() => {
+    const info = new Map(start.units.map((u) => [u.id, u]));
+    const labels = unitLabels(start, names);
+    return (frame?.units ?? []).flatMap((fu) => {
+      const meta = info.get(fu.id);
+      if (!meta) return [];
+      const label = labels.get(fu.id) ?? String(fu.id);
+      return [
+        {
+          id: fu.id,
+          text: `${SIDE_LABEL[meta.side]} ${label}: HP ${fu.hp}/${meta.max_hp}, ${STATE_LABEL[fu.state]}`,
+        },
+      ];
+    });
+  }, [start, frame, names]);
+  return (
+    <ul className="sr-only" aria-label="유닛 상태">
+      {lines.map((l) => (
+        <li key={l.id}>{l.text}</li>
+      ))}
+    </ul>
+  );
+});

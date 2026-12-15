@@ -12,7 +12,7 @@ const ARRIVED = 0.35;
  * only reflects later frames.
  */
 export function useBattleControls(battleId: number, playerPos: Vec2 | null) {
-  const mutation = useSubmitBattleInput(battleId);
+  const { mutate, isPending } = useSubmitBattleInput(battleId);
   const [target, setTarget] = useState<Vec2 | null>(null);
   /** Synchronous guard: two clicks in one event turn must not both go out. */
   const inFlight = useRef(false);
@@ -23,7 +23,7 @@ export function useBattleControls(battleId: number, playerPos: Vec2 | null) {
       if (inFlight.current) return;
       inFlight.current = true;
       setError(null);
-      mutation.mutate(input, {
+      mutate(input, {
         onSuccess: () => {
           if (input.action_id === 'move_unit') setTarget([input.to.x, input.to.y]);
           if (input.action_id === 'set_auto') setTarget(null);
@@ -34,7 +34,7 @@ export function useBattleControls(battleId: number, playerPos: Vec2 | null) {
         onError: (e) => setError(reasonText(e instanceof ApiError ? e.code : null)),
       });
     },
-    [mutation],
+    [mutate],
   );
 
   // Dropped during render (not in an effect) once the player has reached it.
@@ -46,7 +46,7 @@ export function useBattleControls(battleId: number, playerPos: Vec2 | null) {
 
   return {
     send,
-    pending: mutation.isPending,
+    pending: isPending,
     error,
     target,
     manual: target !== null,

@@ -56,11 +56,32 @@ function skillOf(c: BattleActionCandidate, skills?: SkillContext): ControlButton
   return { kind: def?.kind ?? 'active', ...(def?.icon ? { icon: def.icon } : {}) };
 }
 
+/**
+ * The foe to aim at: the nearest of the server's usable `targets` to the player in the latest frame
+ * (display choice only; the server re-checks range and everything else). Without positions, the first.
+ */
+export function nearestTarget(
+  targets: readonly EntityId[],
+  frame: BattleFrame | null,
+  playerId: EntityId | null,
+): EntityId | undefined {
+  const me = frame?.units.find((u) => u.id === playerId)?.pos;
+  if (!me || !frame) return targets[0];
+  let best: EntityId | undefined;
+  let bestDist = Infinity;
+  for (const id of targets) {
+    const pos = frame.units.find((u) => u.id === id)?.pos;
+    const d = pos ? Math.hypot(pos[0] - me[0], pos[1] - me[1]) : Infinity;
+    if (best === undefined || d < bestDist) [best, bestDist] = [id, d];
+  }
+  return best;
+}
+
 const cooldownKey = (c: BattleActionCandidate): string =>
   c.action_id === 'tame' ? 'tame' : (c.skill_id ?? '');
 
 /**
- * Buttons for the skills and the tame attempt, from the latest frame. Whether each is usable is
+ * One button per skill (and one for taming), from the latest frame, however many foes there are. Whether each is usable is
  * the server's `available_actions` verbatim; MP, range and cooldown are never computed here.
  * Without candidates (none sent yet) every button is off.
  */
@@ -76,13 +97,13 @@ export function buildControls(
     const cd = player?.cd.find((x) => x.skill === cooldownKey(c));
     const cooldownSeconds = cd ? (cd.ticks * start.tick_ms) / 1000 : null;
     return {
-      key: `${c.action_id}:${cooldownKey(c)}:${c.target_id ?? ''}`,
+      key: `${c.action_id}:${cooldownKey(c)}`,
       label: labelOf(c, skills),
       shortcut: SHORTCUTS[i] ?? '',
       enabled: c.enabled,
       hint: c.enabled ? null : (requirementHint(c, skills) ?? reasonText(c.reason)),
       cooldownSeconds,
-      draft: c.enabled ? draftOf(c) : null,
+      draft: c.enabled ? draftOf(c, nearestTarget(c.targets ?? [], frame, playerId)) : null,
       skill: skillOf(c, skills),
     };
   });

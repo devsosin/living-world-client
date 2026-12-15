@@ -146,18 +146,19 @@ export class MockBattle {
   private candidates(): BattleActionCandidate[] {
     if (this.finished || this.units.length < 2) return [];
     const options: BattleActionCandidate[] = [
-      { action_id: 'use_skill', skill_id: 'fireball', target_id: WOLF, enabled: true },
+      { action_id: 'use_skill', skill_id: 'fireball', targets: [WOLF], enabled: true },
       { action_id: 'use_skill', skill_id: 'guard', enabled: true },
-      { action_id: 'tame', target_id: WOLF, enabled: true },
+      { action_id: 'tame', targets: [WOLF], enabled: true },
     ];
-    return options.map((c) => {
+    return options.map(({ targets, ...c }) => {
       const failure = this.check(
         c.action_id === 'tame'
           ? { action_id: 'tame', target_id: WOLF }
-          : { action_id: 'use_skill', skill_id: c.skill_id!, target_id: c.target_id },
+          : { action_id: 'use_skill', skill_id: c.skill_id!, target_id: targets?.[0] },
       );
       const reason = failure?.body.code as BattleActionCandidate['reason'];
-      return failure ? { ...c, enabled: false, reason } : c;
+      // One entry per skill: the foe is listed only while this skill can be used on it.
+      return failure ? { ...c, enabled: false, reason } : { ...c, ...(targets && { targets }) };
     });
   }
 

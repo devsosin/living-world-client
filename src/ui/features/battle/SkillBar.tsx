@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { memo, useEffect } from 'react';
 import { SkillIcon } from '@/ui/common/SkillIcon';
 import type { ControlButton } from './controls';
 
@@ -41,7 +41,14 @@ function useShortcuts(
  * Skill and tame buttons exactly as the server's candidates allow, plus the "자동" button.
  * A disabled button is a real `disabled` control, so a click cannot send a request.
  */
-export function SkillBar({ buttons, pending, manual, error, onUse, onAuto }: Props) {
+export const SkillBar = memo(function SkillBar({
+  buttons,
+  pending,
+  manual,
+  error,
+  onUse,
+  onAuto,
+}: Props) {
   useShortcuts(buttons, pending, onUse, () => manual && onAuto());
   return (
     <section aria-label="전투 입력" className="flex flex-col gap-1 px-2 pb-1">
@@ -87,4 +94,4 @@ export function SkillBar({ buttons, pending, manual, error, onUse, onAuto }: Pro
       </p>
     </section>
   );
-}
+});
