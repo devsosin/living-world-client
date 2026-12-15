@@ -21,7 +21,15 @@ const TITLE: Record<Result['type'], string> = {
 export const FLED_REWARD_NOTE =
   '도주한 적 — 도주한 적은 준 피해만큼만 보상(경험치·골드)을 주고, 드롭·포획은 처치했을 때만 얻습니다.';
 
-function Details({ result, fledEnemies }: { result: Result; fledEnemies: boolean }) {
+function Details({
+  result,
+  fledEnemies,
+  inDungeon,
+}: {
+  result: Result;
+  fledEnemies: boolean;
+  inDungeon: boolean;
+}) {
   switch (result.type) {
     case 'victory':
       return (
@@ -43,10 +51,17 @@ function Details({ result, fledEnemies }: { result: Result; fledEnemies: boolean
         </ul>
       );
     case 'fled':
-      return <p>보상 없이 전투에서 벗어났습니다. 월드 위치는 그대로입니다.</p>;
+      return inDungeon ? (
+        <p>보상 없이 전투에서 벗어났습니다. 던전의 같은 방에서 다시 맞서거나 물러날 수 있습니다.</p>
+      ) : (
+        <p>보상 없이 전투에서 벗어났습니다. 월드 위치는 그대로입니다.</p>
+      );
     case 'draw':
       return (
-        <p>틱 상한에 도달했고 승부가 나지 않았습니다. 보상은 없고 월드 위치는 그대로입니다.</p>
+        <p>
+          틱 상한에 도달했고 승부가 나지 않았습니다. 보상은 없고{' '}
+          {inDungeon ? '던전의 같은 방에서 다시 맞설 수 있습니다.' : '월드 위치는 그대로입니다.'}
+        </p>
       );
   }
 }
@@ -71,13 +86,21 @@ interface Props {
   end: BattleEnd;
   /** An enemy was seen fleeing during this battle (from frames; the result has no flag). */
   fledEnemies?: boolean;
+  /** The fight was a dungeon room: a flee or draw leaves the run on that room. */
+  inDungeon?: boolean;
   onDismiss: () => void;
   /** Extra sections the server confirmed after the fight (monster growth). */
   children?: ReactNode;
 }
 
 /** What the server confirmed at the end. Nothing here is computed on the client. */
-export function BattleResult({ end, fledEnemies = false, onDismiss, children }: Props) {
+export function BattleResult({
+  end,
+  fledEnemies = false,
+  inDungeon = false,
+  onDismiss,
+  children,
+}: Props) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), []);
   return (
@@ -90,7 +113,7 @@ export function BattleResult({ end, fledEnemies = false, onDismiss, children }: 
       <h2 id="battle-result-title" className="text-xl font-bold">
         {TITLE[end.result.type]}
       </h2>
-      <Details result={end.result} fledEnemies={fledEnemies} />
+      <Details result={end.result} fledEnemies={fledEnemies} inDungeon={inDungeon} />
       <Tamed tamed={end.tamed} />
       {children}
       {end.tamed.length > 0 && <PendingNotice />}

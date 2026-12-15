@@ -7,6 +7,7 @@ import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { StatusBar } from '@/ui/features/character/StatusBar';
 import { DungeonScreen } from '@/ui/features/dungeon/DungeonScreen';
+import { DungeonSummary } from '@/ui/features/dungeon/DungeonSummary';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
 import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
@@ -132,10 +133,11 @@ export function AppShell() {
   );
 }
 
-/** The run screen while the server has the character inside a dungeon. */
+/** Run screen or end-of-run summary, whichever the server state calls for. */
 function DungeonPane() {
   const s = useDungeonScreen();
   if (s.screen === 'run') return <DungeonScreen run={s.run} />;
+  if (s.screen === 'summary') return <DungeonSummary outcome={s.outcome} />;
   return null;
 }
 

@@ -1,9 +1,11 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
+import { battleStore } from '@/state/battleStore';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { DungeonScreen } from '@/ui/features/dungeon/DungeonScreen';
+import { DungeonSummary } from '@/ui/features/dungeon/DungeonSummary';
 import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { useEventSink } from '@/ui/hooks/useEventLog';
 import { useDungeonScreen } from '@/ui/hooks/useDungeonScreen';
@@ -41,6 +43,7 @@ function Feed() {
 function Screens() {
   const s = useDungeonScreen();
   if (s.screen === 'run') return <DungeonScreen run={s.run} />;
+  if (s.screen === 'summary') return <DungeonSummary outcome={s.outcome} />;
   return <PlaceCard />;
 }
 
@@ -55,10 +58,10 @@ function setup() {
   );
 }
 
-describe('dungeon screens (CLT-63)', () => {
+describe('dungeon screens (CLT-63, CLT-64)', () => {
   beforeEach(() => {
     mockWorld.reset();
-    uiStore.setState({ placeCardFolded: false });
+    uiStore.setState({ dismissedDungeonOutcome: 0, placeCardFolded: false });
   });
 
   it('asks before entering, says a fight starts, and enters only on confirm', async () => {
@@ -75,6 +78,7 @@ describe('dungeon screens (CLT-63)', () => {
 
   it('shows the cooldown in the confirm and blocks entering while closed', async () => {
     clearRun();
+    uiStore.setState({ dismissedDungeonOutcome: 9999 });
     setup();
     await userEvent.click(await screen.findByRole('button', { name: /던전 입장/ }));
     const dialog = await screen.findByRole('alertdialog');
@@ -117,5 +121,30 @@ describe('dungeon screens (CLT-63)', () => {
     setup();
     const region = await screen.findByRole('region', { name: '던전' });
     expect(region).toHaveTextContent('바닥에 가는 줄이 걸려 있다.');
+  });
+
+  it('shows the clear summary with exp, gold, items, skills and cooldown, then returns to the place', async () => {
+    clearRun();
+    setup();
+    const dialog = await screen.findByRole('dialog', { name: '던전 정복' });
+    expect(dialog).toHaveTextContent('+410');
+    expect(dialog).toHaveTextContent('통과한 방');
+    expect(within(dialog).getByRole('region', { name: '얻은 아이템' })).toHaveTextContent('×3');
+    expect(within(dialog).getByRole('region', { name: '스킬 변화' })).toHaveTextContent('1 → 2');
+    expect(dialog).toHaveTextContent('재입장까지 게임 2일');
+    await userEvent.click(within(dialog).getByRole('button', { name: '확인' }));
+    await screen.findByRole('region', { name: '장소' });
+  });
+});
+
+describe('dungeon and battle order (CLT-64)', () => {
+  it('shows the battle first and returns to the run once the result is closed', async () => {
+    send({ action_id: 'enter_dungeon', target_id: 'abandoned_mine' });
+    const start = { battle_id: 5, units: [], setting: { terrain: 'dungeon' } } as never;
+    battleStore.getState().startBattle(start);
+    setup();
+    await waitFor(() => expect(screen.queryByRole('region', { name: '던전' })).toBeNull());
+    battleStore.getState().clear();
+    await screen.findByRole('region', { name: '던전' });
   });
 });
