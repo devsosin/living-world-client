@@ -10,7 +10,8 @@
       "attitude": "hostile",
       "bearing": "ne",
       "distance_km": 1.0,
-      "trend": "approaching"
+      "trend": "approaching",
+      "notable": true
     },
     {
       "id": "rm_7",

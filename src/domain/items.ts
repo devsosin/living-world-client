@@ -1,5 +1,6 @@
 import type { SkillDef, UnitSkillDef } from './skills';
 import type { Stats } from './stats';
+import type { UnitTraitDef } from './variant';
 
 /** PHASE 2 items (docs design/20). The server sends ids; names and numbers come from `catalog.items`. */
 export type ItemKind = 'consumable' | 'equipment' | 'material';
@@ -49,6 +50,8 @@ export interface Catalog {
   skills: SkillDef[];
   /** Tamed-monster signature skills (design/26); absent on old servers. */
   unit_skills?: UnitSkillDef[];
+  /** Base text of the individual traits (D-045 B); absent on old servers. */
+  unit_traits?: UnitTraitDef[];
 }
 
 export interface StartingWeaponOption {

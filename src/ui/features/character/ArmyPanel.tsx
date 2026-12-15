@@ -25,6 +25,7 @@ export function ArmyPanel() {
       <ArmySummary
         army={data.army}
         unitSkills={data.catalog?.unit_skills}
+        unitTraits={data.catalog?.unit_traits}
         rest={data.rest}
         snapshotSeconds={data.clock.game_time_seconds}
         now={now}
@@ -32,6 +33,7 @@ export function ArmyPanel() {
       />
       <PendingTamedList
         pending={data.pending_tamed}
+        unitTraits={data.catalog?.unit_traits}
         army={data.army.units}
         offered={data.available_actions}
       />

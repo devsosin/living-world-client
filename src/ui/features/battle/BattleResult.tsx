@@ -8,6 +8,8 @@ import {
 } from '@/domain/battle';
 import type { Catalog } from '@/domain/items';
 import { speciesName } from '@/domain/labels';
+import { NOTABLE_LABEL, variantView, type UnitTraitDef } from '@/domain/variant';
+import { RarityChip } from '@/ui/common/VariantInfo';
 
 const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
 
@@ -69,17 +71,42 @@ function Details({
   }
 }
 
-function Tamed({ tamed }: { tamed: TamedInfo[] }) {
+function Tamed({ tamed, traitDefs }: { tamed: TamedInfo[]; traitDefs?: UnitTraitDef[] }) {
   if (tamed.length === 0) return null;
   return (
     <section aria-label="포획한 몬스터">
       <h3 className="font-semibold">포획한 몬스터</h3>
-      <ul>
-        {tamed.map((t) => (
-          <li key={t.id}>
-            {t.species ? speciesName(t.species) : '몬스터'} (HP {t.hp}/{t.max_hp})
-          </li>
-        ))}
+      <ul className="flex flex-col gap-1">
+        {tamed.map((t) => {
+          const v = variantView(t.variant, traitDefs);
+          const notable = v?.notable ? v : null;
+          return (
+            <li key={t.id} className="flex flex-col gap-0.5">
+              <span>
+                {t.species ? speciesName(t.species) : '몬스터'} (HP {t.hp}/{t.max_hp})
+              </span>
+              {notable && (
+                <>
+                  <p role="status" className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="text-xs text-neutral-300">{NOTABLE_LABEL}를 포획했다!</span>
+                    <RarityChip view={notable} />
+                    {notable.title && <strong className="break-words">{notable.title}</strong>}
+                  </p>
+                  {notable.traits.length > 0 && (
+                    <ul aria-label="특성" className="text-xs text-neutral-300">
+                      {notable.traits.map((tr) => (
+                        <li key={tr.id}>
+                          <span className="font-semibold text-neutral-100">{tr.name}</span>{' '}
+                          {tr.description}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -119,8 +146,13 @@ export function BattleResult({
       <h2 id="battle-result-title" className="text-xl font-bold">
         {TITLE[end.result.type]}
       </h2>
-      <Details result={end.result} fledEnemies={fledEnemies} inDungeon={inDungeon} catalog={catalog} />
-      <Tamed tamed={end.tamed} />
+      <Details
+        result={end.result}
+        fledEnemies={fledEnemies}
+        inDungeon={inDungeon}
+        catalog={catalog}
+      />
+      <Tamed tamed={end.tamed} traitDefs={catalog?.unit_traits} />
       {children}
       {end.tamed.length > 0 && <PendingNotice />}
       <button

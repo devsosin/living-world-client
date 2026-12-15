@@ -10,6 +10,8 @@ import {
 } from '@/domain/nearby';
 import { attitudeTone, directionText } from '@/domain/nearbyView';
 import { kindIcon, TONE_CLASS } from './tone';
+import { NotableChip } from './NotableChip';
+import { isNotable } from '@/domain/variant';
 
 interface Props {
   entry: NearbyEntry;
@@ -48,6 +50,7 @@ export function NearbySheet({ entry, canApproach, pending, onApproach, onClose }
           <h2 id="nearby-sheet-title" className="min-w-0 flex-1 truncate text-base font-semibold">
             {entry.label}
           </h2>
+          {isNotable(entry) && <NotableChip />}
           <span
             className={`rounded border px-1.5 py-0.5 text-xs ${TONE_CLASS[attitudeTone(entry.attitude)]}`}
           >

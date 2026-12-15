@@ -19,9 +19,13 @@ export const MOCK_FORMATION_GRID: FormationGrid = {
   })),
 };
 
-/** Snapshot `formation`. Entries of units that left the army stay until the next `set_formation` (design/28). */
+/** Snapshot `formation`. Like the server (SRV #253), entries of units no longer in the army are hidden. */
 export function formationView(state: WorldState): Formation {
-  return { grid: MOCK_FORMATION_GRID, cells: structuredClone(state.formation) };
+  const inArmy = new Set<number>([state.character.id, ...state.units.map((u) => u.id)]);
+  return {
+    grid: MOCK_FORMATION_GRID,
+    cells: structuredClone(state.formation.filter((c) => inArmy.has(c.unit_id))),
+  };
 }
 
 const isCellInput = (c: unknown): c is FormationPlacement =>
@@ -65,7 +69,7 @@ export function setFormation(
   state.formation = cells.map(({ unit_id, col, row }) => ({ unit_id, col, row }));
   confirm(
     state,
-    { kind: 'state_changed', payload: { cause: { type: 'formation_set' } } },
+    { kind: 'state_changed', payload: { cause: { type: 'formation_set', cells: cells.length } } },
     cells.length === 0 ? '진형을 해제했다.' : '진형을 정했다.',
   );
   return accept(state, null, 0);
