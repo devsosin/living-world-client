@@ -72,7 +72,10 @@ describe('useRealtime', () => {
     const spy = vi.spyOn(queryClient, 'invalidateQueries');
     act(() => handlers().onEvent(event));
     expect(queryClient.getQueryData<WorldEvent[]>(EVENT_LOG_KEY)).toEqual([event]);
-    expect(spy).toHaveBeenCalledWith({ queryKey: SNAPSHOT_KEY });
+    // Coalesced: the refetch follows the quiet period, not each event.
+    await waitFor(() =>
+      expect(spy).toHaveBeenCalledWith({ queryKey: SNAPSHOT_KEY }, { cancelRefetch: false }),
+    );
   });
 
   it('writes a pushed snapshot into the cache', async () => {
