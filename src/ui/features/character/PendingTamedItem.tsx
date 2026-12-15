@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { actionLabel } from '@/domain/actionView';
 import type { ActionDraft, ActionId } from '@/domain/actions';
 import type { Unit } from '@/domain/army';
+import type { UnitTraitDef } from '@/domain/variant';
+import { VariantInfo } from '@/ui/common/VariantInfo';
 import { ReplacePicker } from './ReplacePicker';
 
 type Step = 'replace' | 'confirm_release' | null;
@@ -12,6 +14,7 @@ interface Props {
   /** Server-offered actions (`snapshot.available_actions`); the client computes no slots. */
   offered: readonly ActionId[];
   busy: boolean;
+  unitTraits?: UnitTraitDef[];
   onSubmit(draft: ActionDraft): void;
 }
 
@@ -19,7 +22,7 @@ const buttonClass =
   'min-h-11 rounded border border-neutral-500 px-3 hover:bg-neutral-700 disabled:opacity-50';
 
 /** One waiting capture with the actions the server currently offers; others stay disabled. */
-export function PendingTamedItem({ unit, army, offered, busy, onSubmit }: Props) {
+export function PendingTamedItem({ unit, army, offered, busy, unitTraits, onSubmit }: Props) {
   const [step, setStep] = useState<Step>(null);
   const target_id = String(unit.id);
   const can = (id: ActionId) => offered.includes(id) && !busy;
@@ -49,6 +52,7 @@ export function PendingTamedItem({ unit, army, offered, busy, onSubmit }: Props)
           HP {unit.hp}/{unit.stats.max_hp}
         </span>
       </div>
+      <VariantInfo unitName={unit.name} variant={unit.variant} traitDefs={unitTraits} deviations />
       {unit.level !== undefined && (
         <p className="text-xs text-neutral-400">
           Lv {unit.level} · 성장은 부대에 있을 때만 진행됩니다.

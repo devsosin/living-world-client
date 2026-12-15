@@ -1,4 +1,5 @@
 import type { ActionId } from '@/domain/actions';
+import type { UnitTraitDef } from '@/domain/variant';
 import { PENDING_LIMIT, type PendingTamed, type Unit } from '@/domain/army';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { PendingTamedItem } from './PendingTamedItem';
@@ -7,13 +8,14 @@ interface Props {
   pending: PendingTamed;
   army: Unit[];
   offered: readonly ActionId[];
+  unitTraits?: UnitTraitDef[];
 }
 
 /**
  * Captures that did not fit in the army (inside the army panel; the 부대 tab on mobile). Nothing
  * here blocks battles or movement. No optimistic update: the list changes with the next snapshot.
  */
-export function PendingTamedList({ pending, army, offered }: Props) {
+export function PendingTamedList({ pending, army, offered, unitTraits }: Props) {
   const { submit, pending: busy, rejection } = useGuardedSubmit();
   if (pending.units.length === 0) return null;
   return (
@@ -35,6 +37,7 @@ export function PendingTamedList({ pending, army, offered }: Props) {
             unit={u}
             army={army}
             offered={offered}
+            unitTraits={unitTraits}
             busy={busy}
             onSubmit={(draft) => submit(draft)}
           />
