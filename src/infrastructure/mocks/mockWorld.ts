@@ -40,7 +40,7 @@ import {
 } from './phase2/itemActions';
 import { atShop, MOCK_SHOP, buyItem, sellBulk, sellItem } from './phase2/shopActions';
 import type { Scenario } from './phase2/state';
-import { enlistUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
+import { enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
   pauseMove,
@@ -301,6 +301,8 @@ export class MockWorld {
         return releaseUnit(this.ctx, req.target_id);
       case 'replace_unit':
         return replaceUnit(this.ctx, req.target_id, req.replace_target_id);
+      case 'feed_unit':
+        return feedUnit(this.ctx, req.target_id);
       case 'set_tactic':
         return setTactic(this.ctx, req.target_id);
       case 'rest':

@@ -35,6 +35,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   sell_bulk: '일괄 판매',
   recruit_mercenary: '용병 고용',
   dismiss_unit: '해고',
+  feed_unit: '급식',
 };
 
 export const TACTIC_LABELS: Record<Tactic, string> = {
@@ -80,6 +81,7 @@ const PHASE2_ACTIONS: readonly ActionId[] = [
   'sell_bulk',
   'recruit_mercenary',
   'dismiss_unit',
+  'feed_unit',
 ];
 
 /**
