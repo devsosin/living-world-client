@@ -106,3 +106,11 @@ describe('fleeing units', () => {
     );
   });
 });
+
+describe('field size comes from the battle start info', () => {
+  it('uses the server map size, not a fixed 24×16', () => {
+    const big: BattleStartInfo = { ...start, map: { width: 48, height: 32 } };
+    const view = buildBattleView(big, null, frame(1, [unit(1, 40)]), 1, []);
+    expect([view.width, view.height]).toEqual([48, 32]);
+  });
+});

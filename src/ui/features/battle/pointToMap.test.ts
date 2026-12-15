@@ -19,3 +19,10 @@ describe('pointToMap', () => {
     expect(pointToMap({ ...rect, width: 0 }, map, 1, 1, 1)).toBeNull();
   });
 });
+
+describe('pointToMap with a larger server field', () => {
+  it('maps by the given map size', () => {
+    const rect = { left: 0, top: 0, width: 50, height: 34 }; // 48×32 + pad 1
+    expect(pointToMap(rect, { width: 48, height: 32 }, 1, 1 + 40, 1 + 30)).toEqual([40, 30]);
+  });
+});

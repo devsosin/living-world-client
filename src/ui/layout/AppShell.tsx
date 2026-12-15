@@ -47,7 +47,7 @@ export function AppShell() {
     <div className="flex h-dvh flex-col lg:block">
       <StatusBar className="lg:hidden" />
       <main
-        className={`min-h-0 flex-1 lg:grid lg:h-full ${inBattle ? 'lg:grid-cols-1' : 'lg:grid-cols-[var(--split-game)_var(--split-reference)]'}`}
+        className={`min-h-0 flex-1 lg:grid lg:h-full lg:grid-cols-[var(--split-game)_var(--split-reference)]`}
       >
         <div
           className={`${gameShown ? 'flex' : 'hidden'} h-full min-h-0 flex-col lg:flex border border-neutral-700`}
@@ -99,7 +99,7 @@ export function AppShell() {
         {/* Reference area (read-only). Phone: map and bestiary are bottom tabs. lg..wide: its own tabs,
             one panel with the full column height. wide: all three stacked. */}
         <div
-          className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'} ${inBattle ? 'lg:!hidden' : ''}`}
+          className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'}`}
         >
           <RefTabs />
           <RefPane id="news" active={active} refTab={refTab}>
