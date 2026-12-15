@@ -18,6 +18,7 @@
     "test": "vitest run",
     "e2e": "playwright test",
     "assets:import": "node scripts/assets/import-assets.mjs",
+    "assets:palette": "node scripts/assets/make-palette.mjs",
     "e2e:real": "scripts/e2e-real.sh"
   },
   "dependencies": {

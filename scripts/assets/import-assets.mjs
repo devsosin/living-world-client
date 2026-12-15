@@ -167,7 +167,12 @@ export function runImport(opts) {
   // skill id -> hash table from the server data (read only), plus names created here so far.
   const table = opts.skillIcons ? JSON.parse(readFileSync(opts.skillIcons, 'utf8')) : {};
   const created = [];
-  const palette = opts.palette ? parseGpl(readFileSync(opts.palette, 'utf8')) : null;
+  // Default: the project palette under outDir (design/25); `noPalette` skips it, `palette` overrides the path.
+  const palettePath =
+    opts.palette ?? (opts.noPalette ? null : join(outDir, 'palette/living-world-32.gpl'));
+  const palette =
+    palettePath && existsSync(palettePath) ? parseGpl(readFileSync(palettePath, 'utf8')) : null;
+  if (opts.palette && !palette) throw new Error(`palette not found: ${opts.palette}`);
   const counts = { written: 0, unchanged: 0, skipped: 0, skippedBox: 0, errors: 0 };
   const only = opts.only?.length ? new Set(opts.only) : null;
   if (only) {
@@ -180,6 +185,7 @@ export function runImport(opts) {
       .filter((a) => only?.has(`${a.group}/${a.id}`) && a.kind === 'icon' && !a.plain)
       .map((a) => a.group),
   );
+  const skip = new Set(opts.skip ?? []);
   const byKey = new Map(assets.map((a) => [`${a.group}/${a.id}`, a]));
   const packs = {}; // group -> [{name, img}]
   const frameSize = {};
@@ -220,6 +226,11 @@ export function runImport(opts) {
     const label = `${a.group}/${a.id}`;
     a.outPath = atlased ? null : a.save;
     if (only && !only.has(label) && !(atlased && onlyGroups.has(a.group))) continue;
+    if (skip.has(label)) {
+      log(`skip  ${label}: listed in --skip (original must be regenerated)`);
+      counts.skipped++;
+      continue;
+    }
     if (!existsSync(srcPath)) {
       counts.skipped++;
       continue;
@@ -272,7 +283,7 @@ export function runImport(opts) {
       for (const p of r.problems) throw new Error(p);
       if (r.overColors)
         log(
-          `warn  ${label}: ${r.colors} colours (> 32); pass --palette to map to the project palette`,
+          `warn  ${label}: ${r.colors} colours (> 32); the project palette is missing or skipped (--no-palette)`,
         );
       const note = `${img0.width}x${img0.height} -> ${a.size[0]}x${a.size[1]} (${method})`;
       if (atlased) {
@@ -348,9 +359,15 @@ function parseArgs(args) {
     if (a === '--docs') o.docsDir = args[++i];
     else if (a === '--out') o.outDir = args[++i];
     else if (a === '--palette') o.palette = args[++i];
+    else if (a === '--no-palette') o.noPalette = true;
     else if (a === '--skill-icons') o.skillIcons = args[++i];
     else if (a === '--only')
       o.only = args[++i]
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+    else if (a === '--skip')
+      o.skip = args[++i]
         .split(',')
         .map((x) => x.trim())
         .filter(Boolean);
@@ -362,12 +379,14 @@ function parseArgs(args) {
   return o;
 }
 
-const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--skill-icons <file.json>] [--only <group/id,...>] [--allow-box] [--dry-run]
+const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--no-palette] [--skill-icons <file.json>] [--only <group/id,...>] [--skip <group/id,...>] [--allow-box] [--dry-run]
   --docs     docs repository (default: $LW_DOCS_DIR or ../docs)
   --out      output folder (default: public/assets)
-  --palette  GIMP palette to map colours to (no dithering); without it colours are left as they are
+  --palette  GIMP palette to map colours to (no dithering); default: <out>/palette/living-world-32.gpl
+  --no-palette  leave colours as they are
   --skill-icons  server table {skill id: icon hash} (read only); new hashes are printed and kept in .asset-import/
   --only     process only these assets (icons re-pack their whole group)
+  --skip     leave these assets out (e.g. originals that must be regenerated)
   --allow-box  also write outputs made by box averaging (blurry; default: skip with a warning)
   --dry-run  report only, write nothing`;
 

@@ -68,4 +68,16 @@ describe('layoutLabels inside the field', () => {
     const b = layoutLabels([item(1, 10, 10)], { fontSize: 1, scale: 2 }).get(1)!;
     expect(b.dy).toBeGreaterThan(a.dy);
   });
+
+  it('treats a tall sprite as an obstacle: a label above a neighbour does not overlap its sprite', () => {
+    const lay = layoutLabels([item(1, 10, 10), item(2, 10, 6, 2)], {
+      fontSize: 1,
+      spriteTop: 2.5,
+    });
+    const upper = lay.get(2)!;
+    // unit 1 stands 4 units below unit 2; its sprite top is 2.5 + bar above its feet at y=10
+    expect(upper.hidden || upper.dy < 4).toBe(true);
+    const own = layoutLabels([item(1, 10, 10)], { fontSize: 1, spriteTop: 2.5 }).get(1)!;
+    expect(own.dy).toBeGreaterThan(0); // default spot stays below the feet
+  });
 });
