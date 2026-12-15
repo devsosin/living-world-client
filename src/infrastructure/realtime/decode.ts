@@ -62,6 +62,11 @@ const EVENT_KINDS = new Set([
   'unit_deserted',
   'unit_recruited',
   'unit_dismissed',
+  // tamed-monster growth
+  'unit_xp_gained',
+  'unit_level_up',
+  'unit_skill_unlocked',
+  'bond_changed',
 ]);
 const NEARBY_FRAME_KIND = 'nearby_updated';
 const BATTLE_KINDS = new Set(['battle_frame', 'battle_snapshot']);

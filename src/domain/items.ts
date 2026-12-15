@@ -1,4 +1,4 @@
-import type { SkillDef } from './skills';
+import type { SkillDef, UnitSkillDef } from './skills';
 import type { Stats } from './stats';
 
 /** PHASE 2 items (docs design/20). The server sends ids; names and numbers come from `catalog.items`. */
@@ -45,6 +45,8 @@ export interface PendingLootEntry {
 export interface Catalog {
   items: ItemDef[];
   skills: SkillDef[];
+  /** Tamed-monster signature skills (design/26); absent on old servers. */
+  unit_skills?: UnitSkillDef[];
 }
 
 export interface StartingWeaponOption {
