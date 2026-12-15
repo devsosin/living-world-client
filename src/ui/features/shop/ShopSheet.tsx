@@ -9,6 +9,7 @@ import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { ItemIcon } from '@/ui/common/ItemIcon';
 import { StatDeltas } from '@/ui/common/StatDeltas';
+import { Gold } from '@/ui/common/Gold';
 
 type Tab = 'buy' | 'sell';
 /** What waits for the player's "확인": one trade, described in the question. */
@@ -71,7 +72,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
             상점
           </h2>
           <span aria-label="보유 골드" className="tabular-nums text-amber-200">
-            {character.gold} G
+            <Gold amount={character.gold} />
           </span>
           <button ref={closeRef} type="button" onClick={close} className={btn}>
             닫기
@@ -120,7 +121,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
                   <div className="flex items-center gap-2">
                     <ItemIcon def={r.def} />
                     <span className="min-w-0 flex-1 truncate">{name}</span>
-                    <span className="tabular-nums text-sm">{r.price} G</span>
+                    <Gold amount={r.price} small className="tabular-nums text-sm" />
                     <button
                       type="button"
                       disabled={pending || !offered.includes('buy_item') || character.gold < total}
@@ -179,7 +180,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
                     <span className="min-w-0 flex-1 truncate">
                       {name} <span className="tabular-nums text-neutral-400">×{r.count}</span>
                     </span>
-                    <span className="tabular-nums text-sm">{r.unit} G</span>
+                    <Gold amount={r.unit} small className="tabular-nums text-sm" />
                     <button
                       type="button"
                       disabled={pending || !offered.includes('sell_item')}

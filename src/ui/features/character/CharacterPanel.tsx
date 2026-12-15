@@ -12,6 +12,7 @@ import { SkillsPanel } from './SkillsPanel';
 import { StatusSheet } from './StatusSheet';
 import { StartingWeaponChoice } from './StartingWeaponChoice';
 import { StatMeter } from './StatMeter';
+import { Gold } from '@/ui/common/Gold';
 
 /** Read-only view of the server snapshot: no control here sends a command. */
 export function CharacterPanel() {
@@ -74,7 +75,9 @@ export function CharacterPanel() {
       <MoveModeToggle snapshot={data} className="max-lg:hidden" />
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-neutral-400">골드</dt>
-        <dd>{c.gold} G</dd>
+        <dd>
+          <Gold amount={c.gold} />
+        </dd>
         <dt className="text-neutral-400">식량</dt>
         <dd>{c.food}</dd>
         <dt className="text-neutral-400">위치</dt>
