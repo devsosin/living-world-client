@@ -24,4 +24,9 @@ describe('rewardLines', () => {
   it('does not show the raw id of an unknown drop', () => {
     expect(rewardLines(win(0, 0, ['moon_stone']))).toEqual(['드롭: 알 수 없는 아이템']);
   });
+
+  it('names drops from the catalog the server sent', () => {
+    const catalog = { items: [{ id: 'moon_stone', name: '달빛 돌' }] };
+    expect(rewardLines(win(0, 0, ['moon_stone']), catalog)).toEqual(['드롭: 달빛 돌']);
+  });
 });
