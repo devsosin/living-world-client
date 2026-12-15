@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { crc32, deflateSync } from 'node:zlib';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { packAtlas, runImport } from './import-assets.mjs';
+import { packAtlas, runImport, skillIconHash } from './import-assets.mjs';
 import {
   binarizeAlpha,
   boxResize,
@@ -337,7 +337,6 @@ describe('runImport', () => {
   const opts = (extra = {}) => ({
     docsDir: join(root, 'docs'),
     outDir: join(root, 'out'),
-    mapFile: join(root, 'map.json'),
     log: (l) => log.push(l),
     ...extra,
   });
@@ -398,9 +397,20 @@ describe('runImport', () => {
     expect(r.createdHashes.map(([id]) => id)).toEqual(['guard']);
     const manifest = outText('manifest.json').toString();
     expect(manifest.includes('fireball') || manifest.includes('guard')).toBe(false);
-    // a hash chosen once stays the same
+    // a hash chosen once stays the same (deterministic, no local state)
     const again = runImport(opts({ skillIcons: table }));
     expect(again.manifest.icons.skills.frames).toEqual(r.manifest.icons.skills.frames);
+    expect(Object.keys(r.manifest.icons.skills.frames)).toContain(skillIconHash('guard'));
+    expect(skillIconHash('guard')).toMatch(/^[0-9a-f]{12}$/);
+  });
+  it('maps the misnamed shield.png original to guard with a warning', () => {
+    put('skills', 'shield.png', solid(8, 8, [8, 8, 8, 255]));
+    const table = join(root, 'table.json');
+    writeFileSync(table, JSON.stringify({ guard: 'abcdef012345' }));
+    const r = runImport(opts({ skillIcons: table }));
+    expect(r.errors).toBe(0);
+    expect(Object.keys(r.manifest.icons.skills.frames)).toEqual(['abcdef012345']);
+    expect(log.some((l) => l.startsWith('warn') && l.includes('shield.png'))).toBe(true);
   });
   it('skips missing originals and errors on too-small originals and unknown ids', () => {
     put('ui', 'icon_gold.png', solid(4, 4, [1, 2, 3, 255]));

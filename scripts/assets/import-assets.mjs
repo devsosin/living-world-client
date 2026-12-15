@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Asset importer (CLT-82): docs originals -> public/assets + manifest.json. No dependencies.
 // Rules: ../docs/design/prompts/README.md (원본 보관과 가져오기), ../docs/design/25-art-assets.md (후처리 순서).
-import { randomBytes } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { argv, env, exit } from 'node:process';
 import { pathToFileURL } from 'node:url';
 import { decodePng, encodePng } from './png.mjs';
@@ -60,18 +61,26 @@ export function listAssets(def) {
 const ATLAS_COLS = 16;
 const GENERIC_SKILL = 'skill_generic';
 
-/** Looks up (or creates) the hashed icon name of a skill. New names are only remembered locally and reported. */
-function skillHash(table, local, id, created) {
+/** Committed id -> hash table (the server catalog adopts it, SRV issue). */
+export const DEFAULT_SKILL_ICONS = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'skill-icons.json',
+);
+
+/** Originals saved under a name that is not the skill id yet (owner renames them; warn until then). */
+const ORIGINAL_ALIASES = { 'skills/guard': 'skills/shield' };
+
+/** Deterministic 12-hex icon hash of a skill id; new skills get the same value on every run. */
+export function skillIconHash(id) {
+  return createHash('sha256').update(`living-world/skill-icon/${id}`).digest('hex').slice(0, 12);
+}
+
+/** Looks up the hashed icon name of a skill; ids missing from the table get the deterministic hash and are reported. */
+function skillHash(table, id, created) {
   if (table[id]) return table[id];
-  if (!local[id]) {
-    const used = new Set([...Object.values(table), ...Object.values(local)]);
-    let h;
-    do h = randomBytes(6).toString('hex');
-    while (used.has(h));
-    local[id] = h;
-    created.push([id, h]);
-  }
-  return local[id];
+  const h = skillIconHash(id);
+  if (!created.some(([i]) => i === id)) created.push([id, h]);
+  return h;
 }
 
 /** Packs same-size frames (already sorted) into one atlas: 16 columns, no padding, rows top to bottom. */
@@ -146,7 +155,7 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}) {
 }
 
 /**
- * Runs the import. opts: {docsDir, outDir, palette?, skillIcons?, dryRun?, log?, mapFile?, allowBox?, only?}
+ * Runs the import. opts: {docsDir, outDir, palette?, skillIcons?, dryRun?, log?, allowBox?, only?}
  * Outputs that only a box average could produce (no pixel grid found) are skipped with a warning unless `allowBox`.
  * `only` ('group/id' list) limits the run; a selected icon re-packs its whole group so the atlas stays complete.
  * Icon groups become one atlas PNG each; everything else stays a single file.
@@ -162,10 +171,9 @@ export function runImport(opts) {
     throw new Error(`assets.json not found: ${defPath} (set --docs or LW_DOCS_DIR)`);
   const def = JSON.parse(readFileSync(defPath, 'utf8'));
   const assets = listAssets(def);
-  const mapFile = opts.mapFile ?? resolve('.asset-import/skill-icons.json');
-  const local = existsSync(mapFile) ? JSON.parse(readFileSync(mapFile, 'utf8')) : {};
-  // skill id -> hash table from the server data (read only), plus names created here so far.
-  const table = opts.skillIcons ? JSON.parse(readFileSync(opts.skillIcons, 'utf8')) : {};
+  // skill id -> hash table: --skill-icons, else the committed scripts/assets/skill-icons.json.
+  const tablePath = opts.skillIcons ?? DEFAULT_SKILL_ICONS;
+  const table = existsSync(tablePath) ? JSON.parse(readFileSync(tablePath, 'utf8')) : {};
   const created = [];
   // Default: the project palette under outDir (design/25); `noPalette` skips it, `palette` overrides the path.
   const palettePath =
@@ -196,7 +204,9 @@ export function runImport(opts) {
       if (!group.isDirectory()) continue;
       for (const f of readdirSync(join(srcDir, group.name))) {
         if (!f.endsWith('.png')) continue;
-        if (!byKey.has(`${group.name}/${f.slice(0, -4)}`)) {
+        const key = `${group.name}/${f.slice(0, -4)}`;
+        if (Object.values(ORIGINAL_ALIASES).includes(key)) continue;
+        if (!byKey.has(key)) {
           log(`error ${group.name}/${f}: group or id is not in assets.json`);
           counts.errors++;
         }
@@ -222,8 +232,13 @@ export function runImport(opts) {
   for (const a of assets) {
     a.anim = def.anim;
     const atlased = a.kind === 'icon' && !a.plain;
-    const srcPath = join(srcDir, a.group, `${a.id}.png`);
     const label = `${a.group}/${a.id}`;
+    let srcPath = join(srcDir, a.group, `${a.id}.png`);
+    const alias = ORIGINAL_ALIASES[label];
+    if (alias && !existsSync(srcPath) && existsSync(join(srcDir, `${alias}.png`))) {
+      srcPath = join(srcDir, `${alias}.png`);
+      log(`warn  ${label}: using ${alias}.png (rename the original to ${a.id}.png)`);
+    }
     a.outPath = atlased ? null : a.save;
     if (only && !only.has(label) && !(atlased && onlyGroups.has(a.group))) continue;
     if (skip.has(label)) {
@@ -287,7 +302,7 @@ export function runImport(opts) {
         );
       const note = `${img0.width}x${img0.height} -> ${a.size[0]}x${a.size[1]} (${method})`;
       if (atlased) {
-        const name = a.hashed ? skillHash(table, local, a.id, created) : a.id;
+        const name = a.hashed ? skillHash(table, a.id, created) : a.id;
         (packs[a.group] ??= []).push({ name, img });
         frameSize[a.group] = a.size;
         log(`pack  ${label} ${note}`);
@@ -331,12 +346,8 @@ export function runImport(opts) {
   }
 
   if (created.length) {
-    if (!opts.dryRun) {
-      mkdirSync(dirname(mapFile), { recursive: true });
-      writeFileSync(mapFile, JSON.stringify(local, null, 2) + '\n');
-    }
     log(
-      'new skill icon hashes (add them to the server skill data; once chosen they never change):',
+      'skill ids missing from the icon table (add them to scripts/assets/skill-icons.json and the server catalog; a hash never changes):',
     );
     for (const [id, h] of created) log(`  ${id} -> ${h}`);
   }
@@ -384,7 +395,7 @@ const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--palette
   --out      output folder (default: public/assets)
   --palette  GIMP palette to map colours to (no dithering); default: <out>/palette/living-world-32.gpl
   --no-palette  leave colours as they are
-  --skill-icons  server table {skill id: icon hash} (read only); new hashes are printed and kept in .asset-import/
+  --skill-icons  server table {skill id: icon hash} (read only); default: scripts/assets/skill-icons.json; ids missing from it get a deterministic hash and are printed
   --only     process only these assets (icons re-pack their whole group)
   --skip     leave these assets out (e.g. originals that must be regenerated)
   --allow-box  also write outputs made by box averaging (blurry; default: skip with a warning)
