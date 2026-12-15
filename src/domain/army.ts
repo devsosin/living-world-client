@@ -1,5 +1,6 @@
 import type { Stats } from './stats';
 import type { EntityId, SpeciesId } from './types';
+import type { Variant } from './variant';
 
 /** One command slot per unit regardless of kind; the fallback when the server sends no `slots_cap` (it follows the owner level up to 12, D-034 A). */
 export const ARMY_SLOT_LIMIT = 8;
@@ -37,6 +38,8 @@ export interface Unit {
   bond?: number;
   /** Unlocked signature skill ids, resolved with `catalog.unit_skills`. */
   skills?: string[];
+  /** Individual variant (D-045 B); absent on old responses, which read as an ordinary individual. */
+  variant?: Variant;
 }
 
 /** What the next settlement would cost, and what is missing. */

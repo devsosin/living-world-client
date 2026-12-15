@@ -15,6 +15,7 @@ import { approachNearby } from './nearbyActions';
 import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
+import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
 import { mockCodexRev } from './codex';
 import { growTamed } from './growth';
 import { addMercenary, settleUpkeep, upkeepPreview } from './upkeep';
@@ -154,6 +155,14 @@ export class MockWorld {
     return growTamed(this.ctx, amount);
   }
 
+  /** Dev/test shortcut: the army becomes the server fixture's four wolves and boar (ordinary, uncommon, rare, legendary). */
+  seedVariantUnits(): void {
+    const s = this.ctx.state;
+    s.units = structuredClone(MOCK_VARIANT_UNITS);
+    s.slotLimit = Math.max(s.slotLimit, s.units.length);
+    s.nextEntityId = Math.max(s.nextEntityId, ...s.units.map((u) => u.id + 1));
+  }
+
   /** Dev/test shortcut: the midnight settlement (wages, food, morale, desertion). */
   settleUpkeep(): boolean {
     return settleUpkeep(this.ctx);
@@ -214,6 +223,7 @@ export class MockWorld {
     const catalog = {
       items: structuredClone(MOCK_ITEMS),
       unit_skills: structuredClone(MOCK_UNIT_SKILLS),
+      unit_traits: structuredClone(MOCK_UNIT_TRAITS),
       skills: structuredClone(s.p2.discoveredSkills),
     };
     return {
