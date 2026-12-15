@@ -8,6 +8,7 @@ import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { ItemIcon } from '@/ui/common/ItemIcon';
+import { ItemHint } from '@/ui/common/ItemHint';
 import { StatDeltas } from '@/ui/common/StatDeltas';
 import { Food } from '@/ui/common/Food';
 import { Gold } from '@/ui/common/Gold';
@@ -173,8 +174,10 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
                   className="flex flex-col gap-1 rounded border border-neutral-700 p-2"
                 >
                   <div className="flex items-center gap-2">
-                    <ItemIcon def={r.def} />
-                    <span className="min-w-0 flex-1 truncate">{name}</span>
+                    <ItemHint def={r.def} price={r.price} className="min-w-0 flex-1">
+                      <ItemIcon def={r.def} />
+                      <span className="truncate">{name}</span>
+                    </ItemHint>
                     <Gold amount={r.price} small className="tabular-nums text-sm" />
                     <button
                       type="button"
@@ -227,10 +230,12 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
                     key={`${i}:${r.item}`}
                     className="flex items-center gap-2 rounded border border-neutral-700 p-2"
                   >
-                    <ItemIcon def={r.def} />
-                    <span className="min-w-0 flex-1 truncate">
-                      {name} <span className="tabular-nums text-neutral-400">×{r.count}</span>
-                    </span>
+                    <ItemHint def={r.def} count={r.count} className="min-w-0 flex-1">
+                      <ItemIcon def={r.def} />
+                      <span className="truncate">
+                        {name} <span className="tabular-nums text-neutral-400">×{r.count}</span>
+                      </span>
+                    </ItemHint>
                     <Gold amount={r.unit} small className="tabular-nums text-sm" />
                     <ConfirmToggle
                       label="판매"

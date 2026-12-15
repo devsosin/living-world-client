@@ -8,6 +8,7 @@ import {
 } from '@/domain/codex';
 import { codexDetails, codexSummary } from '@/domain/codexView';
 import { ItemIcon } from '@/ui/common/ItemIcon';
+import { ItemHint } from '@/ui/common/ItemHint';
 import { SkillIcon } from '@/ui/common/SkillIcon';
 import { useCodexIndex, useCodexTable } from '@/ui/hooks/useCodex';
 import { SpeciesThumb } from './SpeciesThumb';
@@ -21,7 +22,11 @@ function EntryIcon({ entry }: { entry: CodexEntry }) {
     case 'species':
       return <SpeciesThumb id={entry.id} />;
     case 'item':
-      return <ItemIcon def={entry.def} className="scale-150" />;
+      return (
+        <ItemHint def={entry.def} plain className="min-h-0">
+          <ItemIcon def={entry.def} className="scale-150" />
+        </ItemHint>
+      );
     case 'skill':
       return <SkillIcon kind={entry.def.kind} icon={entry.def.icon} />;
     default:

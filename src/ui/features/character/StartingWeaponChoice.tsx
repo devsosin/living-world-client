@@ -2,10 +2,44 @@ import { useState } from 'react';
 import { itemById } from '@/domain/bagView';
 import { weaponBlurb, weaponTypeLabel } from '@/domain/labels';
 import type { StartingWeaponOption } from '@/domain/items';
-import type { Catalog } from '@/domain/items';
+import type { Catalog, ItemDef } from '@/domain/items';
+import { useItemHint } from '@/ui/common/ItemHint';
 import { ItemIcon } from '@/ui/common/ItemIcon';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+
+function Option({
+  option,
+  def,
+  active,
+  onPick,
+}: {
+  option: StartingWeaponOption;
+  def: ItemDef | undefined;
+  active: boolean;
+  onPick(): void;
+}) {
+  const { bind, card } = useItemHint({ def });
+  return (
+    <>
+      <button
+        type="button"
+        {...bind}
+        aria-pressed={active}
+        onClick={onPick}
+        className={`flex min-h-11 w-full flex-col items-start gap-1 rounded border p-2 text-left select-none [-webkit-touch-callout:none] ${active ? 'border-amber-300 bg-neutral-700' : 'border-neutral-600'}`}
+      >
+        <span className="flex items-center gap-1 font-semibold">
+          <ItemIcon def={def} />
+          {def?.name ?? '알 수 없는 무기'}
+        </span>
+        <span className="text-xs text-neutral-400">{weaponTypeLabel(option.weapon_type)} 계열</span>
+        <span className="text-xs">{weaponBlurb(option.weapon_type)}</span>
+      </button>
+      {card}
+    </>
+  );
+}
 
 /** Four weapon cards; the choice is once only and does not decide a class (D-029 correction). */
 export function StartingWeaponChoice() {
@@ -36,28 +70,16 @@ export function StartingWeaponChoice() {
         {veteran && ' 지금까지의 레벨·장비·스킬은 그대로 유지된다.'}
       </p>
       <ul className="grid grid-cols-2 gap-2">
-        {options.map((o) => {
-          const def = itemById(catalog, o.item);
-          return (
-            <li key={o.item}>
-              <button
-                type="button"
-                aria-pressed={picked === o.item}
-                onClick={() => setPicked(o.item)}
-                className={`flex min-h-11 w-full flex-col items-start gap-1 rounded border p-2 text-left ${picked === o.item ? 'border-amber-300 bg-neutral-700' : 'border-neutral-600'}`}
-              >
-                <span className="flex items-center gap-1 font-semibold">
-                  <ItemIcon def={def} />
-                  {def?.name ?? '알 수 없는 무기'}
-                </span>
-                <span className="text-xs text-neutral-400">
-                  {weaponTypeLabel(o.weapon_type)} 계열
-                </span>
-                <span className="text-xs">{weaponBlurb(o.weapon_type)}</span>
-              </button>
-            </li>
-          );
-        })}
+        {options.map((o) => (
+          <li key={o.item}>
+            <Option
+              option={o}
+              def={itemById(catalog, o.item)}
+              active={picked === o.item}
+              onPick={() => setPicked(o.item)}
+            />
+          </li>
+        ))}
       </ul>
       <button
         type="button"
