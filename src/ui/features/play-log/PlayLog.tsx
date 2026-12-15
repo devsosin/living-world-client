@@ -9,6 +9,7 @@ import { CatchUpCard } from './CatchUpCard';
 import { PausedMoveCard } from './PausedMoveCard';
 import { BattleSummaryEntry } from './BattleSummaryEntry';
 import { GrowthSummaryEntry } from './GrowthSummaryEntry';
+import { UpkeepSummaryEntry } from './UpkeepSummaryEntry';
 import { TradeSummaryEntry } from './TradeSummaryEntry';
 import { LogEntry } from './LogEntry';
 import { SpecialEventBanner } from './SpecialEventBanner';
@@ -56,6 +57,8 @@ export function PlayLog({ className }: { className?: string }) {
                 <BattleSummaryEntry key={r.key} row={r} />
               ) : r.type === 'trade' ? (
                 <TradeSummaryEntry key={r.key} events={r.events} />
+              ) : r.type === 'upkeep' ? (
+                <UpkeepSummaryEntry key={r.key} settled={r.settled} events={r.events} />
               ) : r.type === 'growth' ? (
                 <GrowthSummaryEntry key={r.key} events={r.events} />
               ) : (

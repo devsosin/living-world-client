@@ -3,6 +3,8 @@ import type { GameSeconds } from '@/domain/types';
 import { StatMeter } from './StatMeter';
 import { UnitGrowth } from './UnitGrowth';
 import { UnitActions } from './UnitActions';
+import { UnitMorale } from './UnitMorale';
+import { UpkeepPreview } from './UpkeepPreview';
 import type { ActionId } from '@/domain/actions';
 import type { UnitSkillDef } from '@/domain/skills';
 import { summarizeArmy, type Army, type Unit } from '@/domain/army';
@@ -49,6 +51,7 @@ export function ArmySummary({
       <p className="text-neutral-400">
         용병 {sum.mercenaries} · 사병 {sum.soldiers} · 몬스터 {sum.monsters}
       </p>
+      <UpkeepPreview army={army} />
       {army.units.length === 0 ? (
         <p className="text-neutral-500">부대원이 없습니다. 혼자서 성장하고 스킬을 익히세요.</p>
       ) : (
@@ -71,6 +74,7 @@ export function ArmySummary({
                 max={u.stats.max_hp}
                 barClass="bg-red-500"
               />
+              <UnitMorale unit={u} />
               <UnitGrowth unit={u} unitSkills={unitSkills} />
               <UnitActions unit={u} offered={offered} />
             </li>

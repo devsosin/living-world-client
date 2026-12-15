@@ -29,6 +29,7 @@ function unitFrom(state: WorldState, tamed: TamedInfo): Unit | null {
     stats: species.stats,
     hp,
     status: hp === 0 ? 'injured' : 'ready',
+    morale: 70,
     species: tamed.species,
     ...newGrowth(),
   };
