@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { battleNames, type BattleStartInfo } from '@/domain/battle';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
+import { saveBattleLog } from '@/ui/hooks/useBattleLogStore';
 import { checkedStats } from '@/domain/skillView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { buildControls } from './controls';
@@ -28,7 +29,13 @@ export function BattleScreen({ className }: { className?: string }) {
 }
 
 function Battle({ start, className }: { start: BattleStartInfo; className?: string }) {
-  const { phase, current, frames, end, tameAttempts, clear } = useBattleStore((s) => s);
+  // Field selectors: the whole store would re-render this screen for any change, including actions.
+  const phase = useBattleStore((s) => s.phase);
+  const current = useBattleStore((s) => s.current);
+  const frames = useBattleStore((s) => s.frames);
+  const end = useBattleStore((s) => s.end);
+  const tameAttempts = useBattleStore((s) => s.tameAttempts);
+  const clear = useBattleStore((s) => s.clear);
   const { data: snapshot } = useSnapshot();
   const names = useMemo(
     () => battleNames(start, { playerName: snapshot?.character.name, army: snapshot?.army.units }),
@@ -47,6 +54,10 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
     [start, sample, tameAttempts, names, frames],
   );
   const log = useBattleLog(start, current, names);
+  // Keep the text log once the battle ends: the play log's summary line expands to it.
+  useEffect(() => {
+    if (phase === 'ended') saveBattleLog(start.battle_id, log);
+  }, [phase, start.battle_id, log]);
   const growth = useBattleGrowth(start.battle_id);
   // Remember whether an enemy fled: it may leave the frame before the result arrives.
   const [fledSeen, setFledSeen] = useState(false);
