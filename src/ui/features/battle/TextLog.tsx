@@ -1,8 +1,14 @@
-import { useEffect, useRef } from 'react';
-import type { LogLine } from './logLines';
+import { memo, useEffect, useRef } from 'react';
+import type { LogLine } from '@/domain/battle';
 
 /** Text log of what the frames reported; also the screen-reader view of the fight. */
-export function TextLog({ lines, className }: { lines: LogLine[]; className?: string }) {
+export const TextLog = memo(function TextLog({
+  lines,
+  className,
+}: {
+  lines: LogLine[];
+  className?: string;
+}) {
   const end = useRef<HTMLLIElement>(null);
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'nearest' });
@@ -23,4 +29,4 @@ export function TextLog({ lines, className }: { lines: LogLine[]; className?: st
       <li ref={end} aria-hidden />
     </ol>
   );
-}
+});

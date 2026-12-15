@@ -56,7 +56,7 @@ describe('mock battle stream → handlers → battle store', () => {
     ]);
     // the end triggers a world snapshot refetch (start + end only)
     expect(refetch).toHaveBeenCalledTimes(2);
-    expect(refetch).toHaveBeenLastCalledWith({ queryKey: SNAPSHOT_KEY });
+    expect(refetch).toHaveBeenLastCalledWith({ queryKey: SNAPSHOT_KEY }, { cancelRefetch: false });
   });
 
   it('reconnect mid-battle: a snapshot resyncs the store', () => {
