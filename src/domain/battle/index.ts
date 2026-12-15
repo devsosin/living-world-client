@@ -11,3 +11,4 @@ export * from './growthSummary';
 export * from './names';
 export * from './sprites';
 export * from './animation';
+export * from './logText';

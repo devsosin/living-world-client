@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { BattleFrame, BattleStartInfo, LogLine } from '@/domain/battle';
+import type { SkillDef } from '@/domain/skills';
 import { appendLog, describeFrame } from './logLines';
 
 /**
@@ -11,13 +12,18 @@ export function useBattleLog(
   start: BattleStartInfo,
   frame: BattleFrame | null,
   names?: ReadonlyMap<number, string>,
+  skills?: readonly Pick<SkillDef, 'id' | 'name'>[],
 ): LogLine[] {
   const [seen, setSeen] = useState<{ tick: number; lines: LogLine[] }>({
     tick: -1,
     lines: [],
   });
   if (frame && frame.tick !== seen.tick) {
-    setSeen({ tick: frame.tick, lines: appendLog(seen.lines, describeFrame(start, frame, names)) });
+    const noted = new Set(seen.lines.filter((l) => l.skill?.first).map((l) => l.skill!.id));
+    setSeen({
+      tick: frame.tick,
+      lines: appendLog(seen.lines, describeFrame(start, frame, names, skills, noted)),
+    });
   }
   return seen.lines;
 }

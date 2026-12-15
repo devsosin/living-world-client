@@ -1,6 +1,8 @@
 import { useId, useState } from 'react';
+import { lineText } from '@/domain/battle';
 import { battleSummaryText, type LogRow } from '@/domain/logGroups';
 import { useBattleLogStore } from '@/ui/hooks/useBattleLogStore';
+import { useSnapshot } from '@/ui/hooks/useSnapshot';
 
 type BattleRow = Extract<LogRow, { type: 'battle' }>;
 
@@ -12,6 +14,7 @@ export function BattleSummaryEntry({ row }: { row: BattleRow }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const lines = useBattleLogStore((s) => s.logs[row.battleId]);
+  const skills = useSnapshot().data?.catalog?.skills;
   const live = row.ended === null;
   const server = [row.encounter, row.ended, ...row.loot].filter((e) => e !== null);
   return (
@@ -43,7 +46,7 @@ export function BattleSummaryEntry({ row }: { row: BattleRow }) {
             <ol aria-label="전투 기록" className="mt-1">
               {lines.map((l, i) => (
                 <li key={i}>
-                  <span className="text-neutral-500">[{l.tick}]</span> {l.text}
+                  <span className="text-neutral-500">[{l.tick}]</span> {lineText(l, skills)}
                 </li>
               ))}
             </ol>

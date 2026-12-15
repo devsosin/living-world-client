@@ -146,5 +146,7 @@ export interface BattleEnd {
 /** One readable line of a battle's text log (built from frame events on the client). */
 export interface LogLine {
   tick: number;
+  /** Fallback text; a skill line is re-rendered with `lineText` so a late `skill_seen` can name the skill. */
   text: string;
+  skill?: { id: string; head: string; tail: string; first: boolean };
 }
