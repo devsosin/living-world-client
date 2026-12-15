@@ -39,12 +39,22 @@ export interface FxSheet {
   fps: number;
 }
 
+/** Painted cover image of the whole map: `bounds` [x0, y0, x1, y1] in map units. */
+export interface MapCover {
+  /** Path under `/assets/`. */
+  src: string;
+  size: [number, number];
+  bounds: [number, number, number, number];
+}
+
 export interface AssetManifest {
   version: number;
   icons: Record<string, IconAtlas>;
   /** Unit sheets by group (`monsters`, `bosses`, `characters`, `mercenaries`) then id. */
   sprites?: Record<string, Record<string, SpriteSheet>>;
   fx?: Record<string, FxSheet>;
+  /** Map covers by id (`world_base`). */
+  map?: Record<string, MapCover>;
   /** Art pixels per battle-map unit (design/25 `scale`). */
   artPxPerUnit?: number;
 }
@@ -155,6 +165,25 @@ export function parseManifest(raw: unknown): AssetManifest | null {
     for (const [id, v] of Object.entries(full.fx)) {
       const fx = parseFx(v);
       if (fx) out.fx[id] = fx;
+    }
+  }
+  const maps = (raw as { map?: unknown }).map;
+  if (typeof maps === 'object' && maps !== null) {
+    out.map = {};
+    for (const [id, v] of Object.entries(maps)) {
+      const c = v as Partial<MapCover> | null;
+      const b = c?.bounds;
+      if (
+        c &&
+        typeof c.src === 'string' &&
+        isSize(c.size) &&
+        Array.isArray(b) &&
+        b.length === 4 &&
+        b.every((n) => typeof n === 'number' && Number.isFinite(n)) &&
+        b[2] > b[0] &&
+        b[3] > b[1]
+      )
+        out.map[id] = { src: c.src, size: c.size, bounds: b as MapCover['bounds'] };
     }
   }
   if (num(full.scale?.art_px_per_map_unit, 1)) out.artPxPerUnit = full.scale.art_px_per_map_unit;

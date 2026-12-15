@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { SkillIcon } from '@/ui/common/SkillIcon';
 import type { ControlButton } from './controls';
 
 interface Props {
@@ -54,7 +55,8 @@ export function SkillBar({ buttons, pending, manual, error, onUse, onAuto }: Pro
             onClick={() => onUse(b)}
             className={`${btn} ${b.enabled ? on : off}`}
           >
-            <span>
+            <span className="flex items-center gap-1">
+              {b.skill && <SkillIcon kind={b.skill.kind} icon={b.skill.icon} />}
               {b.shortcut && <kbd className="mr-1 text-xs text-neutral-400">{b.shortcut}</kbd>}
               {b.label}
             </span>

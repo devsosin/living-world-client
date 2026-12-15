@@ -12,6 +12,7 @@ import { SkillsPanel } from './SkillsPanel';
 import { StatusSheet } from './StatusSheet';
 import { StartingWeaponChoice } from './StartingWeaponChoice';
 import { StatMeter } from './StatMeter';
+import { Food } from '@/ui/common/Food';
 import { Gold } from '@/ui/common/Gold';
 
 /** Read-only view of the server snapshot: no control here sends a command. */
@@ -79,7 +80,9 @@ export function CharacterPanel() {
           <Gold amount={c.gold} />
         </dd>
         <dt className="text-neutral-400">식량</dt>
-        <dd>{c.food}</dd>
+        <dd>
+          <Food amount={c.food} />
+        </dd>
         <dt className="text-neutral-400">위치</dt>
         <dd>{positionLabel(c.position, map)}</dd>
       </dl>

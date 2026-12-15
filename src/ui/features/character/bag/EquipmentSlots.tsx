@@ -2,6 +2,7 @@ import { equippedEntries, itemById } from '@/domain/bagView';
 import type { Character } from '@/domain/character';
 import type { Catalog, EquipSlot } from '@/domain/items';
 import { slotLabel } from '@/domain/labels';
+import { AtlasIcon } from '@/ui/common/AtlasIcon';
 import { ItemIcon } from '@/ui/common/ItemIcon';
 
 interface Props {
@@ -34,7 +35,15 @@ export function EquipmentSlots({ character, catalog, selected, onPick }: Props) 
                     {def?.name ?? '알 수 없는 아이템'}
                   </>
                 ) : (
-                  <span className="text-neutral-500">비어 있음</span>
+                  <>
+                    <AtlasIcon
+                      group="ui"
+                      name={`slot_${slot.startsWith('accessory') ? 'accessory' : slot}`}
+                      className="opacity-40"
+                      fallback={null}
+                    />
+                    <span className="text-neutral-500">비어 있음</span>
+                  </>
                 )}
               </span>
             </button>

@@ -8,6 +8,7 @@ const node = (id: string, x: number, y: number, extra: Partial<NodeMarker> = {})
   name: id,
   point: { x, y },
   shape: 'explore',
+  kind: 'wilderness',
   danger: 1,
   current: false,
   selected: false,

@@ -1,6 +1,8 @@
 import type { ActionDraft, ActionId } from '@/domain/actions';
 import { itemLabel } from '@/domain/labels';
 import type { Catalog, PendingLootEntry } from '@/domain/items';
+import { itemById } from '@/domain/bagView';
+import { ItemIcon } from '@/ui/common/ItemIcon';
 
 interface Props {
   loot: readonly PendingLootEntry[];
@@ -24,7 +26,8 @@ export function PendingLoot({ loot, catalog, offered, bagFull, busy, onSubmit }:
             key={l.item}
             className="flex items-center justify-between gap-2 rounded bg-neutral-800 px-2 py-1 text-sm"
           >
-            <span>
+            <span className="flex items-center gap-1">
+              <ItemIcon def={itemById(catalog, l.item)} />
               {itemLabel(catalog, l.item)} ×{l.count}
             </span>
             <button
