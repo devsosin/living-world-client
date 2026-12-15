@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import type { AssetManifest } from '@/domain/assets';
 import { AssetsContext } from '@/ui/hooks/assetsContext';
 import { BattleField } from './BattleField';
@@ -54,6 +54,50 @@ const draw = (v: BattleFieldView, m: AssetManifest | null = manifest) =>
       <BattleField view={v} />
     </AssetsContext>,
   );
+
+describe('BattleField background', () => {
+  const withFields: AssetManifest = {
+    ...manifest,
+    battlefields: { forest: { src: 'battlefields/forest.png', size: [768, 512] } },
+  };
+  it('draws the terrain background under the field and keeps the border', () => {
+    draw({ ...view([]), terrain: 'forest' }, withFields);
+    const bg = screen.getByTestId('battle-background');
+    expect(bg).toHaveAttribute('href', '/assets/battlefields/forest.png');
+    expect(bg).toHaveAttribute('width', '48');
+    expect(bg).toHaveAttribute('height', '32');
+    expect(screen.getByTestId('flee-zone')).toBeInTheDocument();
+  });
+  it('falls back to the plain field without a terrain, with an unknown one, or without the image', () => {
+    draw(view([]), withFields);
+    expect(screen.queryByTestId('battle-background')).toBeNull();
+    draw({ ...view([]), terrain: 'lava' }, withFields);
+    draw({ ...view([]), terrain: 'forest' }, manifest);
+    draw({ ...view([]), terrain: 'constructor' }, withFields);
+    expect(screen.queryByTestId('battle-background')).toBeNull();
+  });
+  it('drops a background that fails to load', () => {
+    draw({ ...view([]), terrain: 'forest' }, withFields);
+    fireEvent.error(screen.getByTestId('battle-background'));
+    expect(screen.queryByTestId('battle-background')).toBeNull();
+  });
+});
+
+describe('BattleField inside the border', () => {
+  it('shifts the drawing of a unit at the top edge down so its sprite and HP bar stay inside', () => {
+    draw(view([unit(1, { pos: [20, 0.5], appearance: { species: 'forest_boar' } })]));
+    const g = screen.getByTestId('unit-1');
+    const [, , ty] = /translate\(([-\d.]+) ([-\d.]+)\)/
+      .exec(g.getAttribute('transform')!)!
+      .map(Number) as [number, number, number];
+    expect(ty).toBeGreaterThan(0.5);
+    expect(g).toHaveAttribute('data-y', '0.50'); // the server position is unchanged
+  });
+  it('leaves a unit in the middle where the server put it', () => {
+    draw(view([unit(1, { pos: [20, 16], appearance: { species: 'forest_boar' } })]));
+    expect(screen.getByTestId('unit-1')).toHaveAttribute('transform', 'translate(20 16)');
+  });
+});
 
 describe('BattleField sprites', () => {
   it('draws a sheet for a unit whose species has one, mirrored for enemies and not for allies', () => {

@@ -47,6 +47,13 @@ export interface MapCover {
   bounds: [number, number, number, number];
 }
 
+/** Painted battle-field background (design/25 "전투 필드 배경"): one opaque image covering the whole field. */
+export interface BattlefieldImage {
+  /** Path under `/assets/`. */
+  src: string;
+  size: [number, number];
+}
+
 export interface AssetManifest {
   version: number;
   icons: Record<string, IconAtlas>;
@@ -55,6 +62,8 @@ export interface AssetManifest {
   fx?: Record<string, FxSheet>;
   /** Map covers by id (`world_base`). */
   map?: Record<string, MapCover>;
+  /** Battle backgrounds by `setting.terrain` key. */
+  battlefields?: Record<string, BattlefieldImage>;
   /** Art pixels per battle-map unit (design/25 `scale`). */
   artPxPerUnit?: number;
 }
@@ -184,6 +193,15 @@ export function parseManifest(raw: unknown): AssetManifest | null {
         b[3] > b[1]
       )
         out.map[id] = { src: c.src, size: c.size, bounds: b as MapCover['bounds'] };
+    }
+  }
+  const fields = (raw as { battlefields?: unknown }).battlefields;
+  if (typeof fields === 'object' && fields !== null) {
+    out.battlefields = {};
+    for (const [id, v] of Object.entries(fields)) {
+      const f = v as Partial<BattlefieldImage> | null;
+      if (f && typeof f.src === 'string' && isSize(f.size))
+        out.battlefields[id] = { src: f.src, size: f.size };
     }
   }
   if (num(full.scale?.art_px_per_map_unit, 1)) out.artPxPerUnit = full.scale.art_px_per_map_unit;

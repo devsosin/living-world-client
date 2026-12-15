@@ -148,3 +148,19 @@ describe('parseManifest sprites and fx', () => {
     expect(Object.keys(m?.fx ?? {})).toEqual(['fx_hit']);
   });
 });
+
+describe('parseManifest battlefields', () => {
+  it('keeps well-formed battlefield images and drops the rest', () => {
+    const m = parseManifest({
+      version: 1,
+      icons: {},
+      battlefields: {
+        forest: { src: 'battlefields/forest.png', size: [768, 512] },
+        broken: { src: 3 },
+      },
+    });
+    expect(m?.battlefields).toEqual({
+      forest: { src: 'battlefields/forest.png', size: [768, 512] },
+    });
+  });
+});
