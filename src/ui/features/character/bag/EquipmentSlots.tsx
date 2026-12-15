@@ -42,7 +42,7 @@ export function EquipmentSlots({ character, catalog, selected, onPick }: Props) 
                       className="opacity-40"
                       fallback={null}
                     />
-                    <span className="text-neutral-500">비어 있음</span>
+                    <span className="whitespace-nowrap text-neutral-500">비어 있음</span>
                   </>
                 )}
               </span>

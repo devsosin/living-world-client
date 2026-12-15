@@ -70,6 +70,7 @@ const NODE_ICON: Partial<Record<LocationKind, string>> = {
   settlement: 'node_settlement',
   stronghold: 'node_stronghold',
   trade_road: 'node_trade_road',
+  wilderness: 'node_wilderness',
 };
 const ICON_SIZE = R * 2.4;
 
@@ -87,6 +88,15 @@ function NodeShapeOrIcon({ node }: { node: NodeMarker }) {
           y={-ICON_SIZE / 2}
           size={ICON_SIZE}
         />
+        {node.shape === 'contested' && (
+          <AtlasSvgIcon
+            group="map"
+            name="badge_contested"
+            x={ICON_SIZE * 0.1}
+            y={-ICON_SIZE * 0.75}
+            size={ICON_SIZE * 0.55}
+          />
+        )}
         {(node.selected || node.shape === 'contested') && (
           <circle
             r={ICON_SIZE * 0.62}
