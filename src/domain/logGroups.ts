@@ -22,12 +22,20 @@ export type LogRow =
       ended: Of<'battle_ended'> | null;
       /** Plain drop lines after the end (special ones stay their own rows). */
       loot: WorldEvent[];
-    };
+    }
+  /** Army growth of one battle or day, folded: XP, level-ups, bond changes. */
+  | { type: 'growth'; key: number; events: GrowthEvent[] };
+
+export type GrowthEvent = Of<'unit_xp_gained'> | Of<'unit_level_up'> | Of<'bond_changed'>;
+
+const isGrowth = (e: WorldEvent): e is GrowthEvent =>
+  e.kind === 'unit_xp_gained' || e.kind === 'unit_level_up' || e.kind === 'bond_changed';
 
 /**
  * Folds `encounter_started` + `battle_started` + `battle_ended` + the plain `item_gained` lines that
  * follow into one `battle` row per `battle_id`. `isSpecial` events (rare drops, NPC encounters)
- * stay their own rows, in place. Input is in `seq` order.
+ * stay their own rows, in place. A run of army growth events (one battle's or one day's settlement)
+ * becomes one `growth` row; a run of one stays a plain line. Input is in `seq` order.
  */
 export function groupLog(
   events: readonly WorldEvent[],
@@ -36,6 +44,7 @@ export function groupLog(
   const rows: LogRow[] = [];
   const open = new Map<number, Extract<LogRow, { type: 'battle' }>>();
   let collecting: Extract<LogRow, { type: 'battle' }> | null = null;
+  let growth: Extract<LogRow, { type: 'growth' }> | null = null;
   for (const e of events) {
     if (e.kind === 'battle_started') {
       const prev = rows.at(-1);
@@ -56,6 +65,7 @@ export function groupLog(
       open.set(row.battleId, row);
       rows.push(row);
       collecting = null;
+      growth = null;
       continue;
     }
     if (e.kind === 'battle_ended') {
@@ -70,10 +80,23 @@ export function groupLog(
       collecting.loot.push(e);
       continue;
     }
-    collecting = null;
+    if (isGrowth(e) && !isSpecial(e)) {
+      if (!growth) rows.push((growth = { type: 'growth', key: e.seq, events: [] }));
+      growth.events.push(e);
+      continue;
+    }
+    // A special line (rare drop, signature skill) sits inside a run without ending it.
+    if (!isSpecial(e)) {
+      collecting = null;
+      growth = null;
+    }
     rows.push({ type: 'event', key: e.seq, event: e });
   }
-  return rows;
+  return rows.map((r) =>
+    r.type === 'growth' && r.events.length === 1
+      ? { type: 'event', key: r.key, event: r.events[0]! }
+      : r,
+  );
 }
 
 /** "늑대 3마리" per enemy kind, in start order; "적" when the species is unknown. */
@@ -110,4 +133,26 @@ export function battleSummaryText(row: Extract<LogRow, { type: 'battle' }>): str
   }
   if (end.tamed.length > 0) parts.push(`포획 ${end.tamed.length}`);
   return parts.join(' · ');
+}
+
+/** "부대 성장: 3명 레벨업 · 경험치 5명 · 유대 +2 ×5" (parts with nothing in them are left out). */
+export function growthSummaryText(events: readonly GrowthEvent[]): string {
+  const levelUps = new Set<number>();
+  const xp = new Set<number>();
+  const bond = new Set<number>();
+  let bondSum = 0;
+  for (const e of events) {
+    if (e.kind === 'unit_level_up') levelUps.add(e.payload.unit_id);
+    else if (e.kind === 'unit_xp_gained') {
+      if (e.payload.amount > 0) xp.add(e.payload.unit_id);
+    } else {
+      bond.add(e.payload.unit_id);
+      bondSum += e.payload.delta;
+    }
+  }
+  const parts: string[] = [];
+  if (levelUps.size) parts.push(`${levelUps.size}명 레벨업`);
+  if (xp.size) parts.push(`경험치 ${xp.size}명`);
+  if (bond.size) parts.push(`유대 ${bondSum > 0 ? '+' : ''}${bondSum} ×${bond.size}`);
+  return `부대 성장: ${parts.join(' · ') || `${events.length}건`}`;
 }

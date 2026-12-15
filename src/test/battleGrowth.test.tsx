@@ -79,9 +79,9 @@ describe('battle growth summary', () => {
     expect(screen.getByText(/상한이라 경험치를 얻지 못함/)).toBeInTheDocument();
   });
 
-  it('level up and skill unlock get the special card; XP and bond stay plain lines', () => {
+  it('skill unlock gets the special card; level up, XP and bond fold into the growth line', () => {
     const { events } = wonBattle();
     const special = events.filter((e) => isSpecialEvent(e)).map((e) => e.kind);
-    expect(special).toEqual(['unit_level_up', 'unit_skill_unlocked']);
+    expect(special).toEqual(['unit_skill_unlocked']);
   });
 });
