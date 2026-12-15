@@ -9,6 +9,7 @@ import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { ItemIcon } from '@/ui/common/ItemIcon';
 import { StatDeltas } from '@/ui/common/StatDeltas';
+import { Food } from '@/ui/common/Food';
 import { Gold } from '@/ui/common/Gold';
 
 type Tab = 'buy' | 'sell';
@@ -73,6 +74,9 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
           </h2>
           <span aria-label="보유 골드" className="tabular-nums text-amber-200">
             <Gold amount={character.gold} />
+          </span>
+          <span aria-label="보유 식량" className="tabular-nums text-amber-200">
+            <Food amount={character.food} />
           </span>
           <button ref={closeRef} type="button" onClick={close} className={btn}>
             닫기

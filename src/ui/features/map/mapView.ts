@@ -23,6 +23,8 @@ export interface NodeMarker {
   name: string;
   point: MapPoint;
   shape: NodeShape;
+  /** Place kind; picks the node icon (`map` atlas) when there is one. */
+  kind: LocationKind;
   danger: number;
   current: boolean;
   selected: boolean;
@@ -119,6 +121,7 @@ export function buildMapView(
     name: l.name,
     point: l.point,
     shape: nodeShape(l.kind, contested.has(l.region)),
+    kind: l.kind,
     danger: l.danger,
     current: l.id === here,
     selected: l.id === selected,

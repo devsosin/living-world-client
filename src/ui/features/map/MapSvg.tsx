@@ -7,12 +7,14 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
-import type { MapPoint } from '@/domain/map';
+import type { LocationKind, MapPoint } from '@/domain/map';
 import type { LocationId } from '@/domain/types';
 import { Fixed } from './Fixed';
 import { PathLayer } from './PathLayer';
 import { IncidentPins } from './IncidentPins';
-import { TerrainLayer } from './TerrainLayer';
+import { CoverLayer } from './CoverLayer';
+import { AtlasSvgIcon } from '@/ui/common/AtlasSvgIcon';
+import { useHasIcon } from '@/ui/hooks/useHasIcon';
 import { TerritoryLayer } from './TerritoryLayer';
 import { nearestMarker, screenToMap } from './screenToMap';
 import { SHAPE_LABEL, type MapView, type NodeMarker, type NodeShape } from './mapView';
@@ -64,6 +66,57 @@ const FILL: Record<NodeShape, string> = {
   contested: 'fill-rose-500',
 };
 
+const NODE_ICON: Partial<Record<LocationKind, string>> = {
+  settlement: 'node_settlement',
+  stronghold: 'node_stronghold',
+  trade_road: 'node_trade_road',
+  wilderness: 'node_wilderness',
+};
+const ICON_SIZE = R * 2.4;
+
+/** The node's icon (map atlas) with a ring for selection / contest; the shape glyph when there is no icon. */
+function NodeShapeOrIcon({ node }: { node: NodeMarker }) {
+  const name = NODE_ICON[node.kind];
+  const has = useHasIcon('map', name);
+  if (name && has) {
+    return (
+      <>
+        <AtlasSvgIcon
+          group="map"
+          name={name}
+          x={-ICON_SIZE / 2}
+          y={-ICON_SIZE / 2}
+          size={ICON_SIZE}
+        />
+        {node.shape === 'contested' && (
+          <AtlasSvgIcon
+            group="map"
+            name="badge_contested"
+            x={ICON_SIZE * 0.1}
+            y={-ICON_SIZE * 0.75}
+            size={ICON_SIZE * 0.55}
+          />
+        )}
+        {(node.selected || node.shape === 'contested') && (
+          <circle
+            r={ICON_SIZE * 0.62}
+            fill="none"
+            strokeWidth={0.7}
+            strokeDasharray={node.selected ? undefined : '1.6 1.2'}
+            className={node.selected ? 'stroke-white' : 'stroke-rose-500'}
+          />
+        )}
+      </>
+    );
+  }
+  return (
+    <NodeGlyph
+      shape={node.shape}
+      className={`${FILL[node.shape]} ${node.selected ? 'stroke-white' : 'stroke-neutral-900'}`}
+    />
+  );
+}
+
 function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId) => void }) {
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -89,12 +142,32 @@ function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId)
     >
       <Fixed>
         <circle r={R * 2} className="focus fill-transparent stroke-transparent" strokeWidth={0.6} />
-        <NodeGlyph
-          shape={node.shape}
-          className={`${FILL[node.shape]} ${node.selected ? 'stroke-white' : 'stroke-neutral-900'}`}
-        />
+        <NodeShapeOrIcon node={node} />
       </Fixed>
     </g>
+  );
+}
+
+const PIN_SIZE = R * 3;
+
+/** `marker_player` pin with its tip on the position; the ring-and-dot marker without the asset. */
+function PlayerPin() {
+  if (useHasIcon('map', 'marker_player')) {
+    return (
+      <AtlasSvgIcon
+        group="map"
+        name="marker_player"
+        x={-PIN_SIZE / 2}
+        y={-PIN_SIZE}
+        size={PIN_SIZE}
+      />
+    );
+  }
+  return (
+    <>
+      <circle r={R * 1.9} className="fill-none stroke-amber-300" strokeWidth={0.7} />
+      <circle r={1.6} className="fill-amber-300 stroke-neutral-900" strokeWidth={0.4} />
+    </>
   );
 }
 
@@ -218,7 +291,7 @@ export function MapSvg({
         }}
       >
         <g ref={layerRef}>
-          <TerrainLayer terrain={view.terrain} />
+          <CoverLayer terrain={view.terrain} />
           <TerritoryLayer shades={view.territories} />
           {view.routes.map((r) => (
             <line
@@ -259,8 +332,7 @@ export function MapSvg({
               pointerEvents="none"
             >
               <Fixed>
-                <circle r={R * 1.9} className="fill-none stroke-amber-300" strokeWidth={0.7} />
-                <circle r={1.6} className="fill-amber-300 stroke-neutral-900" strokeWidth={0.4} />
+                <PlayerPin />
               </Fixed>
             </g>
           )}

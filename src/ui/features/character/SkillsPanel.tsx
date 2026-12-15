@@ -19,7 +19,7 @@ function Card({ card }: { card: SkillCard }) {
     <li className="flex flex-col gap-1 rounded border border-neutral-600 bg-neutral-800 p-2">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="flex items-center gap-1 font-semibold">
-          <SkillIcon kind={def.kind} />
+          <SkillIcon kind={def.kind} icon={def.icon} />
           {def.name}
         </h3>
         <span className="text-xs text-neutral-400">

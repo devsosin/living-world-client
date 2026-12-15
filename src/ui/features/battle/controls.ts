@@ -25,6 +25,8 @@ export interface ControlButton {
   /** Remaining cooldown in seconds, from the player's frame data. */
   cooldownSeconds: number | null;
   draft: BattleInputDraft | null;
+  /** Skill buttons: the catalog's kind and hashed icon (the taming button has none). */
+  skill: { kind: string; icon?: string } | null;
 }
 
 /** Discovered skills (snapshot catalog) and the stats their requirements are checked against. */
@@ -46,6 +48,12 @@ function requirementHint(c: BattleActionCandidate, skills?: SkillContext): strin
   return unmet.length
     ? unmet.map((u) => `${statLabel(u.stat)} ${u.needed} 필요`).join(' · ')
     : null;
+}
+
+function skillOf(c: BattleActionCandidate, skills?: SkillContext): ControlButton['skill'] {
+  if (c.action_id === 'tame') return null;
+  const def = skills?.defs.find((d) => d.id === c.skill_id);
+  return { kind: def?.kind ?? 'active', ...(def?.icon ? { icon: def.icon } : {}) };
 }
 
 const cooldownKey = (c: BattleActionCandidate): string =>
@@ -75,6 +83,7 @@ export function buildControls(
       hint: c.enabled ? null : (requirementHint(c, skills) ?? reasonText(c.reason)),
       cooldownSeconds,
       draft: c.enabled ? draftOf(c) : null,
+      skill: skillOf(c, skills),
     };
   });
 }
