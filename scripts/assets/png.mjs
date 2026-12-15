@@ -1,4 +1,4 @@
-// Minimal dependency-free PNG codec (8-bit, non-interlaced; gray/RGB/palette/+alpha in, RGBA out).
+// Minimal dependency-free PNG codec (bit depth 1/2/4/8/16, non-interlaced; gray/RGB/palette/+alpha and tRNS in, 8-bit RGBA out).
 import { deflateSync, inflateSync } from 'node:zlib';
 
 const SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -49,22 +49,27 @@ export function decodePng(buf) {
   const height = ihdr.readUInt32BE(4);
   const depth = ihdr[8];
   const colorType = ihdr[9];
-  if (depth !== 8) throw new Error(`unsupported PNG bit depth ${depth} (need 8)`);
+  if (![1, 2, 4, 8, 16].includes(depth)) throw new Error(`unsupported PNG bit depth ${depth}`);
   if (ihdr[12] !== 0) throw new Error('interlaced PNG is not supported');
   const ch = CHANNELS[colorType];
   if (!ch) throw new Error(`unsupported PNG color type ${colorType}`);
+  const allowed = { 0: [1, 2, 4, 8, 16], 2: [8, 16], 3: [1, 2, 4, 8], 4: [8, 16], 6: [8, 16] };
+  if (!allowed[colorType].includes(depth))
+    throw new Error(`PNG color type ${colorType} cannot have bit depth ${depth}`);
   if (colorType === 3 && !palette) throw new Error('indexed PNG without PLTE');
 
   const raw = inflateSync(Buffer.concat(idat));
-  const stride = width * ch;
+  const bitsPerPixel = ch * depth;
+  const bpp = Math.max(1, bitsPerPixel >> 3); // filter distance in bytes
+  const stride = Math.ceil((width * bitsPerPixel) / 8);
   const px = new Uint8Array(stride * height);
   for (let y = 0; y < height; y++) {
     const filter = raw[y * (stride + 1)];
     const src = y * (stride + 1) + 1;
     for (let x = 0; x < stride; x++) {
-      const a = x >= ch ? px[y * stride + x - ch] : 0;
+      const a = x >= bpp ? px[y * stride + x - bpp] : 0;
       const b = y > 0 ? px[(y - 1) * stride + x] : 0;
-      const c = x >= ch && y > 0 ? px[(y - 1) * stride + x - ch] : 0;
+      const c = x >= bpp && y > 0 ? px[(y - 1) * stride + x - bpp] : 0;
       let v = raw[src + x];
       if (filter === 1) v += a;
       else if (filter === 2) v += b;
@@ -80,34 +85,57 @@ export function decodePng(buf) {
     }
   }
 
+  // Sample n (0-based within the row) of the row starting at byte `row`, as the raw unsigned value.
+  const sample = (row, n) => {
+    if (depth === 8) return px[row + n];
+    if (depth === 16) return (px[row + n * 2] << 8) | px[row + n * 2 + 1];
+    const perByte = 8 / depth;
+    const shift = 8 - depth - (n % perByte) * depth;
+    return (px[row + Math.floor(n / perByte)] >> shift) & ((1 << depth) - 1);
+  };
+  const max = (1 << depth) - 1;
+  const to8 = (v) => (depth === 8 ? v : Math.round((v * 255) / max));
+  // tRNS: palette alpha (type 3) or a colour key in raw sample units (types 0 and 2).
+  const key =
+    trns && colorType === 0 && trns.length >= 2
+      ? [trns.readUInt16BE(0)]
+      : trns && colorType === 2 && trns.length >= 6
+        ? [trns.readUInt16BE(0), trns.readUInt16BE(2), trns.readUInt16BE(4)]
+        : null;
+
   const data = new Uint8Array(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    const s = i * ch;
-    let r,
-      g,
-      b,
-      a = 255;
-    if (colorType === 0) r = g = b = px[s];
-    else if (colorType === 4) {
-      r = g = b = px[s];
-      a = px[s + 1];
-    } else if (colorType === 2) {
-      r = px[s];
-      g = px[s + 1];
-      b = px[s + 2];
-    } else if (colorType === 6) {
-      r = px[s];
-      g = px[s + 1];
-      b = px[s + 2];
-      a = px[s + 3];
-    } else {
-      const idx = px[s];
-      r = palette[idx * 3];
-      g = palette[idx * 3 + 1];
-      b = palette[idx * 3 + 2];
-      if (trns && idx < trns.length) a = trns[idx];
+  for (let y = 0; y < height; y++) {
+    const row = y * stride;
+    for (let x = 0; x < width; x++) {
+      let r,
+        g,
+        b,
+        a = 255;
+      if (colorType === 3) {
+        const idx = sample(row, x);
+        if (idx * 3 + 2 >= palette.length) throw new Error('palette index out of range');
+        r = palette[idx * 3];
+        g = palette[idx * 3 + 1];
+        b = palette[idx * 3 + 2];
+        if (trns && idx < trns.length) a = trns[idx];
+      } else if (colorType === 0 || colorType === 4) {
+        const v = sample(row, x * ch);
+        r = g = b = to8(v);
+        if (colorType === 4) a = to8(sample(row, x * ch + 1));
+        else if (key && v === key[0]) a = 0;
+      } else {
+        const o = x * ch;
+        const rv = sample(row, o);
+        const gv = sample(row, o + 1);
+        const bv = sample(row, o + 2);
+        r = to8(rv);
+        g = to8(gv);
+        b = to8(bv);
+        if (colorType === 6) a = to8(sample(row, o + 3));
+        else if (key && rv === key[0] && gv === key[1] && bv === key[2]) a = 0;
+      }
+      data.set([r, g, b, a], (y * width + x) * 4);
     }
-    data.set([r, g, b, a], i * 4);
   }
   return { width, height, data };
 }

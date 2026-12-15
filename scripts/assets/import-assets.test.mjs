@@ -1,5 +1,6 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
+import { crc32, deflateSync } from 'node:zlib';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { packAtlas, runImport } from './import-assets.mjs';
@@ -31,6 +32,87 @@ describe('png codec', () => {
     expect(Array.from(back.data)).toEqual(Array.from(img.data));
   });
   it('rejects non-PNG', () => expect(() => decodePng(Buffer.from('nope'))).toThrow('not a PNG'));
+});
+
+/** Hand-built PNG of any colour type / bit depth; rows are packed bytes (filter 0 is prepended). */
+function rawPng({ width, height, depth, colorType, rows, palette, trns }) {
+  const chunk = (type, data) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, 'ascii');
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(Buffer.concat([head.subarray(4), data])), 0);
+    return Buffer.concat([head, data, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = depth;
+  ihdr[9] = colorType;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', ihdr),
+    ...(palette ? [chunk('PLTE', Buffer.from(palette))] : []),
+    ...(trns ? [chunk('tRNS', Buffer.from(trns))] : []),
+    chunk('IDAT', deflateSync(Buffer.concat(rows.map((r) => Buffer.from([0, ...r]))))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
+describe('png decoder bit depths', () => {
+  it('reads 4-bit indexed colour with tRNS palette alpha (odd width keeps row padding)', () => {
+    const png = rawPng({
+      width: 3,
+      height: 2,
+      depth: 4,
+      colorType: 3,
+      palette: [255, 0, 0, 0, 255, 0, 0, 0, 255],
+      trns: [0, 128],
+      rows: [
+        [0x01, 0x20],
+        [0x22, 0x10],
+      ],
+    });
+    const d = decodePng(png).data;
+    const px = (i) => Array.from(d.subarray(i * 4, i * 4 + 4));
+    expect(px(0)).toEqual([255, 0, 0, 0]); // index 0, transparent
+    expect(px(1)).toEqual([0, 255, 0, 128]);
+    expect(px(2)).toEqual([0, 0, 255, 255]);
+    expect(px(3)).toEqual([0, 0, 255, 255]);
+    expect(px(5)).toEqual([0, 255, 0, 128]);
+  });
+  it('reads 1-bit and 2-bit indexed and gray', () => {
+    const one = rawPng({
+      width: 9,
+      height: 1,
+      depth: 1,
+      colorType: 3,
+      palette: [0, 0, 0, 9, 9, 9],
+      rows: [[0b10101010, 0b10000000]],
+    });
+    const d1 = decodePng(one).data;
+    expect([0, 1, 8].map((i) => d1[i * 4])).toEqual([9, 0, 9]);
+    const gray2 = rawPng({ width: 4, height: 1, depth: 2, colorType: 0, rows: [[0b00011011]] });
+    expect(Array.from(decodePng(gray2).data).filter((_, i) => i % 4 === 0)).toEqual([
+      0, 85, 170, 255,
+    ]);
+  });
+  it('reads 16-bit RGB with a tRNS colour key', () => {
+    const png = rawPng({
+      width: 2,
+      height: 1,
+      depth: 16,
+      colorType: 2,
+      trns: [0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc],
+      rows: [[0x12, 0x34, 0x56, 0x78, 0x9a, 0xbc, 0xff, 0xff, 0, 0, 0, 0]],
+    });
+    expect(Array.from(decodePng(png).data)).toEqual([0x12, 0x56, 0x9a, 0, 255, 0, 0, 255]);
+  });
+  it('rejects interlaced and invalid depth/type combinations', () => {
+    expect(() =>
+      decodePng(rawPng({ width: 1, height: 1, depth: 4, colorType: 2, rows: [[0, 0]] })),
+    ).toThrow('cannot have bit depth');
+  });
 });
 
 describe('process', () => {
@@ -311,5 +393,34 @@ describe('runImport', () => {
     const r = runImport(opts());
     expect(r.errors).toBe(2);
     expect(r.manifest.icons).toEqual({});
+  });
+  it('does not write box-only outputs unless --allow-box', () => {
+    const grad = solid(100, 100, [0, 0, 0, 255]);
+    for (let y = 0; y < 100; y++)
+      for (let x = 0; x < 100; x++) grad.data.set([x * 2, y * 2, 100, 255], (y * 100 + x) * 4);
+    put('ui', 'icon_gold.png', grad);
+    const r = runImport(opts());
+    expect(r.counts.skippedBox).toBe(1);
+    expect(r.errors).toBe(0);
+    expect(existsSync(join(root, 'out/icons/ui.png'))).toBe(false);
+    expect(log.some((l) => l.startsWith('skip') && l.includes('--allow-box'))).toBe(true);
+    const forced = runImport(opts({ allowBox: true }));
+    expect(forced.counts.skippedBox).toBe(0);
+    expect(existsSync(join(root, 'out/icons/ui.png'))).toBe(true);
+  });
+  it('--only processes the listed assets, keeps other atlases and re-packs a whole group', () => {
+    put('ui', 'icon_gold.png', solid(8, 8, [1, 2, 3, 255]));
+    put('ui', 'icon_food.png', solid(8, 8, [4, 5, 6, 255]));
+    put('skills', 'skill_generic.png', solid(8, 8, [7, 7, 7, 255]));
+    runImport(opts());
+    log.length = 0;
+    const r = runImport(opts({ only: ['skills/skill_generic'] }));
+    expect(Object.keys(r.manifest.icons).sort()).toEqual(['skills', 'ui']);
+    expect(log.some((l) => l.includes('icon_gold'))).toBe(false);
+    log.length = 0;
+    const r2 = runImport(opts({ only: ['ui/icon_gold'] }));
+    expect(Object.keys(r2.manifest.icons.ui.frames)).toEqual(['icon_food', 'icon_gold']);
+    expect(r2.manifest.icons.skills).toBeDefined();
+    expect(() => runImport(opts({ only: ['ui/nope'] }))).toThrow('unknown asset');
   });
 });

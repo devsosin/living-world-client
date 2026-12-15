@@ -57,7 +57,17 @@
     "mercenaries": {}
   },
   "map": {},
-  "fx": {},
+  "fx": {
+    "fx_hit": {
+      "src": "fx/fx_hit.png",
+      "frame": [
+        32,
+        32
+      ],
+      "frames": 4,
+      "fps": 12
+    }
+  },
   "icons": {
     "ui": {
       "atlas": "icons/ui.png",
