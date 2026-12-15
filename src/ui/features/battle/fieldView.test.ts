@@ -114,3 +114,13 @@ describe('field size comes from the battle start info', () => {
     expect([view.width, view.height]).toEqual([48, 32]);
   });
 });
+
+describe('background terrain', () => {
+  const f = frame(1, [unit(1, 5), unit(2, 9), unit(3, 12)]);
+  it('carries the server setting.terrain, and none when the server sent nothing', () => {
+    expect(buildBattleView(start, null, f, 0, []).terrain).toBeUndefined();
+    const withTerrain = { ...start, setting: { terrain: 'swamp' } };
+    expect(buildBattleView(withTerrain, null, f, 0, []).terrain).toBe('swamp');
+    expect('terrain' in buildBattleView({ ...start, setting: {} }, null, f, 0, [])).toBe(false);
+  });
+});

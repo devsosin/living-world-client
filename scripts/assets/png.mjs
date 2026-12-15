@@ -162,3 +162,42 @@ export function encodePng({ width, height, data }) {
     chunk('IEND', Buffer.alloc(0)),
   ]);
 }
+
+/**
+ * Encodes opaque RGBA pixels as an 8-bit indexed PNG (colour type 3), about a third of the RGBA size.
+ * Returns null when there are more than 256 colours or any pixel is not fully opaque (caller falls back to `encodePng`).
+ * The palette is ordered by first appearance, so the output is deterministic.
+ */
+export function encodeIndexedPng({ width, height, data }) {
+  const index = new Map();
+  const plte = [];
+  const raw = Buffer.alloc((width + 1) * height);
+  for (let y = 0; y < height; y++) {
+    raw[y * (width + 1)] = 0;
+    for (let x = 0; x < width; x++) {
+      const o = (y * width + x) * 4;
+      if (data[o + 3] !== 255) return null;
+      const key = (data[o] << 16) | (data[o + 1] << 8) | data[o + 2];
+      let i = index.get(key);
+      if (i === undefined) {
+        if (index.size === 256) return null;
+        i = index.size;
+        index.set(key, i);
+        plte.push(data[o], data[o + 1], data[o + 2]);
+      }
+      raw[y * (width + 1) + 1 + x] = i;
+    }
+  }
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 3;
+  return Buffer.concat([
+    SIGNATURE,
+    chunk('IHDR', ihdr),
+    chunk('PLTE', Buffer.from(plte)),
+    chunk('IDAT', deflateSync(raw, { level: 9 })),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
