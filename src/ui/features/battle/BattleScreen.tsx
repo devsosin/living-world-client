@@ -28,7 +28,13 @@ export function BattleScreen({ className }: { className?: string }) {
 }
 
 function Battle({ start, className }: { start: BattleStartInfo; className?: string }) {
-  const { phase, current, frames, end, tameAttempts, clear } = useBattleStore((s) => s);
+  // Field selectors: the whole store would re-render this screen for any change, including actions.
+  const phase = useBattleStore((s) => s.phase);
+  const current = useBattleStore((s) => s.current);
+  const frames = useBattleStore((s) => s.frames);
+  const end = useBattleStore((s) => s.end);
+  const tameAttempts = useBattleStore((s) => s.tameAttempts);
+  const clear = useBattleStore((s) => s.clear);
   const { data: snapshot } = useSnapshot();
   const names = useMemo(
     () => battleNames(start, { playerName: snapshot?.character.name, army: snapshot?.army.units }),
