@@ -1,3 +1,4 @@
+import type { ItemStack } from './character';
 import type { Bearing } from './nearby';
 import type { MapPoint } from './map';
 import type { Stats } from './stats';
@@ -29,7 +30,7 @@ export interface Places {
 
 export interface DungeonRoom {
   id: string;
-  /** `trap` · `battle` · `rest` · `boss` · `treasure`; unknown values possible. */
+  /** `combat` · `boss` · `trap` · `rest` · `treasure` · `unknown` (the server hides the kind of rooms not yet sensed); other values possible. */
   kind: string;
   text: string;
 }
@@ -85,5 +86,17 @@ export interface Tavern {
   candidates: TavernCandidate[];
 }
 
-export type TrapChoice = 'attempt' | 'avoid' | string;
+/** `attempt` tries to disarm it, `ignore` walks past (server: design/22). */
+export type TrapChoice = 'attempt' | 'ignore';
+
+/** What a finished run brought (`dungeon_cleared` / `dungeon_failed`); the server accumulates it. */
+export interface DungeonSummary {
+  rooms_cleared: number;
+  exp: number;
+  gold: number;
+  items: ItemStack[];
+  skill_changes: { skill: string; from: number; to: number }[];
+  /** Clear only: the entrance is closed until this game second. */
+  cooldown_until_seconds?: number;
+}
 export type BulkFilter = 'materials' | string;

@@ -1,7 +1,7 @@
 import type { Tactic, Unit } from './army';
 import type { ItemStack, Job, Stamina } from './character';
 import type { EquipSlot, WeaponType } from './items';
-import type { DiscoveredPlace, DungeonRoom, Trail } from './places';
+import type { DiscoveredPlace, DungeonRoom, DungeonSummary, Trail } from './places';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { MapPoint } from './map';
 import type { Stats } from './stats';
@@ -147,8 +147,11 @@ export type EventBody =
   | { kind: 'dungeon_entered'; payload: { dungeon_id: string; name: string } }
   | { kind: 'dungeon_room_entered'; payload: { room: DungeonRoom } }
   | { kind: 'dungeon_room_resolved'; payload: { room: string; result: string } }
-  | { kind: 'dungeon_cleared'; payload: { dungeon_id: string; rewards: ItemStack[] } }
-  | { kind: 'dungeon_failed'; payload: { dungeon_id: string } }
+  | {
+      kind: 'dungeon_cleared';
+      payload: { dungeon_id: string; rewards: ItemStack[]; summary?: DungeonSummary };
+    }
+  | { kind: 'dungeon_failed'; payload: { dungeon_id: string; summary?: DungeonSummary } }
   | { kind: 'dungeon_left'; payload: { dungeon_id: string } }
   | {
       kind: 'shop_traded';
