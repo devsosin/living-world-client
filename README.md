@@ -84,6 +84,16 @@ tests/e2e/           # Playwright
 - 환경변수: `SERVER_DIR`(서버 체크아웃, 기본 `../server`; 깨끗한 `develop` 권장), `CARGO_TARGET_DIR`(서버 빌드 캐시), `WORLD_ENGINE_BIN`(빌드 생략), `CHROMIUM_PATH`(번들 Chromium 이 없을 때 미리 설치된 Chromium 실행 파일). 추가 인자는 `playwright test` 로 전달됩니다(예: `pnpm e2e:real --project=desktop`).
 - 실패 시 스크린샷·trace 는 `test-results/real/` 에, 서버 이벤트 기록은 테스트 출력(`trail`)에 남습니다. 단계별 스크린샷도 같은 폴더에 저장됩니다(커밋하지 않음).
 
+### 테스트 서버(8702) 대상 PHASE 2 e2e
+
+`pnpm e2e:live` (`scripts/e2e-live.sh`) 는 **이미 떠 있는** 테스트 서버(`../play-test`, 포트 8702, 시간 60배)에 브라우저로 붙어 PHASE 2 핵심 루프를 확인합니다. 엔진을 띄우지 않으므로 `verify.sh` 기본 실행에는 들어가지 않습니다. 소유자 서버(8701)는 스크립트와 설정이 거부합니다.
+
+- 먼저 `../play-test/refresh.sh` 로 서버·클라이언트 develop 을 최신으로 맞춥니다. 월드는 유지되므로 시나리오는 시작 상태를 가정하지 않고 서버 스냅샷을 읽어 이어갑니다.
+- 시나리오(`tests/e2e-live/phase2.spec.ts`, 직렬 7개): 정착지(아르덴 성문)로 이동 → 장소 카드 상점 → 판매(인라인 확인) → 구매(거래 확인) → 이동 중 전투(지형 배경, 스킬당 버튼 하나) → 던전(알려진 입구·`던전 입장` → 방 → 보스 → 클리어 요약은 확인 뒤 새로고침해도 다시 뜨지 않음) → 부대 탭(사기·지휘 슬롯·정산 예상·급식) → 도감 → 아이템 상세 카드.
+- 흔적 기반 발견(주변 둘러보기·자동 발견)은 아직 없어, 던전은 서버가 이미 알려준 입구(`places.discovered_places`)로 들어갑니다. 발견 단계는 해당 이슈가 들어오면 앞에 추가합니다.
+- 기다림은 서버 스냅샷 폴링이며 고정 sleep 이 없습니다. 전투가 끼어들면 자동으로 끝까지 플레이하고, 서버가 멈춘 이동은 휴식 뒤 이어갑니다. 한 번 돌리는 데 15~30분(게임 속도 60배, 던전 재입장 대기 약 23분)이 걸릴 수 있습니다.
+- 환경변수: `E2E_LIVE_URL`(기본 http://localhost:8702), `E2E_SHOT_DIR`(핵심 스크린샷 저장 위치, 기본 `test-results/live-shots`), `CHROMIUM_PATH`. 추가 인자는 `playwright test` 로 전달됩니다(예: `pnpm e2e:live -g 던전`).
+
 ## 라이선스
 
 MIT (`LICENSE` 참고)
