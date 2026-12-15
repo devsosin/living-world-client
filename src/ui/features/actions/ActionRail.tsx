@@ -25,6 +25,7 @@ export function ActionRail({ className }: { className?: string }) {
 
   const continueAfterBattle = useUiStore((s) => s.continueAfterBattle);
   const setTab = useUiStore((s) => s.setMobileTab);
+  const setPlayTab = useUiStore((s) => s.setPlayTab);
   const setShopOpen = useUiStore((s) => s.setShopOpen);
   const actions = data ? railActions(data) : [];
   const toggle = data ? moveModeToggle(data) : null;
@@ -94,6 +95,7 @@ export function ActionRail({ className }: { className?: string }) {
                 type="button"
                 onClick={() => {
                   setTab(s.tab);
+                  if (s.tab === 'army') setPlayTab('army');
                   setOpen(false);
                 }}
                 className={buttonClass}

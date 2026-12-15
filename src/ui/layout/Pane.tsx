@@ -6,11 +6,13 @@ interface Props {
   tab?: MobileTabId;
   active: MobileTabId;
   className?: string;
+  /** Phone only: never shown from lg up (its content lives elsewhere on desktop). */
+  phoneOnly?: boolean;
   children: ReactNode;
 }
 
 /** Shown on mobile only while its tab is active; always shown from lg up. */
-export function Pane({ tab, active, className, children }: Props) {
+export function Pane({ tab, active, className, phoneOnly, children }: Props) {
   const tabProps = tab
     ? { id: `panel-${tab}`, role: 'tabpanel', 'aria-labelledby': `tab-${tab}` }
     : {};
@@ -18,7 +20,7 @@ export function Pane({ tab, active, className, children }: Props) {
   return (
     <div
       {...tabProps}
-      className={`${shown ? 'flex' : 'hidden'} min-h-0 flex-col lg:flex ${className ?? ''}`}
+      className={`${shown ? 'flex' : 'hidden'} min-h-0 flex-col ${phoneOnly ? 'lg:hidden' : 'lg:flex'} ${className ?? ''}`}
     >
       {children}
     </div>

@@ -3,7 +3,7 @@ import { SHEET_TABS, type SheetTabId } from '@/domain/tabs';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 
 interface Props {
-  /** Content per section; 상태 (the summary above) has none. */
+  /** Content per section. */
   panels: Partial<Record<SheetTabId, ReactNode>>;
 }
 
@@ -33,7 +33,7 @@ export function CharacterSheetTabs({ panels }: Props) {
         ))}
       </div>
       {SHEET_TABS.map((t) =>
-        tab === t.id && t.id !== 'status' ? (
+        tab === t.id ? (
           <div
             key={t.id}
             role="tabpanel"

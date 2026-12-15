@@ -6,7 +6,6 @@ import { MockWorld } from '@/infrastructure/mocks/mockWorld';
 import { server } from '@/infrastructure/mocks/server';
 import { createWrapper } from '@/test/queryWrapper';
 import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
-import { TacticPanel } from '@/ui/features/character/TacticPanel';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { useEventSink } from '@/ui/hooks/useEventLog';
 
@@ -30,7 +29,6 @@ function setup(slots: number, waiting: number) {
   render(
     <>
       <ArmyPanel />
-      <TacticPanel />
       <PlayLog />
       <EventFeed world={world} />
     </>,

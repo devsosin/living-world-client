@@ -40,8 +40,13 @@ describe('skills screen', () => {
     setup();
     await user.click(await screen.findByRole('tab', { name: '스킬' }));
     const panel = screen.getByRole('region', { name: '스킬' });
-    expect(within(panel).queryAllByRole('listitem')).toHaveLength(0);
-    expect(panel).toHaveTextContent('아직 익힌 기술이 없다');
+    // Only the starting weapon's proficiency (a passive entry); no discovered-skill cards.
+    expect(
+      within(panel)
+        .queryAllByRole('listitem')
+        .map((li) => li.getAttribute('aria-label')),
+    ).toEqual(['검 숙련']);
+
     expect(panel).not.toHaveTextContent('?');
   });
 
@@ -86,5 +91,17 @@ describe('skills screen', () => {
     );
     await user.click(await screen.findByRole('tab', { name: '스킬' }));
     expect(await screen.findByText(/방어 5\s*필요/)).toBeInTheDocument();
+  });
+});
+
+describe('weapon proficiency in the skills list (D-038)', () => {
+  it('is a passive entry with the exact level and progress, not a vague bar', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(await screen.findByRole('tab', { name: '스킬' }));
+    const entry = await screen.findByRole('listitem', { name: '검 숙련' });
+    expect(within(entry).getByText(/패시브 · \d\/5단계/)).toBeInTheDocument();
+    expect(within(entry).getByRole('meter', { name: '검 숙련 진행' })).toBeInTheDocument();
+    expect(within(entry).getByText(/\+3%/)).toBeInTheDocument();
   });
 });

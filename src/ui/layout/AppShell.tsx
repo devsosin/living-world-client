@@ -9,7 +9,6 @@ import { StatusBar } from '@/ui/features/character/StatusBar';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
 import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
-import { TacticPanel } from '@/ui/features/character/TacticPanel';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
@@ -18,6 +17,7 @@ import { WorldNews } from '@/ui/features/world-news/WorldNews';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { useEventHistory } from '@/ui/hooks/useEventLog';
 import { useRealtime } from '@/ui/hooks/useRealtime';
+import { useDesktop } from '@/ui/hooks/useDesktop';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MobileTabs } from './MobileTabs';
 import { Pane } from './Pane';
@@ -35,6 +35,7 @@ export function AppShell() {
   const setTab = useUiStore((s) => s.setMobileTab);
   const refTab = useUiStore((s) => s.refTab);
   const playTab = useUiStore((s) => s.playTab);
+  const desktop = useDesktop();
   const battleId = useBattleStore((s) => s.start?.battle_id ?? null);
   const inBattle = useBattleStore((s) => s.phase !== 'idle');
   const active = shownTab(selected, inBattle);
@@ -60,8 +61,9 @@ export function AppShell() {
               </Pane>
             }
             army={
-              <Pane tab="army" active={active} className={SCROLL_ON_PHONE}>
-                <ArmyPanel />
+              <Pane tab="army" active={active} phoneOnly className={SCROLL_ON_PHONE}>
+                {/* One mount: phone = 부대 bottom tab, desktop = 부대/전술 tab beside the log. */}
+                {!desktop && <ArmyPanel />}
               </Pane>
             }
             news={
@@ -71,24 +73,24 @@ export function AppShell() {
             }
             log={
               <Pane tab="play" active={active} className="flex-1">
-                <PlayTabs />
-                {/* Both stay mounted: the log keeps its scroll position while 전술 is open. */}
+                <PlayTabs className="max-lg:hidden" />
+                {/* Both stay mounted: the log keeps its scroll position while 부대/전술 is open (phone: the log is all this tab has). */}
                 <div
                   id="play-panel-log"
                   role="tabpanel"
                   aria-labelledby="play-tab-log"
-                  className={`${playTab === 'log' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
+                  className={`${playTab === 'log' || !desktop ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
                 >
                   <PlayLog className="flex-1" />
                   <DiscoveryToast />
                 </div>
                 <div
-                  id="play-panel-tactics"
+                  id="play-panel-army"
                   role="tabpanel"
-                  aria-labelledby="play-tab-tactics"
-                  className={`${playTab === 'tactics' ? 'block' : 'hidden'} min-h-0 flex-1 overflow-y-auto`}
+                  aria-labelledby="play-tab-army"
+                  className={`${playTab === 'army' && desktop ? 'block' : 'hidden'} min-h-0 flex-1 overflow-y-auto`}
                 >
-                  <TacticPanel />
+                  {desktop && <ArmyPanel />}
                 </div>
               </Pane>
             }
