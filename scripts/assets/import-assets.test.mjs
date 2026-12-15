@@ -435,6 +435,34 @@ describe('runImport', () => {
       10, 20, 30, 255,
     ]);
   });
+  it('imports a battlefield background: 2x grid halved, own colours kept (no palette), indexed PNG, manifest entry', () => {
+    mkdirSync(join(root, 'docs/design/assets/src/battlefields'), { recursive: true });
+    mkdirSync(join(root, 'out/palette'), { recursive: true });
+    writeFileSync(
+      join(root, 'out/palette/living-world-32.gpl'),
+      'GIMP Palette\nName: t\n#\n  0   0   0 black\n255 255 255 white\n',
+    );
+    const def = JSON.parse(readFileSync(join(root, 'docs/design/prompts/assets.json'), 'utf8'));
+    def.groups.battlefields = {
+      kind: 'battlefield',
+      size: [4, 2],
+      save: 'battlefields/{id}.png',
+      entries: [{ id: 'forest' }],
+    };
+    writeFileSync(join(root, 'docs/design/prompts/assets.json'), JSON.stringify(def));
+    const small = { width: 4, height: 2, data: new Uint8Array(4 * 2 * 4) };
+    for (let i = 0; i < 8; i++) small.data.set([40 + i * 20, 90, 30 + i, 255], i * 4);
+    put('battlefields', 'forest.png', resizeNearest(small, 8, 4));
+    const r = runImport(opts());
+    expect(r.errors).toBe(0);
+    expect(r.manifest.battlefields.forest).toEqual({
+      src: 'battlefields/forest.png',
+      size: [4, 2],
+    });
+    const png = outText('battlefields/forest.png');
+    expect(png[25]).toBe(3); // colour type 3: indexed
+    expect(Array.from(decodePng(png).data)).toEqual(Array.from(small.data));
+  });
   it('skips missing originals and errors on too-small originals and unknown ids', () => {
     put('ui', 'icon_gold.png', solid(4, 4, [1, 2, 3, 255]));
     put('ui', 'mystery.png', solid(8, 8, [1, 2, 3, 255]));

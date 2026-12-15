@@ -59,6 +59,8 @@ export interface BattleFieldView {
   width: number;
   height: number;
   fleeZoneWidth: number;
+  /** Background key from the server's `setting.terrain`; absent when it did not send one. */
+  terrain?: string;
   units: UnitMarker[];
   flash: TameFlash | null;
   /** Hit effects still playing, drawn over the units. */
@@ -178,6 +180,7 @@ export function buildBattleView(
     width: start.map.width,
     height: start.map.height,
     fleeZoneWidth: FLEE_ZONE_WIDTH,
+    ...(typeof start.setting?.terrain === 'string' ? { terrain: start.setting.terrain } : {}),
     units: units.sort(drawOrder),
     flash: tameFlash(attempts, previous, current, labels),
     effects: timing ? hitEffects(timing.history, current, renderTick, timing.tickMs) : [],

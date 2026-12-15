@@ -13,7 +13,7 @@ interface Props {
 }
 
 const btn =
-  'flex min-h-12 min-w-16 flex-1 flex-col items-center justify-center rounded border px-2 py-1 text-sm lg:flex-none lg:min-w-24';
+  'flex min-h-12 min-w-0 flex-1 basis-20 flex-col items-center justify-center rounded border px-1.5 py-1 text-sm lg:flex-none lg:min-w-24 lg:basis-auto';
 const on = 'border-amber-300 bg-neutral-800 hover:bg-neutral-700';
 const off = 'cursor-not-allowed border-neutral-700 bg-neutral-900 text-neutral-500';
 
@@ -62,10 +62,14 @@ export const SkillBar = memo(function SkillBar({
             onClick={() => onUse(b)}
             className={`${btn} ${b.enabled ? on : off}`}
           >
-            <span className="flex items-center gap-1">
-              {b.skill && <SkillIcon kind={b.skill.kind} icon={b.skill.icon} />}
-              {b.shortcut && <kbd className="mr-1 text-xs text-neutral-400">{b.shortcut}</kbd>}
-              {b.label}
+            <span className="flex w-full min-w-0 flex-col items-center justify-center gap-0.5 lg:flex-row lg:gap-1">
+              <span className="flex items-center gap-1">
+                {b.skill && <SkillIcon kind={b.skill.kind} icon={b.skill.icon} />}
+                {b.shortcut && <kbd className="text-xs text-neutral-400">{b.shortcut}</kbd>}
+              </span>
+              <span className="min-w-0 max-w-full truncate whitespace-nowrap" title={b.label}>
+                {b.label}
+              </span>
             </span>
             {b.cooldownSeconds !== null && (
               <span className="text-xs">⏱ {b.cooldownSeconds.toFixed(1)}초</span>

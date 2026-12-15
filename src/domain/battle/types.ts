@@ -44,6 +44,8 @@ export interface BattleStartInfo {
   tick_ms: number;
   max_ticks: number;
   units: BattleUnitInfo[];
+  /** Where the fight takes place (server issue #218); omitted when the server does not know. */
+  setting?: { terrain?: string };
 }
 
 export const UNIT_STATES = [

@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argv, env, exit } from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { decodePng, encodePng } from './png.mjs';
+import { decodePng, encodeIndexedPng, encodePng } from './png.mjs';
 import {
   binarizeAlpha,
   inspect,
@@ -38,7 +38,7 @@ export function listAssets(def) {
         a.size = [e.frame[0] * e.frames, e.frame[1]];
         a.frame = e.frame;
         a.frames = e.frames;
-      } else if (g.kind === 'banner') a.size = g.size;
+      } else if (g.kind === 'banner' || g.kind === 'battlefield') a.size = g.size;
       else if (e.special === 'mapcover') {
         a.size = e.size;
         a.plain = true; // cover illustration: no alpha/palette processing
@@ -49,7 +49,8 @@ export function listAssets(def) {
         else a.hashed = true;
       }
       a.save = save?.replace('{id}', e.id).replace('{sub}', e.sub ?? '');
-      a.opaque = a.plain || g.kind === 'tile' || g.kind === 'banner';
+      a.background = g.kind === 'battlefield';
+      a.opaque = a.plain || a.background || g.kind === 'tile' || g.kind === 'banner';
       a.sub = e.sub;
       a.iconSize = g.size;
       list.push(a);
@@ -114,6 +115,7 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}) {
   m.icons = atlases;
   m.tiles = {};
   m.banners = {};
+  m.battlefields = {};
   m.fallbacks = {
     items: {
       consumable: 'item_generic_consumable',
@@ -146,6 +148,8 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}) {
       m.map[a.id] = { src: a.outPath, size: a.size, bounds: [0, 0, 100, 100] };
     } else if (a.kind === 'tile') {
       (m.tiles[a.sub] ??= { size: a.size[0], ids: [] }).ids.push(a.id);
+    } else if (a.kind === 'battlefield') {
+      m.battlefields[a.id] = { src: a.outPath, size: a.size };
     } else if (a.kind === 'banner') {
       (m.banners.ids ??= []).push(a.id);
       m.banners.size = a.size;
@@ -306,7 +310,9 @@ export function runImport(opts) {
         method = r.method;
       }
       img = binarizeAlpha(img);
-      if (palette) img = mapPalette(img, palette);
+      // Backgrounds keep the colours the owner painted: the originals are already within 32 colours and the
+      // project palette would flatten the ground into 5-11 colours (compared in CLT-90).
+      if (palette && !a.background) img = mapPalette(img, palette);
       const r = inspect(img, a.size);
       for (const p of r.problems) throw new Error(p);
       if (r.overColors)
@@ -319,7 +325,8 @@ export function runImport(opts) {
         (packs[a.group] ??= []).push({ name, img });
         frameSize[a.group] = a.size;
         log(`pack  ${label} ${note}`);
-      } else write(a.outPath, encodePng(img), label, note);
+      } else
+        write(a.outPath, (a.background && encodeIndexedPng(img)) || encodePng(img), label, note);
     } catch (e) {
       counts.errors++;
       log(`error ${label}: ${e.message}`);

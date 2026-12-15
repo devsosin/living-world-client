@@ -27,6 +27,8 @@ function Body({ unit }: { unit: UnitMarker }) {
 /** One unit: body, player highlight, casting ring, cooldown pip, HP bar and name. */
 interface GlyphProps {
   unit: UnitMarker;
+  /** Display-only shift that keeps the drawing inside the field (the unit's real position is `unit.pos`). */
+  nudge?: readonly [number, number];
   /** Label baseline offset and size in map units, from `layoutLabels`. */
   label: { dx: number; dy: number; fontSize: number; scale: number; visible: boolean };
   onHover?: (id: number | null) => void;
@@ -34,12 +36,12 @@ interface GlyphProps {
   sprite?: SpriteDraw | null;
 }
 
-function UnitGlyphView({ unit, label, onHover, sprite }: GlyphProps) {
+function UnitGlyphView({ unit, nudge, label, onHover, sprite }: GlyphProps) {
   const [x, y] = unit.pos;
   const onCooldown = unit.cooldowns.length > 0;
   return (
     <g
-      transform={`translate(${x} ${y})`}
+      transform={`translate(${x + (nudge?.[0] ?? 0)} ${y + (nudge?.[1] ?? 0)})`}
       opacity={unit.defeated ? 0.4 : unit.fleeing ? 0.75 : 1}
       data-testid={`unit-${unit.id}`}
       data-side={unit.side}
@@ -137,6 +139,8 @@ function sameGlyph(a: GlyphProps, b: GlyphProps): boolean {
     u.pos[0] === v.pos[0] &&
     u.pos[1] === v.pos[1] &&
     u.hpRatio === v.hpRatio &&
+    (a.nudge?.[0] ?? 0) === (b.nudge?.[0] ?? 0) &&
+    (a.nudge?.[1] ?? 0) === (b.nudge?.[1] ?? 0) &&
     u.state === v.state &&
     u.casting === v.casting &&
     u.fleeing === v.fleeing &&
