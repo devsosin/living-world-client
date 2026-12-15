@@ -1,4 +1,5 @@
 import { BATTLE_ERROR_STATUS } from './battle/errors';
+import type { FormationRequest } from './formation';
 import type { EquipSlot } from './items';
 import type { MapPoint } from './map';
 import type { BulkFilter, TrapChoice } from './places';
@@ -41,6 +42,7 @@ export const ACTION_IDS = [
   'recruit_mercenary',
   'dismiss_unit',
   'feed_unit',
+  'set_formation',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -57,6 +59,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `choose_starting_weapon` = item id; `choose_class`/`advance_class` = job (from `class_options`);
  * `enter_dungeon` = dungeon id; `choose_room` = room id; `resolve_trap` = `choice`;
  * `recruit_mercenary` = candidate id; `dismiss_unit` = unit id; `feed_unit` = army unit id (D-043 C).
+ * `set_formation` takes `formation` (full replacement; empty `cells` clears; instant, not while in battle).
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
@@ -81,6 +84,8 @@ export interface ActionDraft {
   choice?: TrapChoice;
   /** `sell_bulk` */
   filter?: BulkFilter;
+  /** `set_formation` (design/28) */
+  formation?: FormationRequest;
 }
 
 /** Wire request body of `POST /worlds/{id}/actions`. */

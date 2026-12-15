@@ -1,6 +1,7 @@
 import type { ActionId } from './actions';
 import type { Army, PendingTamed, Tactic } from './army';
 import type { Character } from './character';
+import type { Formation } from './formation';
 import type { Catalog, PendingLootEntry } from './items';
 import type { DungeonEntrance, DungeonRun, Places, Shop, Tavern } from './places';
 import type { WorldClock } from './clock';
@@ -23,6 +24,8 @@ export interface WorldSnapshot {
   /** Captures waiting for a decision; empty when the field is absent (pre-PR #27 servers). */
   pending_tamed: PendingTamed;
   tactic: Tactic;
+  /** Battle placement grid and the saved cells (design/28); absent on servers without it. */
+  formation?: Formation;
   /** Null when not moving. */
   movement: Movement | null;
   /** Null when not in an encounter. */

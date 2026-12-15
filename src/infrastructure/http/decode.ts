@@ -45,6 +45,7 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
     'snapshot.movement.path',
   );
   need(typeof body.tactic === 'string', 'snapshot.tactic');
+  need(body.formation === undefined || isFormation(body.formation), 'snapshot.formation');
   need(Array.isArray(body.available_actions), 'snapshot.available_actions');
   need(
     body.world === undefined ||
@@ -126,6 +127,21 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
     ...(nearby ? { nearby } : {}),
   } as unknown as WorldSnapshot;
 }
+
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+const isCell = (c: unknown): boolean => isObject(c) && isInt(c.col) && isInt(c.row);
+
+/** `formation` (design/28): a grid with its placeable cells, and the saved placements. */
+const isFormation = (f: unknown): boolean =>
+  isObject(f) &&
+  isObject(f.grid) &&
+  isInt(f.grid.cols) &&
+  isInt(f.grid.rows) &&
+  typeof f.grid.cell === 'number' &&
+  Array.isArray(f.grid.allowed) &&
+  f.grid.allowed.every(isCell) &&
+  Array.isArray(f.cells) &&
+  f.cells.every((c) => isCell(c) && isInt((c as { unit_id?: unknown }).unit_id));
 
 const isNearbyEntry = (e: unknown): e is NearbyEntry =>
   isObject(e) &&
