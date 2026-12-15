@@ -46,19 +46,28 @@ tests/e2e/           # Playwright
 
 ## 스크립트
 
-| 명령                | 설명                                                                                      |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm dev`          | 개발 서버 (`/api`, `/ws` 는 `API_PROXY_TARGET` 으로 프록시, 기본 `http://localhost:8080`) |
-| `pnpm build`        | 타입 검사 후 프로덕션 빌드                                                                |
-| `pnpm lint`         | ESLint                                                                                    |
-| `pnpm typecheck`    | `tsc -b`                                                                                  |
-| `pnpm test`         | Vitest 단위·컴포넌트 테스트                                                               |
-| `pnpm e2e`          | Playwright 스모크 테스트 (데스크톱·모바일)                                                |
-| `pnpm e2e:real`     | 실서버(world-engine) 연결 PHASE 0 시나리오 (아래 "실서버 e2e")                            |
-| `pnpm format`       | Prettier 적용                                                                             |
-| `scripts/verify.sh` | typecheck, lint, test, build 일괄 실행 (`--e2e` Playwright, `--e2e-real` 실서버 e2e 포함) |
+| 명령                 | 설명                                                                                      |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| `pnpm dev`           | 개발 서버 (`/api`, `/ws` 는 `API_PROXY_TARGET` 으로 프록시, 기본 `http://localhost:8080`) |
+| `pnpm build`         | 타입 검사 후 프로덕션 빌드                                                                |
+| `pnpm lint`          | ESLint                                                                                    |
+| `pnpm typecheck`     | `tsc -b`                                                                                  |
+| `pnpm test`          | Vitest 단위·컴포넌트 테스트                                                               |
+| `pnpm e2e`           | Playwright 스모크 테스트 (데스크톱·모바일)                                                |
+| `pnpm e2e:real`      | 실서버(world-engine) 연결 PHASE 0 시나리오 (아래 "실서버 e2e")                            |
+| `pnpm assets:import` | docs 원본 → `public/assets` + `manifest.json` (아래 "자산 가져오기")                      |
+| `pnpm format`        | Prettier 적용                                                                             |
+| `scripts/verify.sh`  | typecheck, lint, test, build 일괄 실행 (`--e2e` Playwright, `--e2e-real` 실서버 e2e 포함) |
 
 처음 한 번은 `pnpm exec playwright install chromium` 이 필요합니다.
+
+## 자산 가져오기
+
+`pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--dry-run]` — `../docs/design/assets/src/<그룹>/<id>.png`(크기 무관)를 `../docs/design/prompts/assets.json` 의 크기로 줄여 `public/assets/` 와 `manifest.json` 에 씁니다. docs 경로는 `--docs` 또는 `LW_DOCS_DIR`(기본 `../docs`). 의존성 없이 Node 만 씁니다.
+
+- 스크립트가 하는 일: nearest 축소(목표 크기 파일은 그대로 통과), 정수 배가 아니면 경고 후 가장 가까운 정수 배로 먼저 맞춤, 마젠타 배경 → 알파, 알파 0/255, `--palette` 가 있으면 디더링 없는 팔레트 매핑, 크기·알파·색 수 검사, 매니페스트 갱신, 스킬 아이콘 12자리 이름(`.asset-import/skill-icons.json`, git 제외. 서버 데이터에 옮겨 적을 것), 원본이 없거나 빈 파일이면 건너뜀(앱은 폴백 사용), 원본이 목표보다 작거나 `assets.json` 에 없는 그룹·id 면 오류(종료 코드 1).
+- 소유자가 하는 일(자동화 안 함): 시도 중 고르기, 마젠타가 아닌 배경 제거, 시트 프레임 정렬·기준점, 외곽선 픽셀 손질, 눈으로 확인.
+- 다시 실행해도 결과가 같습니다(멱등). 생성물은 손으로 고치지 않습니다.
 
 ## 실서버 e2e
 
