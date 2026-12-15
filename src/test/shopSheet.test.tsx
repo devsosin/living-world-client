@@ -104,11 +104,81 @@ describe('ShopSheet (CLT-104)', () => {
     expect(dialog).toHaveTextContent('40%');
     const gold = mockWorld.snapshot().character.gold;
     await userEvent.click(sheet.getByRole('button', { name: /재료 전부 팔기/ }));
-    await userEvent.click(
-      within(sheet.getByRole('alertdialog', { name: '거래 확인' })).getByRole('button', {
-        name: '확인',
-      }),
-    );
+    expect(mockWorld.snapshot().character.gold).toBe(gold);
+    await userEvent.click(sheet.getByRole('button', { name: '확인' }));
     await waitFor(() => expect(mockWorld.snapshot().character.gold).toBeGreaterThan(gold));
+  });
+
+  describe('inline sell confirm (CLT-105)', () => {
+    const withLoot = () => {
+      mockWorld.submit({
+        action_id: 'enter_dungeon',
+        target_id: 'abandoned_mine',
+        expected_state_version: mockWorld.snapshot().state_version,
+        idempotency_key: 'd0',
+      });
+      for (const [i, room] of ['room_2', 'room_3b', 'room_4'].entries()) {
+        if (room === 'room_3b')
+          mockWorld.submit({
+            action_id: 'resolve_trap',
+            choice: 'attempt',
+            expected_state_version: mockWorld.snapshot().state_version,
+            idempotency_key: 'trap',
+          });
+        mockWorld.submit({
+          action_id: 'choose_room',
+          target_id: room,
+          expected_state_version: mockWorld.snapshot().state_version,
+          idempotency_key: `r${i}`,
+        });
+      }
+    };
+    const openSell = async () => {
+      setup();
+      const dialog = await open();
+      const sheet = within(dialog);
+      await userEvent.click(sheet.getByRole('button', { name: '판매', pressed: false }));
+      return sheet;
+    };
+    const rows = (sheet: ReturnType<typeof within>) =>
+      within(sheet.getByRole('list', { name: '판매 목록' })).getAllByRole('listitem');
+
+    it('sells only after 확인 with the total on it; 취소 restores 판매', async () => {
+      withLoot();
+      const sheet = await openSell();
+      const gold = mockWorld.snapshot().character.gold;
+      const [row] = rows(sheet);
+      await userEvent.click(within(row!).getByRole('button', { name: '판매' }));
+      expect(sheet.queryByRole('alertdialog')).toBeNull();
+      expect(within(row!).getByRole('button', { name: '확인' })).toBeVisible();
+      await userEvent.click(within(row!).getByRole('button', { name: '취소' }));
+      expect(within(row!).getByRole('button', { name: '판매' })).toBeVisible();
+      expect(mockWorld.snapshot().character.gold).toBe(gold);
+      await userEvent.click(within(row!).getByRole('button', { name: '판매' }));
+      await userEvent.click(within(row!).getByRole('button', { name: '확인' }));
+      await waitFor(() => expect(mockWorld.snapshot().character.gold).toBeGreaterThan(gold));
+    });
+
+    it('keeps one row in confirm state; switching buy/sell resets it', async () => {
+      withLoot();
+      const sheet = await openSell();
+      const list = rows(sheet);
+      expect(list.length).toBeGreaterThan(1);
+      await userEvent.click(within(list[0]!).getByRole('button', { name: '판매' }));
+      await userEvent.click(within(list[1]!).getByRole('button', { name: '판매' }));
+      expect(within(list[0]!).queryByRole('button', { name: '취소' })).toBeNull();
+      expect(within(list[1]!).getByRole('button', { name: '취소' })).toBeVisible();
+      await userEvent.click(sheet.getByRole('button', { name: '구매', pressed: false }));
+      await userEvent.click(sheet.getByRole('button', { name: '판매', pressed: false }));
+      expect(sheet.queryByRole('button', { name: '취소' })).toBeNull();
+    });
+
+    it('shows no amount on 확인', async () => {
+      withLoot();
+      const sheet = await openSell();
+      const [row] = rows(sheet);
+      await userEvent.click(within(row!).getByRole('button', { name: '판매' }));
+      expect(within(row!).getByRole('button', { name: '확인' }).textContent).toBe('확인');
+    });
   });
 });

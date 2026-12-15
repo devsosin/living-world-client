@@ -22,6 +22,51 @@ interface Pending {
 const btn =
   'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-3 text-sm hover:bg-neutral-700 disabled:opacity-50';
 const MAX_COUNT = 99;
+const BULK = '#bulk';
+
+/**
+ * Inline sell confirm (CLT-105): the normal button, or 취소 + 확인 in the same cell. The cell keeps one
+ * width and height in both states so the row does not jump.
+ */
+function ConfirmToggle(props: {
+  label: string;
+  confirmLabel: string;
+  asking: boolean;
+  disabled: boolean;
+  onAsk: () => void;
+  onCancel: () => void;
+  onConfirm: () => void;
+  className: string;
+}) {
+  const { label, confirmLabel, asking, disabled, className } = props;
+  return (
+    <div className={`flex shrink-0 gap-1 ${className}`}>
+      {asking ? (
+        <>
+          <button
+            type="button"
+            onClick={props.onCancel}
+            className={`${btn} shrink-0 px-2 text-xs whitespace-nowrap`}
+          >
+            취소
+          </button>
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={props.onConfirm}
+            className={`${btn} min-w-0 flex-1 border-amber-300 px-1 text-xs whitespace-nowrap text-amber-200`}
+          >
+            {confirmLabel}
+          </button>
+        </>
+      ) : (
+        <button type="button" disabled={disabled} onClick={props.onAsk} className={`${btn} w-full`}>
+          {label}
+        </button>
+      )}
+    </div>
+  );
+}
 
 /**
  * 상점 시트 (design/23): 구매/판매 탭, 가격·보유량, 착용 비교, 재료 전부 팔기. Every trade is a server action
@@ -42,6 +87,8 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
   const [tab, setTab] = useState<Tab>('buy');
   const [qty, setQty] = useState(1);
   const [ask, setAsk] = useState<Pending | null>(null);
+  // Which sell row (item id, or BULK) shows 취소/확인; one at a time.
+  const [sellAsk, setSellAsk] = useState<string | null>(null);
   const [openedAt] = useState(data.seq);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => closeRef.current?.focus(), []);
@@ -53,6 +100,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
   const bulk = bulkPreview(data);
   const lastTrade = log.findLast((e) => e.kind === 'shop_traded' && e.seq > openedAt);
   const close = () => setOpen(false);
+  const sellNow = (draft: ActionDraft) => submit(draft, () => setSellAsk(null));
   const send = () => {
     if (ask) submit(ask.draft, () => setAsk(null));
   };
@@ -91,6 +139,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
               onClick={() => {
                 setTab(t);
                 setAsk(null);
+                setSellAsk(null);
               }}
               className={`min-h-11 flex-1 rounded border px-3 text-sm ${tab === t ? 'border-amber-300 bg-amber-300/10 text-amber-200' : 'border-neutral-600'}`}
             >
@@ -108,6 +157,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
             onChange={(e) => {
               setQty(Math.trunc(Number(e.target.value)) || 1);
               setAsk(null);
+              setSellAsk(null);
             }}
             className="min-h-11 w-20 rounded border border-neutral-600 bg-neutral-950 px-2 tabular-nums"
           />
@@ -154,30 +204,27 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
               매입 비율 <strong className="tabular-nums">{rate}</strong> (기준가 기준)
             </p>
             {offered.includes('sell_bulk') && (
-              <button
-                type="button"
+              <ConfirmToggle
+                label={`재료 전부 팔기 (약 ${bulk.total} G)`}
+                confirmLabel="확인"
+                asking={sellAsk === BULK}
                 disabled={pending}
-                onClick={() =>
-                  setAsk({
-                    draft: { action_id: 'sell_bulk', filter: 'materials' },
-                    question: `재료 ${bulk.stacks}종을 전부 약 ${bulk.total} G에 팔까요?`,
-                  })
-                }
-                className={btn}
-              >
-                재료 전부 팔기 (약 {bulk.total} G)
-              </button>
+                onAsk={() => setSellAsk(BULK)}
+                onCancel={() => setSellAsk(null)}
+                onConfirm={() => sellNow({ action_id: 'sell_bulk', filter: 'materials' })}
+                className="w-full"
+              />
             )}
             <ul aria-label="판매 목록" className="flex flex-col gap-2">
               {sellRows(data).length === 0 && (
                 <li className="text-sm text-neutral-400">가방이 비어 있습니다.</li>
               )}
-              {sellRows(data).map((r) => {
+              {sellRows(data).map((r, i) => {
                 const n = Math.min(count, r.count);
                 const name = r.def?.name ?? itemName(r.item);
                 return (
                   <li
-                    key={r.item}
+                    key={`${i}:${r.item}`}
                     className="flex items-center gap-2 rounded border border-neutral-700 p-2"
                   >
                     <ItemIcon def={r.def} />
@@ -185,19 +232,18 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
                       {name} <span className="tabular-nums text-neutral-400">×{r.count}</span>
                     </span>
                     <Gold amount={r.unit} small className="tabular-nums text-sm" />
-                    <button
-                      type="button"
+                    <ConfirmToggle
+                      label="판매"
+                      confirmLabel="확인"
+                      asking={sellAsk === `${i}:${r.item}`}
                       disabled={pending || !offered.includes('sell_item')}
-                      onClick={() =>
-                        setAsk({
-                          draft: { action_id: 'sell_item', target_id: r.item, count: n },
-                          question: `${name} ${n}개를 ${r.unit * n} G에 팔까요?`,
-                        })
+                      onAsk={() => setSellAsk(`${i}:${r.item}`)}
+                      onCancel={() => setSellAsk(null)}
+                      onConfirm={() =>
+                        sellNow({ action_id: 'sell_item', target_id: r.item, count: n })
                       }
-                      className={btn}
-                    >
-                      판매
-                    </button>
+                      className="w-28"
+                    />
                   </li>
                 );
               })}
