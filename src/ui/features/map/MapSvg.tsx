@@ -71,6 +71,7 @@ const NODE_ICON: Partial<Record<LocationKind, string>> = {
   stronghold: 'node_stronghold',
   trade_road: 'node_trade_road',
   wilderness: 'node_wilderness',
+  dungeon: 'node_dungeon',
 };
 const ICON_SIZE = R * 2.4;
 

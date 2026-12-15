@@ -10,7 +10,7 @@ export interface MapPoint {
   y: number;
 }
 
-export type LocationKind = 'settlement' | 'wilderness' | 'stronghold' | 'trade_road';
+export type LocationKind = 'settlement' | 'wilderness' | 'stronghold' | 'trade_road' | 'dungeon';
 
 export interface Region {
   id: RegionId;

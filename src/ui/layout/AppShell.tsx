@@ -6,6 +6,7 @@ import { Bestiary } from '@/ui/features/bestiary/Bestiary';
 import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { StatusBar } from '@/ui/features/character/StatusBar';
+import { DungeonScreen } from '@/ui/features/dungeon/DungeonScreen';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
 import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
@@ -18,6 +19,7 @@ import { WorldNews } from '@/ui/features/world-news/WorldNews';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { useEventHistory } from '@/ui/hooks/useEventLog';
 import { useRealtime } from '@/ui/hooks/useRealtime';
+import { useDungeonScreen } from '@/ui/hooks/useDungeonScreen';
 import { useDesktop } from '@/ui/hooks/useDesktop';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MobileTabs } from './MobileTabs';
@@ -98,6 +100,11 @@ export function AppShell() {
             }
             rail={<RailSlot active={active} />}
             battle={<BattleScreen className="flex-1" />}
+            dungeon={
+              <Pane tab="play" active={active} className="flex-1">
+                <DungeonPane />
+              </Pane>
+            }
           />
         </div>
         {/* Reference area (read-only). Phone: map and bestiary are bottom tabs. lg..wide: its own tabs,
@@ -123,6 +130,13 @@ export function AppShell() {
       </nav>
     </div>
   );
+}
+
+/** The run screen while the server has the character inside a dungeon. */
+function DungeonPane() {
+  const s = useDungeonScreen();
+  if (s.screen === 'run') return <DungeonScreen run={s.run} />;
+  return null;
 }
 
 /** The rail belongs to the play tab on mobile (bottom area); always present on desktop. */

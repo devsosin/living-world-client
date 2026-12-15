@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { placeCardView } from '@/domain/placeCard';
+import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import { DungeonEntryConfirm } from './DungeonEntryConfirm';
 
 const button =
   'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-3 text-sm hover:bg-neutral-700 disabled:opacity-50';
@@ -12,7 +15,13 @@ const button =
  * server's refusal appears inside the card. Folds to the title row to leave room for the log.
  */
 export function PlaceCard({ className }: { className?: string }) {
-  const { data } = useSnapshot();
+  const { data, dataUpdatedAt } = useSnapshot();
+  const [entering, setEntering] = useState<string | null>(null);
+  const now = useGameSeconds(
+    data?.clock ?? { game_time_seconds: 0, time_scale: 1, server_time_ms: 0 },
+    dataUpdatedAt,
+    !!data?.dungeon_entrances?.some((e) => e.cooldown_until_seconds !== undefined),
+  );
   const { submit, pending, rejection } = useGuardedSubmit();
   const folded = useUiStore((s) => s.placeCardFolded);
   const setFolded = useUiStore((s) => s.setPlaceCardFolded);
@@ -21,6 +30,7 @@ export function PlaceCard({ className }: { className?: string }) {
   const setShopOpen = useUiStore((s) => s.setShopOpen);
   const view = data ? placeCardView(data) : null;
   if (!view) return null;
+  const entrance = view?.dungeons.find((d) => d.dungeon_id === entering);
   const hasButtons = view.canMove || view.canRest || view.canShop || view.dungeons.length > 0;
   return (
     <section
@@ -78,8 +88,8 @@ export function PlaceCard({ className }: { className?: string }) {
             <button
               key={d.dungeon_id}
               type="button"
-              disabled={pending || d.closed}
-              onClick={() => submit({ action_id: 'enter_dungeon', target_id: d.dungeon_id })}
+              disabled={pending}
+              onClick={() => setEntering(d.dungeon_id)}
               className={button}
             >
               던전 입장<span className="sr-only"> {d.name}</span>
@@ -88,6 +98,20 @@ export function PlaceCard({ className }: { className?: string }) {
             </button>
           ))}
         </div>
+      )}
+      {entrance && data && (
+        <DungeonEntryConfirm
+          entrance={entrance}
+          playerLevel={data.character.level}
+          now={now}
+          pending={pending}
+          onCancel={() => setEntering(null)}
+          onConfirm={() =>
+            submit({ action_id: 'enter_dungeon', target_id: entrance.dungeon_id }, () =>
+              setEntering(null),
+            )
+          }
+        />
       )}
       {pending && (
         <p role="status" className="mt-1 text-neutral-400">

@@ -114,13 +114,22 @@ function clearDungeon(ctx: Ctx): void {
   const { state } = ctx;
   const run = state.p2.dungeon!;
   const rewards = [{ item: 'miner_pick', count: 1 }];
+  const cooldown = ctx.gameSeconds() + COOLDOWN_SECONDS;
+  const summary = {
+    rooms_cleared: run.cleared_rooms.length + 1,
+    exp: 410,
+    gold: 25,
+    items: [{ item: 'bone', count: 3 }, ...rewards],
+    skill_changes: [{ skill: 'scouting', from: 1, to: 2 }],
+    cooldown_until_seconds: cooldown,
+  };
   confirm(
     state,
-    { kind: 'dungeon_cleared', payload: { dungeon_id: run.dungeon_id, rewards } },
+    { kind: 'dungeon_cleared', payload: { dungeon_id: run.dungeon_id, rewards, summary } },
     `${run.name}을 정복했다.`,
   );
   for (const r of rewards) grantItem(state, r.item, r.count, 'dungeon');
-  state.p2.cooldowns[run.dungeon_id] = ctx.gameSeconds() + COOLDOWN_SECONDS;
+  state.p2.cooldowns[run.dungeon_id] = cooldown;
   state.p2.dungeon = null;
 }
 
@@ -130,7 +139,7 @@ export function resolveTrap({ state }: Ctx, choice: string | undefined): MockRes
   if (
     run.current_room.kind !== 'trap' ||
     state.p2.trapResolved ||
-    (choice !== 'attempt' && choice !== 'avoid')
+    (choice !== 'attempt' && choice !== 'ignore')
   ) {
     return reject(state, 'INVALID_ACTION', '지금은 함정을 다룰 수 없다.');
   }
@@ -143,7 +152,7 @@ export function resolveTrap({ state }: Ctx, choice: string | undefined): MockRes
       kind: 'dungeon_room_resolved',
       payload: {
         room: run.current_room.id,
-        result: choice === 'attempt' ? 'trap_disarmed' : 'trap_avoided',
+        result: choice === 'attempt' ? 'trap_disarmed' : 'trap_ignored',
       },
     },
     choice === 'attempt' ? '함정을 풀었다.' : '함정을 피해 지나갔다.',
