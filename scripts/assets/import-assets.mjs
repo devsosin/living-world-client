@@ -16,6 +16,7 @@ import {
   planResize,
   boxResize,
   downscale,
+  removeFlatBackground,
 } from './process.mjs';
 
 const SPRITE_GROUPS = ['monsters', 'bosses', 'characters', 'weapons', 'mercenaries'];
@@ -47,6 +48,7 @@ export function listAssets(def) {
         else a.hashed = true;
       }
       a.save = save?.replace('{id}', e.id).replace('{sub}', e.sub ?? '');
+      a.opaque = a.plain || g.kind === 'tile' || g.kind === 'banner';
       a.sub = e.sub;
       a.iconSize = g.size;
       list.push(a);
@@ -233,11 +235,15 @@ export function runImport(opts) {
         );
         continue;
       }
-      img = magentaToAlpha(img).img;
+      if (!a.opaque) {
+        img = magentaToAlpha(img).img;
+        if (plan.kind === 'scale') img = removeFlatBackground(img).img;
+      }
       if (plan.kind === 'scale') {
-        const r = downscale(img, a.size);
+        const r = downscale(img, a.size, atlased ? 'icon' : 'sheet');
         img = r.img;
         method = r.method;
+        if (r.warn) log(`warn  ${label}: ${r.warn}`);
       }
       img = binarizeAlpha(img);
       if (palette) img = mapPalette(img, palette);

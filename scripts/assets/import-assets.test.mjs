@@ -7,9 +7,12 @@ import {
   binarizeAlpha,
   boxResize,
   downscale,
+  fitIcon,
   inspect,
   magentaToAlpha,
+  modeDownscale,
   planResize,
+  removeFlatBackground,
   resizeNearest,
 } from './process.mjs';
 import { decodePng, encodePng } from './png.mjs';
@@ -89,11 +92,107 @@ function synthArt(n, size, margin) {
   };
 }
 
+const WHITE = [255, 255, 255, 255];
+const OUTLINE = [60, 30, 0, 255];
+const GOLD = [250, 180, 0, 255];
+
+/** A 22×22-cell coin (about 18 cells wide) on a white background; one white highlight cell is enclosed by the coin. */
+function coinCells() {
+  const n = 22;
+  const cells = Array.from({ length: n * n }, () => WHITE);
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      const d = Math.hypot(x - 10.5, y - 10.5);
+      if (d <= 8.8) cells[y * n + x] = d > 7.8 ? OUTLINE : GOLD;
+    }
+  }
+  cells[9 * n + 9] = WHITE; // interior highlight, not connected to the background
+  return { n, cells };
+}
+
+/** Enlarges cells to a square image with slightly uneven cell widths (53-61 px like AI pixel art). */
+function enlargeCells({ n, cells }, size = 1254) {
+  const edges = Array.from({ length: n + 1 }, (_, i) =>
+    Math.round((i * size) / n + (i % 3 === 1 ? 3 : i % 3 === 2 ? -3 : 0)),
+  );
+  edges[0] = 0;
+  edges[n] = size;
+  const data = new Uint8Array(size * size * 4);
+  for (let cy = 0; cy < n; cy++) {
+    for (let cx = 0; cx < n; cx++) {
+      for (let y = edges[cy]; y < edges[cy + 1]; y++)
+        for (let x = edges[cx]; x < edges[cx + 1]; x++)
+          data.set(cells[cy * n + cx], (y * size + x) * 4);
+    }
+  }
+  return { width: size, height: size, data };
+}
+
+describe('native grid (22-cell art on white, 1254 px)', () => {
+  const coin = enlargeCells(coinCells());
+  it('removes the flat white background but keeps the enclosed white highlight', () => {
+    const { img, changed } = removeFlatBackground(coin);
+    expect(changed).toBeGreaterThan(0);
+    expect(img.data[3]).toBe(0); // corner
+    const mid = (Math.round((9.5 * 1254) / 22) * 1254 + Math.round((9.5 * 1254) / 22)) * 4;
+    expect(Array.from(img.data.subarray(mid, mid + 4))).toEqual(WHITE);
+  });
+  it('reads the native sprite, crops it and centres it 1x in 32x32 without blending', () => {
+    const r = downscale(removeFlatBackground(coin).img, [32, 32], 'icon');
+    expect(r.method).toMatch(/^native grid .*cells, bbox \d+x\d+, placed 1x/);
+    expect(r.warn).toBeUndefined();
+    expect([r.img.width, r.img.height]).toEqual([32, 32]);
+    const colours = new Set();
+    let opaque = 0;
+    for (let i = 0; i < r.img.data.length; i += 4) {
+      if (r.img.data[i + 3] === 255) {
+        opaque++;
+        colours.add(r.img.data.subarray(i, i + 3).join(','));
+      }
+    }
+    expect(colours).toEqual(new Set(['255,255,255', '60,30,0', '250,180,0'])); // exactly the source colours
+    // the coin is about 18 cells across: centred, with transparent margins
+    expect(r.img.data[3]).toBe(0);
+    const row = 16;
+    let first = -1,
+      last = -1;
+    for (let x = 0; x < 32; x++)
+      if (r.img.data[(row * 32 + x) * 4 + 3] === 255) {
+        if (first < 0) first = x;
+        last = x;
+      }
+    expect(last - first + 1).toBeGreaterThanOrEqual(15);
+    expect(last - first + 1).toBeLessThanOrEqual(18);
+    expect(Math.abs(first - (31 - last))).toBeLessThanOrEqual(1);
+    expect(opaque).toBeGreaterThan(150);
+  });
+  it('uses the largest integer scale for a small sprite and mode-downscales a big one', () => {
+    const small = { width: 10, height: 8, data: new Uint8Array(10 * 8 * 4).fill(255) };
+    const r = fitIcon(small, [32, 32]);
+    expect(r.note).toMatch(/placed 3x/); // 30x24 in 32x32
+    const big = { width: 40, height: 40, data: new Uint8Array(40 * 40 * 4).fill(255) };
+    big.data.set([9, 9, 9, 255], 0);
+    expect(fitIcon(big, [32, 32]).note).toMatch(/mode-downscaled \/2/);
+    const blocks = { width: 4, height: 2, data: new Uint8Array(4 * 2 * 4) };
+    for (const [x, y, c] of [
+      [0, 0, 5],
+      [1, 0, 5],
+      [0, 1, 5],
+      [1, 1, 7],
+      [2, 0, 0],
+      [3, 1, 0],
+    ]) {
+      blocks.data.set(c ? [c, c, c, 255] : [0, 0, 0, 0], (y * 4 + x) * 4);
+    }
+    expect(Array.from(modeDownscale(blocks, 2).data.subarray(0, 4))).toEqual([5, 5, 5, 255]); // mode, not the 5/7 average
+  });
+});
+
 describe('downscale', () => {
   it('recovers a 32-cell grid from a 1254px non-integer-multiple original with a margin', () => {
     const { cells, big } = synthArt(32, 1254, 6);
     const r = downscale(big, [32, 32]);
-    expect(r.method).toMatch(/^grid/);
+    expect(r.method).toMatch(/grid/);
     expect(Array.from(r.img.data)).toEqual(Array.from(cells.data));
   });
   it('falls back to a box average when no grid matches (smooth gradient)', () => {
@@ -102,6 +201,7 @@ describe('downscale', () => {
       for (let x = 0; x < 100; x++) img.data.set([x * 2, y * 2, 100, 255], (y * 100 + x) * 4);
     const r = downscale(img, [10, 10]);
     expect(r.method).toBe('box');
+    expect(r.warn).toMatch(/blurry/);
     expect(Array.from(r.img.data.subarray(0, 4))).toEqual([9, 9, 100, 255]); // mean of 0..18 -> 9
   });
   it('box average blends coverage and keeps alpha weighting', () => {
@@ -179,7 +279,7 @@ describe('runImport', () => {
     expect([atlas.width, atlas.height]).toEqual([128, 8]);
     expect(Array.from(atlas.data.subarray(0, 4))).toEqual([1, 2, 3, 255]); // file at target size passes through
     expect(existsSync(join(root, 'out/icons/ui/icon_gold.png'))).toBe(false);
-    expect(log.some((l) => l.includes('(grid'))).toBe(true);
+    expect(log.some((l) => l.includes('native grid'))).toBe(true);
     const first = [outText('icons/ui.png'), outText('manifest.json')];
     const r2 = runImport(opts());
     expect(r2.counts.written).toBe(0);

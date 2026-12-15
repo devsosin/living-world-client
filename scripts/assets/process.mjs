@@ -173,15 +173,388 @@ export function boxResize(img, width, height) {
   return { width, height, data: out };
 }
 
-/** Downscale per design/25 "축소 방법": grid detection first, else area average. Never plain nearest. */
-export function downscale(img, [tw, th]) {
-  const grid = sampleGrid(img, [tw, th]);
+/**
+ * Flat background -> transparent. When the border is one flat colour (e.g. white) and the image is not
+ * already transparent there, flood-fills from the image edges through pixels within `tolerance` of that
+ * colour, so identical colours enclosed by the artwork (white highlights) stay.
+ */
+export function removeFlatBackground(img, tolerance = 24) {
+  const { width, height, data } = img;
+  const border = [];
+  for (let x = 0; x < width; x++) border.push(x, (height - 1) * width + x);
+  for (let y = 1; y < height - 1; y++) border.push(y * width, y * width + width - 1);
+  let transparent = 0;
+  const buckets = new Map();
+  for (const px of border) {
+    const i = px * 4;
+    if (data[i + 3] < 128) {
+      transparent++;
+      continue;
+    }
+    const key = ((data[i] >> 4) << 8) | ((data[i + 1] >> 4) << 4) | (data[i + 2] >> 4);
+    const g = buckets.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+    g.n++;
+    g.r += data[i];
+    g.g += data[i + 1];
+    g.b += data[i + 2];
+    buckets.set(key, g);
+  }
+  if (transparent / border.length >= 0.5) return { img, changed: 0 };
+  let top = null;
+  for (const g of buckets.values()) if (!top || g.n > top.n) top = g;
+  if (!top || top.n / border.length < 0.6) return { img, changed: 0 };
+  const bg = [Math.round(top.r / top.n), Math.round(top.g / top.n), Math.round(top.b / top.n)];
+  const matches = (px) => {
+    const i = px * 4;
+    return (
+      data[i + 3] >= 128 &&
+      Math.abs(data[i] - bg[0]) <= tolerance &&
+      Math.abs(data[i + 1] - bg[1]) <= tolerance &&
+      Math.abs(data[i + 2] - bg[2]) <= tolerance
+    );
+  };
+  const out = new Uint8Array(data);
+  const seen = new Uint8Array(width * height);
+  const stack = [];
+  for (const px of border)
+    if (!seen[px] && matches(px)) {
+      seen[px] = 1;
+      stack.push(px);
+    }
+  let changed = 0;
+  while (stack.length) {
+    const px = stack.pop();
+    out.fill(0, px * 4, px * 4 + 4);
+    changed++;
+    const x = px % width;
+    const y = (px - x) / width;
+    for (const [nx, ny] of [
+      [x - 1, y],
+      [x + 1, y],
+      [x, y - 1],
+      [x, y + 1],
+    ]) {
+      if (nx < 0 || ny < 0 || nx >= width || ny >= height) continue;
+      const q = ny * width + nx;
+      if (!seen[q] && matches(q)) {
+        seen[q] = 1;
+        stack.push(q);
+      }
+    }
+  }
+  return { img: { width, height, data: out }, changed, color: bg };
+}
+
+/** Strong colour edges along one axis: [{pos (energy-weighted centroid), e (energy)}]. */
+function edgePositions(prof, frac = 0.12) {
+  let max = 0;
+  for (const v of prof) if (v > max) max = v;
+  if (max === 0) return [];
+  const tau = max * frac;
+  const out = [];
+  let g = null;
+  const flush = () => g && out.push({ pos: g.wsum / g.sum, e: g.sum });
+  for (let i = 0; i < prof.length; i++) {
+    if (prof[i] < tau) continue;
+    if (g && i - g.last <= 6) {
+      g.sum += prof[i];
+      g.wsum += prof[i] * i;
+      g.last = i;
+    } else {
+      flush();
+      g = { sum: prof[i], wsum: prof[i] * i, last: i };
+    }
+  }
+  flush();
+  return out;
+}
+
+/**
+ * Native cell size along one axis. AI "pixel art" cells are not exactly uniform (here 53-70 px) and some
+ * edges are multiples of a cell, so the single-cell width is read from the small end of the edge spacings.
+ */
+function nativeCell(edges) {
+  const sp = [];
+  for (let i = 1; i < edges.length; i++) sp.push(edges[i].pos - edges[i - 1].pos);
+  const sorted = sp.filter((v) => v >= 8).sort((x, y) => x - y);
+  if (sorted.length < 3) return null;
+  const p0 = sorted[Math.floor(sorted.length * 0.25)];
+  const near = sorted.filter((v) => v >= p0 * 0.75 && v <= p0 * 1.4);
+  return near[Math.floor(near.length / 2)];
+}
+
+/** Drops edges closer than 0.6 cell to the previous one (sub-cell artefacts), keeping the stronger. */
+function cleanEdges(edges, cell) {
+  const out = [];
+  for (const e of edges) {
+    const last = out[out.length - 1];
+    if (last && e.pos - last.pos < cell * 0.6) {
+      if (e.e > last.e) out[out.length - 1] = e;
+    } else out.push(e);
+  }
+  return out.map((e) => e.pos);
+}
+
+/** Dominant colour of a pixel rectangle (inner 60%): {rgb|null for transparent, share}. */
+function cellMode(img, xa, xb, ya, yb) {
+  const x0 = Math.round(xa + (xb - xa) * 0.2);
+  const x1 = Math.min(img.width, Math.max(x0 + 1, Math.round(xa + (xb - xa) * 0.8)));
+  const y0 = Math.round(ya + (yb - ya) * 0.2);
+  const y1 = Math.min(img.height, Math.max(y0 + 1, Math.round(ya + (yb - ya) * 0.8)));
+  const groups = new Map();
+  let total = 0;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const i = (y * img.width + x) * 4;
+      const key =
+        img.data[i + 3] < 128
+          ? -1
+          : ((img.data[i] >> 4) << 8) | ((img.data[i + 1] >> 4) << 4) | (img.data[i + 2] >> 4);
+      const g = groups.get(key) ?? { n: 0, r: 0, g: 0, b: 0 };
+      g.n++;
+      g.r += img.data[i];
+      g.g += img.data[i + 1];
+      g.b += img.data[i + 2];
+      groups.set(key, g);
+      total++;
+    }
+  }
+  let topKey = -1;
+  let top = null;
+  for (const [key, g] of groups)
+    if (!top || g.n > top.n || (g.n === top.n && key > topKey)) {
+      top = g;
+      topKey = key;
+    }
+  const rgb =
+    topKey === -1
+      ? null
+      : [Math.round(top.r / top.n), Math.round(top.g / top.n), Math.round(top.b / top.n)];
+  return { rgb, share: top.n / total };
+}
+
+/**
+ * Splits runs of 1.5+ cells at the strongest weaker edge that leaves at least 0.6 cell on both sides, so a long
+ * run whose middle edge is faint is read as several cells instead of one muddy block.
+ */
+function refineEdges(edges, weak, cell) {
+  const out = [edges[0]];
+  const split = (a, b) => {
+    if (b - a >= cell * 1.5) {
+      let best = null;
+      for (const w of weak)
+        if (w.pos - a >= cell * 0.6 && b - w.pos >= cell * 0.6 && (!best || w.e > best.e)) best = w;
+      if (best) {
+        split(a, best.pos);
+        out.push(best.pos);
+        split(best.pos, b);
+        return;
+      }
+    }
+  };
+  for (let i = 1; i < edges.length; i++) {
+    split(edges[i - 1], edges[i]);
+    out.push(edges[i]);
+  }
+  return out;
+}
+
+/** Runs between consecutive edges, each worth round(width / cell) native cells. */
+function runsOf(edges, cell) {
+  const runs = [];
+  for (let i = 1; i < edges.length; i++) {
+    const w = edges[i] - edges[i - 1];
+    if (w < cell * 0.5) continue; // an edge artefact, not a cell
+    runs.push({ a: edges[i - 1], b: edges[i], n: Math.max(1, Math.round(w / cell)) });
+  }
+  return runs;
+}
+
+/**
+ * Native-resolution sprite: finds the drawing's own pixel size (any cell count; cells may be non-square and
+ * unevenly wide), reads each run of cells as its dominant colour and expands runs to native cells. Content outside the first/last edge is empty.
+ * @returns {{img, period:number, cells:[number, number]}|null}
+ */
+export function readNativeGrid(img) {
+  const rawX = edgePositions(edgeProfile(img, 'x'));
+  const rawY = edgePositions(edgeProfile(img, 'y'));
+  const cellX = nativeCell(rawX);
+  const cellY = nativeCell(rawY);
+  if (!cellX || !cellY) return null;
+  const weakX = edgePositions(edgeProfile(img, 'x'), 0.04);
+  const weakY = edgePositions(edgeProfile(img, 'y'), 0.04);
+  const rx = runsOf(refineEdges(cleanEdges(rawX, cellX), weakX, cellX), cellX);
+  const ry = runsOf(refineEdges(cleanEdges(rawY, cellY), weakY, cellY), cellY);
+  if (!rx.length || !ry.length) return null;
+  const nx = rx.reduce((t, r) => t + r.n, 0);
+  const ny = ry.reduce((t, r) => t + r.n, 0);
+  if (nx < 4 || ny < 4 || nx > 256 || ny > 256) return null;
+  const out = new Uint8Array(nx * ny * 4);
+  let pure = 0;
+  let rects = 0;
+  let oy = 0;
+  for (const y of ry) {
+    let ox = 0;
+    for (const x of rx) {
+      const m = cellMode(img, x.a, x.b, y.a, y.b);
+      rects++;
+      if (m.share >= 0.6) pure++;
+      if (m.rgb) {
+        for (let j = 0; j < y.n; j++)
+          for (let i = 0; i < x.n; i++) out.set([...m.rgb, 255], ((oy + j) * nx + ox + i) * 4);
+      }
+      ox += x.n;
+    }
+    oy += y.n;
+  }
+  if (pure / rects < 0.9) return null;
+  return {
+    img: { width: nx, height: ny, data: out },
+    period: (cellX + cellY) / 2,
+    cells: [cellX, cellY],
+  };
+}
+
+/** Bounding box of pixels with alpha > 0, or null when fully transparent. */
+export function opaqueBounds(img) {
+  let x0 = img.width,
+    y0 = img.height,
+    x1 = -1,
+    y1 = -1;
+  for (let y = 0; y < img.height; y++) {
+    for (let x = 0; x < img.width; x++) {
+      if (img.data[(y * img.width + x) * 4 + 3] === 0) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  return x1 < 0 ? null : { x: x0, y: y0, width: x1 - x0 + 1, height: y1 - y0 + 1 };
+}
+
+export function crop(img, { x, y, width, height }) {
+  const out = new Uint8Array(width * height * 4);
+  for (let row = 0; row < height; row++) {
+    out.set(
+      img.data.subarray(((y + row) * img.width + x) * 4, ((y + row) * img.width + x + width) * 4),
+      row * width * 4,
+    );
+  }
+  return { width, height, data: out };
+}
+
+/** Integer downscale by the most frequent colour of each f×f block (never averages; ties favour opaque). */
+export function modeDownscale(img, f) {
+  const w = Math.ceil(img.width / f);
+  const h = Math.ceil(img.height / f);
+  const out = new Uint8Array(w * h * 4);
+  for (let by = 0; by < h; by++) {
+    for (let bx = 0; bx < w; bx++) {
+      const counts = new Map();
+      for (let y = by * f; y < Math.min(img.height, (by + 1) * f); y++) {
+        for (let x = bx * f; x < Math.min(img.width, (bx + 1) * f); x++) {
+          const i = (y * img.width + x) * 4;
+          const key =
+            img.data[i + 3] === 0
+              ? -1
+              : (img.data[i] << 16) | (img.data[i + 1] << 8) | img.data[i + 2];
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+      }
+      let topKey = -1,
+        topN = 0;
+      for (const [key, n] of counts)
+        if (n > topN || (n === topN && topKey === -1)) {
+          topKey = key;
+          topN = n;
+        }
+      if (topKey !== -1)
+        out.set([topKey >> 16, (topKey >> 8) & 255, topKey & 255, 255], (by * w + bx) * 4);
+    }
+  }
+  return { width: w, height: h, data: out };
+}
+
+/** Enlarges by an integer factor (pixel replication). */
+export function scaleUp(img, s) {
+  if (s === 1) return img;
+  const w = img.width * s;
+  const out = new Uint8Array(w * img.height * s * 4);
+  for (let y = 0; y < img.height * s; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (Math.floor(y / s) * img.width + Math.floor(x / s)) * 4;
+      out.set(img.data.subarray(i, i + 4), (y * w + x) * 4);
+    }
+  }
+  return { width: w, height: img.height * s, data: out };
+}
+
+/** Places `img` centred in a transparent canvas of the target size. */
+function centre(img, [tw, th]) {
+  const out = new Uint8Array(tw * th * 4);
+  const x0 = Math.floor((tw - img.width) / 2);
+  const y0 = Math.floor((th - img.height) / 2);
+  for (let y = 0; y < img.height; y++)
+    out.set(
+      img.data.subarray(y * img.width * 4, (y + 1) * img.width * 4),
+      ((y0 + y) * tw + x0) * 4,
+    );
+  return { width: tw, height: th, data: out };
+}
+
+/**
+ * Fits a native-resolution sprite into an icon canvas: crop to the opaque box; integer-downscale by cell mode
+ * when larger than the target; then the largest integer scale that fits, centred.
+ * @returns {{img, note:string}}
+ */
+export function fitIcon(native, target) {
+  const box = opaqueBounds(native);
+  if (!box)
+    return { img: centre({ width: 0, height: 0, data: new Uint8Array(0) }, target), note: 'empty' };
+  let sprite = crop(native, box);
+  let note = `bbox ${box.width}x${box.height}`;
+  const f = Math.ceil(Math.max(sprite.width / target[0], sprite.height / target[1]));
+  if (f > 1) {
+    sprite = modeDownscale(sprite, f);
+    note += `, mode-downscaled /${f}`;
+  }
+  const s = Math.max(1, Math.floor(Math.min(target[0] / sprite.width, target[1] / sprite.height)));
+  note += `, placed ${s}x`;
+  return { img: centre(scaleUp(sprite, s), target), note };
+}
+
+/**
+ * Downscale per design/25 "축소 방법". `mode` 'icon': native grid -> crop -> centred at the largest integer
+ * scale. Other kinds (sheets, fx): native grid when it is the target size or an integer multiple of it
+ * (mode downscale). Then a grid of target-size cells; last resort: box average (blurry, `warn` is set).
+ * @returns {{img, method:string, warn?:string}}
+ */
+export function downscale(img, target, mode = 'sheet') {
+  const native = readNativeGrid(img);
+  if (native) {
+    const grid = `native grid ${native.cells[0].toFixed(1)}x${native.cells[1].toFixed(1)}px, ${native.img.width}x${native.img.height} cells`;
+    if (mode === 'icon') {
+      const r = fitIcon(native.img, target);
+      return { img: r.img, method: `${grid}, ${r.note}` };
+    }
+    const fx = native.img.width / target[0];
+    const fy = native.img.height / target[1];
+    if (fx === 1 && fy === 1) return { img: native.img, method: grid };
+    if (fx === fy && Number.isInteger(fx))
+      return { img: modeDownscale(native.img, fx), method: `${grid}, mode-downscaled /${fx}` };
+  }
+  const grid = sampleGrid(img, target);
   if (grid)
     return {
       img: grid.img,
-      method: `grid ${grid.cell[0].toFixed(2)}x${grid.cell[1].toFixed(2)}px`,
+      method: `target grid ${grid.cell[0].toFixed(2)}x${grid.cell[1].toFixed(2)}px`,
     };
-  return { img: boxResize(img, tw, th), method: 'box' };
+  return {
+    img: boxResize(img, target[0], target[1]),
+    method: 'box',
+    warn: 'no pixel grid found; box average used (blurry, check the original)',
+  };
 }
 
 /** Magenta (#FF00FF within tolerance) -> transparent. Only done when the border is magenta. */
