@@ -55,6 +55,9 @@ export const PENDING_ACTIONS: readonly ActionId[] = ['enlist_unit', 'replace_uni
 const ARMY_ACTIONS: readonly ActionId[] = ['set_tactic'];
 
 /** Chosen on the map panel (select → preview → confirm), so the rail does not list it. */
+/** Cancel lives in the status bar's move line only (D-058 A). */
+const STATUS_BAR_ACTIONS: readonly ActionId[] = ['cancel_move'];
+
 const MAP_ACTIONS: readonly ActionId[] = ['move_to_point'];
 
 /** Need a target picked on their own panel (world news, nearby), so the rail does not list them. */
@@ -96,6 +99,7 @@ export function railActions({
     (id) =>
       !PENDING_ACTIONS.includes(id) &&
       !MAP_ACTIONS.includes(id) &&
+      !STATUS_BAR_ACTIONS.includes(id) &&
       !WORLD_ACTIONS.includes(id) &&
       !ARMY_ACTIONS.includes(id) &&
       !PHASE2_ACTIONS.includes(id) &&

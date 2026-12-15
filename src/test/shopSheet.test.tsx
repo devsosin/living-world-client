@@ -3,14 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
-import { ActionRail } from '@/ui/features/actions/ActionRail';
+import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 
 function setup() {
   const { Wrapper } = createWrapper();
   render(
     <>
-      <ActionRail />
+      <PlaceCard />
       <ShopSheet />
     </>,
     { wrapper: Wrapper },
@@ -36,7 +36,7 @@ describe('ShopSheet (CLT-104)', () => {
       idempotency_key: 'away',
     });
     setup();
-    await screen.findByRole('button', { name: '이동 취소' });
+    await waitFor(() => expect(screen.queryByRole('region', { name: '장소' })).toBeNull());
     expect(screen.queryByRole('button', { name: '상점' })).toBeNull();
   });
 

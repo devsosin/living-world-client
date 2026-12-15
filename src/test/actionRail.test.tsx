@@ -49,16 +49,9 @@ describe('ActionRail + PlayLog', () => {
     const names = within(rail)
       .getAllByRole('button')
       .map((b) => b.textContent);
-    expect(names).toEqual(['이동', '휴식', '상점', '행동 ▾']); // the shop button sits beside the toggle
+    expect(names).toEqual(['이동', '휴식', '행동 ▾']); // shop moved to the place card (CLT-99)
     expect(screen.queryByRole('button', { name: '이동 취소' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '편입' })).not.toBeInTheDocument();
-  });
-
-  it('keeps the shop button reachable while the action panel is collapsed', async () => {
-    uiStore.setState({ railOpen: false });
-    setup();
-    expect(await screen.findByRole('button', { name: '상점' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: '이동' })).not.toBeInTheDocument();
   });
 
   it('plays move → encounter → capture with buttons only; the log shows server text', async () => {
@@ -71,8 +64,11 @@ describe('ActionRail + PlayLog', () => {
     await user.click(await screen.findByRole('button', { name: '이동' }));
     await user.click(screen.getByRole('button', { name: /북쪽 숲/ }));
 
-    // Only after the server confirmed does the rail offer cancel instead of move.
-    expect(await screen.findByRole('button', { name: '이동 취소' })).toBeInTheDocument();
+    // Only after the server confirmed does the rail drop move; cancel is in the status bar (CLT-99).
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: '이동' })).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByRole('button', { name: '이동 취소' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '이동' })).not.toBeInTheDocument();
 
     // Time passes on the server; the next snapshot settles the arrival and the encounter.

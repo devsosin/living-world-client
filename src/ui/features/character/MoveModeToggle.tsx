@@ -7,9 +7,10 @@ import {
 } from '@/domain/moveMode';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
+import { CancelMoveButton } from './CancelMoveButton';
 
 /**
- * Current travel mode of a move in progress and the walk/run toggle. Only shown while moving;
+ * Current travel mode of a move in progress, the walk/run toggle and [이동 취소] (CLT-99, D-058: only here). Only shown while moving;
  * the button exists only while the server offers `set_move_mode`, and the mode on screen changes
  * only when the next snapshot confirms it (no optimistic switch).
  */
@@ -45,6 +46,12 @@ export function MoveModeToggle({
         >
           {toggle.label}
         </button>
+      )}
+      {snapshot.available_actions.includes('cancel_move') && (
+        <CancelMoveButton
+          disabled={pending}
+          onCancel={() => submit({ action_id: 'cancel_move' })}
+        />
       )}
       {mode === 'run' && <span className="text-amber-200">{RUN_TRACE_HINT}</span>}
       {switchText && <span className="basis-full text-neutral-300">{switchText}</span>}

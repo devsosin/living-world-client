@@ -9,6 +9,7 @@ import { StatusBar } from '@/ui/features/character/StatusBar';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
 import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
+import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
@@ -81,6 +82,7 @@ export function AppShell() {
                   aria-labelledby="play-tab-log"
                   className={`${playTab === 'log' || !desktop ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
                 >
+                  <PlaceCard />
                   <PlayLog className="flex-1" />
                   <DiscoveryToast />
                 </div>

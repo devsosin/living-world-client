@@ -26,14 +26,11 @@ export function ActionRail({ className }: { className?: string }) {
   const continueAfterBattle = useUiStore((s) => s.continueAfterBattle);
   const setTab = useUiStore((s) => s.setMobileTab);
   const setPlayTab = useUiStore((s) => s.setPlayTab);
-  const setShopOpen = useUiStore((s) => s.setShopOpen);
   const actions = data ? railActions(data) : [];
   const toggle = data ? moveModeToggle(data) : null;
-  // Shop sheet: only where the snapshot carries a shop and the server offers buying.
-  const atShop = !!data?.shop && data.available_actions.includes('buy_item');
   // Only when nothing else is offered (e.g. on a bare point): otherwise the tabs are one tap away.
   const shortcuts = data && actions.length === 0 ? railShortcuts(data) : [];
-  if (!data || (actions.length === 0 && shortcuts.length === 0 && !atShop)) return null;
+  if (!data || (actions.length === 0 && shortcuts.length === 0)) return null;
   const active = picking && actions.includes(picking) ? picking : null;
   const close = () => setPicking(null);
   const send = (id: ActionId) => (targetId: string) =>
@@ -112,19 +109,6 @@ export function ActionRail({ className }: { className?: string }) {
             </p>
           )}
         </div>
-      )}
-      {/* Outside the collapsed panel: on arrival at a settlement the shop must be one tap away. */}
-      {atShop && (
-        <button
-          type="button"
-          onClick={() => {
-            setShopOpen(true);
-            setOpen(false);
-          }}
-          className={`${buttonClass} min-h-11 border-amber-300/70 bg-neutral-900/95 font-semibold shadow-lg`}
-        >
-          상점
-        </button>
       )}
       <button
         type="button"
