@@ -17,6 +17,7 @@ export function ArmyPanel() {
     <div className="flex flex-col gap-4 p-3">
       <ArmySummary
         army={data.army}
+        unitSkills={data.catalog?.unit_skills}
         rest={data.rest}
         snapshotSeconds={data.clock.game_time_seconds}
         now={now}

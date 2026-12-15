@@ -1,6 +1,8 @@
 import { shownUnitHp, type Rest } from '@/domain/rest';
 import type { GameSeconds } from '@/domain/types';
 import { StatMeter } from './StatMeter';
+import { UnitGrowth } from './UnitGrowth';
+import type { UnitSkillDef } from '@/domain/skills';
 import { summarizeArmy, type Army, type Unit } from '@/domain/army';
 
 function unitKindLabel(unit: Unit): string {
@@ -17,6 +19,7 @@ function unitKindLabel(unit: Unit): string {
 /** Counts, `n/8` command slots and the unit list. Solo play (no units) gets an empty state. */
 export function ArmySummary({
   army,
+  unitSkills,
   rest,
   snapshotSeconds = 0,
   now = 0,
@@ -26,6 +29,8 @@ export function ArmySummary({
   rest?: Rest | null;
   snapshotSeconds?: GameSeconds;
   now?: GameSeconds;
+  /** `catalog.unit_skills`: names of the unlocked signature skills. */
+  unitSkills?: UnitSkillDef[];
 }) {
   const sum = summarizeArmy(army);
   return (
@@ -61,6 +66,7 @@ export function ArmySummary({
                 max={u.stats.max_hp}
                 barClass="bg-red-500"
               />
+              <UnitGrowth unit={u} unitSkills={unitSkills} />
             </li>
           ))}
         </ul>
