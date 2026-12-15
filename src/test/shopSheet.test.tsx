@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
+import { EVENT_LOG_KEY } from '@/ui/hooks/useEventLog';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { PlaceCard } from '@/ui/features/place/PlaceCard';
@@ -180,5 +181,44 @@ describe('ShopSheet (CLT-104)', () => {
       await userEvent.click(within(row!).getByRole('button', { name: '판매' }));
       expect(within(row!).getByRole('button', { name: '확인' }).textContent).toBe('확인');
     });
+  });
+});
+
+describe('trade history in the sheet (CLT-109)', () => {
+  it("lists this visit's trades with a toast and no play-log line from the sheet", async () => {
+    mockWorld.reset();
+    uiStore.setState({ railOpen: true, shopOpen: false });
+    const { Wrapper, queryClient } = createWrapper();
+    render(
+      <>
+        <PlaceCard />
+        <ShopSheet />
+      </>,
+      { wrapper: Wrapper },
+    );
+    const dialog = await open();
+    const seq = mockWorld.snapshot().seq;
+    queryClient.setQueryData(EVENT_LOG_KEY, [
+      {
+        seq: seq + 1,
+        state_version: 1,
+        kind: 'shop_traded',
+        text: '체력 물약을 샀다.',
+        payload: { kind: 'buy', gold_change: -30 },
+      },
+      {
+        seq: seq + 2,
+        state_version: 2,
+        kind: 'shop_traded',
+        text: '늑대 가죽을 팔았다.',
+        payload: { kind: 'sell', gold_change: 8 },
+      },
+    ]);
+    const status = await screen.findByRole('status');
+    expect(status).toHaveTextContent('늑대 가죽을 팔았다.');
+    const sheet = within(dialog);
+    const history = sheet.getByRole('list', { name: '이번 방문 거래 내역', hidden: true });
+    expect(history).toHaveTextContent('체력 물약을 샀다.');
+    expect(sheet.getByText(/이번 방문 거래 2건/)).toHaveTextContent('골드 -22 G');
   });
 });

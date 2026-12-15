@@ -24,7 +24,9 @@ export type LogRow =
       loot: WorldEvent[];
     }
   /** Army growth of one battle or day, folded: XP, level-ups, bond changes. */
-  | { type: 'growth'; key: number; events: GrowthEvent[] };
+  | { type: 'growth'; key: number; events: GrowthEvent[] }
+  /** One shop visit's consecutive trades, folded into a single line (CLT-109, D-079). */
+  | { type: 'trade'; key: number; events: Of<'shop_traded'>[] };
 
 export type GrowthEvent = Of<'unit_xp_gained'> | Of<'unit_level_up'> | Of<'bond_changed'>;
 
@@ -45,7 +47,16 @@ export function groupLog(
   const open = new Map<number, Extract<LogRow, { type: 'battle' }>>();
   let collecting: Extract<LogRow, { type: 'battle' }> | null = null;
   let growth: Extract<LogRow, { type: 'growth' }> | null = null;
+  let trade: Extract<LogRow, { type: 'trade' }> | null = null;
   for (const e of events) {
+    if (e.kind === 'shop_traded') {
+      if (!trade) rows.push((trade = { type: 'trade', key: e.seq, events: [] }));
+      trade.events.push(e);
+      collecting = null;
+      growth = null;
+      continue;
+    }
+    if (!isSpecial(e)) trade = null;
     if (e.kind === 'battle_started') {
       const prev = rows.at(-1);
       const encounter =
@@ -133,6 +144,18 @@ export function battleSummaryText(row: Extract<LogRow, { type: 'battle' }>): str
   }
   if (end.tamed.length > 0) parts.push(`포획 ${end.tamed.length}`);
   return parts.join(' · ');
+}
+
+/** "상점 거래: 구매 2 · 판매 3 · 골드 -120 G" — counts per trade event, gold is the sum of the server's changes. */
+export function tradeSummaryText(events: readonly Of<'shop_traded'>[]): string {
+  const buys = events.filter((e) => e.payload.kind === 'buy').length;
+  const sells = events.length - buys;
+  const gold = events.reduce((sum, e) => sum + e.payload.gold_change, 0);
+  const parts: string[] = [];
+  if (buys) parts.push(`구매 ${buys}`);
+  if (sells) parts.push(`판매 ${sells}`);
+  parts.push(`골드 ${gold > 0 ? '+' : ''}${gold} G`);
+  return `상점 거래: ${parts.join(' · ')}`;
 }
 
 /** "부대 성장: 3명 레벨업 · 경험치 5명 · 유대 +2 ×5" (parts with nothing in them are left out). */
