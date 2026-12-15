@@ -28,8 +28,8 @@ describe('buildControls', () => {
       start,
       frame({
         available_actions: [
-          { action_id: 'use_skill', skill_id: 'fireball', target_id: 2, enabled: true },
-          { action_id: 'tame', target_id: 2, enabled: false, reason: 'ON_COOLDOWN' },
+          { action_id: 'use_skill', skill_id: 'fireball', targets: [2], enabled: true },
+          { action_id: 'tame', enabled: false, reason: 'ON_COOLDOWN' },
         ],
       }),
       1,
@@ -57,7 +57,7 @@ describe('buildControls with discovered skills', () => {
   };
   const candidate = (enabled: boolean) =>
     frame({
-      available_actions: [{ action_id: 'use_skill', skill_id: 'fireball', target_id: 2, enabled }],
+      available_actions: [{ action_id: 'use_skill', skill_id: 'fireball', targets: [2], enabled }],
     });
 
   it('uses the catalog name and says which stat is short when the skill is off', () => {
@@ -68,5 +68,37 @@ describe('buildControls with discovered skills', () => {
   it('keeps the server verdict: an enabled skill stays enabled whatever the stats say', () => {
     const [button] = buildControls(start, candidate(true), 1, skills);
     expect(button).toMatchObject({ enabled: true, hint: null });
+  });
+});
+
+describe('buildControls with many foes', () => {
+  const units = [
+    { id: 1, pos: [10, 10], hp: 10, mp: 20, state: 'idle', cd: [] },
+    { id: 5, pos: [30, 10], hp: 10, mp: 0, state: 'idle', cd: [] },
+    { id: 6, pos: [14, 10], hp: 10, mp: 0, state: 'idle', cd: [] },
+    { id: 7, pos: [20, 10], hp: 10, mp: 0, state: 'idle', cd: [] },
+  ] as BattleFrame['units'];
+  const many = frame({
+    units,
+    available_actions: [
+      { action_id: 'use_skill', skill_id: 'guard', enabled: true },
+      { action_id: 'use_skill', skill_id: 'fireball', targets: [5, 6, 7], enabled: true },
+      { action_id: 'tame', targets: [5, 7], enabled: true },
+    ],
+  });
+
+  it('shows one button per skill, whatever the number of targets', () => {
+    expect(buildControls(start, many, 1).map((b) => b.label)).toEqual([
+      '방패 방어',
+      '화염구',
+      '포획',
+    ]);
+  });
+
+  it('aims at the nearest usable foe; a skill without targets sends none', () => {
+    const [guard, fireball, tame] = buildControls(start, many, 1);
+    expect(guard!.draft).toEqual({ action_id: 'use_skill', skill_id: 'guard' });
+    expect(fireball!.draft).toEqual({ action_id: 'use_skill', skill_id: 'fireball', target_id: 6 });
+    expect(tame!.draft).toEqual({ action_id: 'tame', target_id: 7 });
   });
 });

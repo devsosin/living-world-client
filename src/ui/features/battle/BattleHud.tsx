@@ -1,12 +1,12 @@
 import { remainingSeconds, type BattleFrame, type BattleStartInfo } from '@/domain/battle';
-import type { UnitMarker } from './fieldView';
 import { skillName } from '@/domain/labels';
 import { Meter } from './Meter';
+import type { HudPlayer } from './hudPlayer';
 
 interface Props {
   start: BattleStartInfo;
   frame: BattleFrame | null;
-  player: UnitMarker | null;
+  player: HudPlayer | null;
   /** Server has ended the battle (result pending dismissal). */
   ended: boolean;
 }
