@@ -1,8 +1,9 @@
 import type { ItemDef } from '@/domain/items';
+import { AtlasIcon } from '@/ui/common/AtlasIcon';
 
 /**
- * Item icon. No image assets exist yet, so this draws the design/25 fallback (a plain glyph per
- * category). When the manifest brings real icons the `<img>` goes in here and callers stay as they are.
+ * Item icon: the atlas frame (`icons.items.frames[id]`), else the generic frame of its category, else a
+ * plain glyph per category (design/25 fallback) while an asset is missing.
  */
 const GLYPH: Record<string, string> = {
   weapon_sword: '⚔',
@@ -26,12 +27,26 @@ function itemGlyphKey(def: ItemDef | undefined): string {
 
 export function ItemIcon({ def, className }: { def: ItemDef | undefined; className?: string }) {
   const glyph = GLYPH[itemGlyphKey(def)] ?? '◆';
-  return (
+  const fallback = (
     <span
       aria-hidden="true"
       className={`inline-block w-5 text-center leading-none ${className ?? ''}`}
     >
       {glyph}
     </span>
+  );
+  // Atlas frame by item id; when there is none, the per-category generic frame, then the glyph (design/25).
+  const generic = def
+    ? `item_generic_${def.kind === 'equipment' ? (def.slot === 'weapon' ? 'weapon' : def.slot === 'armor' ? 'armor' : 'accessory') : def.kind}`
+    : undefined;
+  return (
+    <AtlasIcon
+      group="items"
+      name={def?.id}
+      className={className}
+      fallback={
+        <AtlasIcon group="items" name={generic} className={className} fallback={fallback} />
+      }
+    />
   );
 }
