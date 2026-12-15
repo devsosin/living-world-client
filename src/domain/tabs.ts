@@ -46,3 +46,11 @@ export const SHEET_TABS = [
 ] as const;
 
 export type SheetTabId = (typeof SHEET_TABS)[number]['id'];
+
+/** Tabs of the play column next to the log (phone: inside the 플레이 bottom tab). */
+export const PLAY_TABS = [
+  { id: 'log', label: '플레이 로그' },
+  { id: 'tactics', label: '전술' },
+] as const;
+
+export type PlayTabId = (typeof PLAY_TABS)[number]['id'];

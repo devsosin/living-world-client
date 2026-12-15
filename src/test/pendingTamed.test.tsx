@@ -6,6 +6,7 @@ import { MockWorld } from '@/infrastructure/mocks/mockWorld';
 import { server } from '@/infrastructure/mocks/server';
 import { createWrapper } from '@/test/queryWrapper';
 import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
+import { TacticPanel } from '@/ui/features/character/TacticPanel';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { useEventSink } from '@/ui/hooks/useEventLog';
 
@@ -29,6 +30,7 @@ function setup(slots: number, waiting: number) {
   render(
     <>
       <ArmyPanel />
+      <TacticPanel />
       <PlayLog />
       <EventFeed world={world} />
     </>,
@@ -162,8 +164,8 @@ describe('pending captures in the army panel', () => {
   });
 });
 
-describe('tactic setting in the army panel', () => {
-  it('sets the tactic from the 부대 panel; the rail no longer offers it', async () => {
+describe('tactic setting in the play column', () => {
+  it('sets the tactic from the 전술 tab beside the log; the rail no longer offers it', async () => {
     const user = userEvent.setup();
     const { world } = setup(1, 0);
     const section = await screen.findByRole('region', { name: '전술' });

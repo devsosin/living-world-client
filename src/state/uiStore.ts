@@ -1,5 +1,5 @@
 import { createStore } from 'zustand/vanilla';
-import type { MobileTabId, RefTabId, SheetTabId } from '@/domain/tabs';
+import type { MobileTabId, PlayTabId, RefTabId, SheetTabId } from '@/domain/tabs';
 import type { ConnectionStatus } from '@/domain/types';
 
 export interface MapLayers {
@@ -14,6 +14,9 @@ export interface UiState {
   /** Medium desktop: which reference panel the right column shows. */
   refTab: RefTabId;
   setRefTab(tab: RefTabId): void;
+  /** Play column: 플레이 로그 or 전술 (beside the log). */
+  playTab: PlayTabId;
+  setPlayTab(tab: PlayTabId): void;
   /** Character sheet section (상태 · 가방 · 스킬 · 직업). */
   sheetTab: SheetTabId;
   setSheetTab(tab: SheetTabId): void;
@@ -51,6 +54,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setMobileTab: (mobileTab) => set({ mobileTab }),
   refTab: 'news',
   setRefTab: (refTab) => set({ refTab }),
+  playTab: 'log',
+  setPlayTab: (playTab) => set({ playTab }),
   sheetTab: 'status',
   setSheetTab: (sheetTab) => set({ sheetTab }),
   railOpen: false,

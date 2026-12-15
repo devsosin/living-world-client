@@ -24,8 +24,3 @@ export function interpolateUnits(
     return from ? { ...u, pos: lerpPos(from, u.pos, t) } : u;
   });
 }
-
-/** Progress (0..1) from `receivedAt` toward the next tick, for the view's animation frame. */
-export function frameProgress(now: number, receivedAt: number, tickMs: number): number {
-  return tickMs <= 0 ? 1 : Math.min(1, Math.max(0, (now - receivedAt) / tickMs));
-}

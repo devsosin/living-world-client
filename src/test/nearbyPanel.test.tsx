@@ -126,16 +126,38 @@ describe('NearbyPanel', () => {
 });
 
 describe('placement', () => {
-  it('is on the play tab (not the map tab) and the map draws no entries', async () => {
+  it('is in the map tab (below the map), not in the play or character tabs', async () => {
     const user = userEvent.setup();
     const { Wrapper } = createWrapper();
     render(<AppShell />, { wrapper: Wrapper });
     const panel = await screen.findByRole('region', { name: '주변' });
-    const play = document.getElementById('panel-play')!;
-    expect(play.contains(panel)).toBe(true);
+    expect(document.getElementById('panel-map')!.contains(panel)).toBe(true);
+    expect(document.getElementById('panel-play')!.contains(panel)).toBe(false);
+    expect(document.getElementById('panel-character')!.contains(panel)).toBe(false);
     await user.click(
       within(screen.getByRole('tablist', { name: '화면 전환' })).getByRole('tab', { name: '지도' }),
     );
-    expect(document.getElementById('panel-map')!.textContent).not.toMatch(/고블린/);
+    expect(within(panel).getByText(/고블린/)).toBeInTheDocument();
+  });
+});
+
+describe('play column tabs', () => {
+  it('shows 플레이 로그 first and the tactic section under the 전술 tab', async () => {
+    const user = userEvent.setup();
+    const { Wrapper } = createWrapper();
+    render(<AppShell />, { wrapper: Wrapper });
+    const tabs = await screen.findByRole('tablist', { name: '플레이 화면 전환' });
+    expect(within(tabs).getByRole('tab', { name: '플레이 로그' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await user.click(within(tabs).getByRole('tab', { name: '전술' }));
+    expect(within(tabs).getByRole('tab', { name: '전술' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    const panel = document.getElementById('play-panel-tactics')!;
+    expect(await within(panel).findByRole('region', { name: '전술' })).toBeInTheDocument();
+    expect(document.getElementById('panel-army')!.textContent).not.toMatch(/전술/);
   });
 });

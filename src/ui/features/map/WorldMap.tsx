@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { findLocation, placePlayer } from '@/domain/mapPosition';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { LocationId } from '@/domain/types';
@@ -16,6 +16,8 @@ import { useMoveFlow } from './useMoveFlow';
 
 interface Props {
   className?: string;
+  /** 주변 panel, composed by the layout (features do not import each other); listed under the map. */
+  nearby?: ReactNode;
 }
 
 /**
@@ -23,22 +25,33 @@ interface Props {
  * time → confirm). Nothing moves on screen until the server confirms; the marker then follows
  * the server's path by elapsed game time.
  */
-export function WorldMap({ className }: Props) {
+export function WorldMap({ className, nearby }: Props) {
   const { data: snapshot, dataUpdatedAt, isPending, isError } = useSnapshot();
   return (
-    <section aria-label="지도" className={`flex min-h-0 flex-col gap-1 p-2 ${className ?? ''}`}>
+    <section
+      aria-label="지도"
+      className={`flex min-h-0 flex-col gap-1 overflow-y-auto p-2 ${className ?? ''}`}
+    >
       {isPending && <p className="m-auto text-neutral-400">지도를 불러오는 중…</p>}
       {isError && (
         <p role="alert" className="m-auto text-rose-300">
           지도를 불러오지 못했습니다.
         </p>
       )}
-      {snapshot && <LoadedMap snapshot={snapshot} receivedAtMs={dataUpdatedAt} />}
+      {snapshot && <LoadedMap snapshot={snapshot} receivedAtMs={dataUpdatedAt} nearby={nearby} />}
     </section>
   );
 }
 
-function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receivedAtMs: number }) {
+function LoadedMap({
+  snapshot,
+  receivedAtMs,
+  nearby,
+}: {
+  snapshot: WorldSnapshot;
+  receivedAtMs: number;
+  nearby?: ReactNode;
+}) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<LocationId | null>(null);
   const flow = useMoveFlow(snapshot);
@@ -101,7 +114,7 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
 
   return (
     <>
-      <div className="min-h-0 flex-1">
+      <div className="min-h-[18rem] flex-1">
         <MapSvg
           view={view}
           onSelectNode={(id) => {
@@ -116,6 +129,7 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
         />
       </div>
       <MovePanel flow={flow} />
+      {nearby}
       <NodeInfo map={map} selected={selected} />
       <LayerToggles hasWorld={world !== undefined} />
       <MapLegend

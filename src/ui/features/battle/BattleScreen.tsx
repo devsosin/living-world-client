@@ -12,7 +12,7 @@ import { useBattleControls } from './useBattleControls';
 import { BattleResult } from './BattleResult';
 import { buildBattleView } from './fieldView';
 import { useBattleLog } from './useBattleLog';
-import { useFrameProgress } from './useFrameProgress';
+import { useBattleSample } from './useBattleSample';
 
 /**
  * The battle screen: field with interpolated units, HUD, text log, and the result once the
@@ -26,13 +26,15 @@ export function BattleScreen({ className }: { className?: string }) {
 }
 
 function Battle({ start, className }: { start: BattleStartInfo; className?: string }) {
-  const { phase, previous, current, receivedAt, end, tameAttempts, clear } = useBattleStore(
-    (s) => s,
-  );
-  const t = useFrameProgress(receivedAt, start.tick_ms);
+  const { phase, current, frames, end, tameAttempts, clear } = useBattleStore((s) => s);
+  // The picture trails the newest frame by a small delay and is blended by server tick (no arrival jitter).
+  const sample = useBattleSample(frames, start.tick_ms);
   const view = useMemo(
-    () => (current ? buildBattleView(start, previous, current, t, tameAttempts) : null),
-    [start, previous, current, t, tameAttempts],
+    () =>
+      sample
+        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts)
+        : null,
+    [start, sample, tameAttempts],
   );
   const log = useBattleLog(start, current);
   // Remember whether an enemy fled: it may leave the frame before the result arrives.
@@ -54,7 +56,11 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   const lastAttempt = tameAttempts.at(-1);
 
   return (
-    <section aria-label="전투 화면" className={`relative flex min-h-0 flex-col ${className ?? ''}`}>
+    <section
+      aria-label="전투 화면"
+      className={`relative flex min-h-0 flex-col lg:flex-row ${className ?? ''}`}
+    >
+      {/* The field takes all the room the screen has (desktop: beside the side panel); it keeps its aspect ratio. */}
       <div className="relative min-h-0 flex-1 p-2">
         {view ? (
           <BattleField
@@ -75,28 +81,38 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
           </div>
         )}
       </div>
-      <BattleHud start={start} frame={current} player={player} ended={phase === 'ended'} />
-      {active && (
-        <SkillBar
-          buttons={buttons}
-          pending={controls.pending}
-          manual={controls.manual}
-          error={controls.error}
-          onUse={(b) => b.draft && controls.send(b.draft)}
-          onAuto={() => controls.send({ action_id: 'set_auto' })}
+      <div className="flex min-h-0 shrink-0 flex-col lg:w-80 lg:overflow-y-auto lg:border-l lg:border-neutral-700">
+        <BattleHud
+          start={start}
+          frame={sample?.current ?? null}
+          player={player}
+          ended={phase === 'ended'}
         />
-      )}
-      {lastAttempt && (
-        <p role="status" className="px-2 text-sm">
-          포획 시도: {lastAttempt.success ? '성공' : '실패'}
-        </p>
-      )}
-      <ul className="sr-only" aria-label="유닛 상태">
-        {view?.units.map((u) => (
-          <li key={u.id}>{u.description}</li>
-        ))}
-      </ul>
-      <TextLog lines={log} className="max-h-24 shrink-0 px-2 pb-2 lg:max-h-36" />
+        {active && (
+          <SkillBar
+            buttons={buttons}
+            pending={controls.pending}
+            manual={controls.manual}
+            error={controls.error}
+            onUse={(b) => b.draft && controls.send(b.draft)}
+            onAuto={() => controls.send({ action_id: 'set_auto' })}
+          />
+        )}
+        {lastAttempt && (
+          <p role="status" className="px-2 text-sm">
+            포획 시도: {lastAttempt.success ? '성공' : '실패'}
+          </p>
+        )}
+        <ul className="sr-only" aria-label="유닛 상태">
+          {view?.units.map((u) => (
+            <li key={u.id}>{u.description}</li>
+          ))}
+        </ul>
+        <TextLog
+          lines={log}
+          className="max-h-24 shrink-0 px-2 pb-2 lg:max-h-none lg:min-h-0 lg:flex-1"
+        />
+      </div>
     </section>
   );
 }
