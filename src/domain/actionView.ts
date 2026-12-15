@@ -11,6 +11,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   release_unit: '방생',
   replace_unit: '교체',
   set_tactic: '전술 설정',
+  set_formation: '진형 설정',
   rest: '휴식',
   contribute_event: '사건 기여',
   approach_nearby: '접근하기',
@@ -52,7 +53,7 @@ export function actionLabel(id: ActionId): string {
 export const PENDING_ACTIONS: readonly ActionId[] = ['enlist_unit', 'replace_unit'];
 
 /** Tactic is set in the army panel (부대 tab), not in the rail. */
-const ARMY_ACTIONS: readonly ActionId[] = ['set_tactic'];
+const ARMY_ACTIONS: readonly ActionId[] = ['set_tactic', 'set_formation'];
 
 /** Chosen on the map panel (select → preview → confirm), so the rail does not list it. */
 /** Cancel lives in the status bar's move line only (D-058 A). */

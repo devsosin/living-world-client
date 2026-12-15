@@ -1,5 +1,6 @@
 import { ERROR_STATUS, type ActionId, type ErrorCode } from '@/domain/actions';
 import type { Tactic, Unit } from '@/domain/army';
+import type { FormationPlacement } from '@/domain/formation';
 import type { Character } from '@/domain/character';
 import type { EventBody, Narration, WorldEvent } from '@/domain/events';
 import type { WorldView } from '@/domain/world';
@@ -33,6 +34,8 @@ export interface WorldState {
   /** Waiting captures, oldest first. */
   pending: Unit[];
   tactic: Tactic;
+  /** Saved formation placements (design/28); empty = automatic. */
+  formation: FormationPlacement[];
   movement: Movement | null;
   /** Share of the move done at a game second; the constant-speed base of the progress (`runMode`). */
   moveAnchor: { t: number; p: number } | null;
@@ -95,6 +98,7 @@ export function createState(
     units: [],
     pending: [],
     tactic: 'balanced',
+    formation: [],
     movement: null,
     moveAnchor: null,
     staminaAt: START_GAME_SECONDS,
@@ -145,8 +149,9 @@ export function availableActions(state: WorldState): ActionId[] {
 
 function baseActions(state: WorldState): ActionId[] {
   if (state.p2.dungeon) return ['leave_dungeon'];
-  if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic'];
-  const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic'];
+  const battle = state.encounter ? [] : (['set_formation'] as const);
+  if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic', ...battle];
+  const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic', ...battle];
   const { hp, mp, stats } = state.character;
   if (!state.rest && !state.encounter && (hp < stats.max_hp || mp < stats.max_mp)) {
     actions.push('rest');
