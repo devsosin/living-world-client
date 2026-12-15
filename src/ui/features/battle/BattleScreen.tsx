@@ -99,7 +99,10 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
         <LiveField start={start} names={names} moveTarget={controls.target} onMoveTo={onMoveTo} />
         {phase === 'ended' && end && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
-            <BattleResult end={end} fledEnemies={fledSeen} inDungeon={inDungeon} onDismiss={clear}>
+            <BattleResult end={end} fledEnemies={fledSeen} inDungeon={inDungeon}
+              catalog={snapshot?.catalog}
+              onDismiss={clear}
+            >
               <GrowthSummary
                 rows={growth}
                 army={snapshot?.army.units ?? []}

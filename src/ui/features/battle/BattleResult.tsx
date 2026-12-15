@@ -6,6 +6,7 @@ import {
   type BattleResult as Result,
   type TamedInfo,
 } from '@/domain/battle';
+import type { Catalog } from '@/domain/items';
 import { speciesName } from '@/domain/labels';
 
 const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
@@ -25,17 +26,19 @@ function Details({
   result,
   fledEnemies,
   inDungeon,
+  catalog,
 }: {
   result: Result;
   fledEnemies: boolean;
   inDungeon: boolean;
+  catalog?: Catalog;
 }) {
   switch (result.type) {
     case 'victory':
       return (
         <>
           <ul>
-            {rewardLines(result).map((line) => (
+            {rewardLines(result, catalog).map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
@@ -88,6 +91,8 @@ interface Props {
   fledEnemies?: boolean;
   /** The fight was a dungeon room: a flee or draw leaves the run on that room. */
   inDungeon?: boolean;
+  /** Snapshot catalog: names the drops. */
+  catalog?: Catalog;
   onDismiss: () => void;
   /** Extra sections the server confirmed after the fight (monster growth). */
   children?: ReactNode;
@@ -98,6 +103,7 @@ export function BattleResult({
   end,
   fledEnemies = false,
   inDungeon = false,
+  catalog,
   onDismiss,
   children,
 }: Props) {
@@ -113,7 +119,7 @@ export function BattleResult({
       <h2 id="battle-result-title" className="text-xl font-bold">
         {TITLE[end.result.type]}
       </h2>
-      <Details result={end.result} fledEnemies={fledEnemies} inDungeon={inDungeon} />
+      <Details result={end.result} fledEnemies={fledEnemies} inDungeon={inDungeon} catalog={catalog} />
       <Tamed tamed={end.tamed} />
       {children}
       {end.tamed.length > 0 && <PendingNotice />}
