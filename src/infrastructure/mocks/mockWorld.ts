@@ -15,6 +15,7 @@ import { approachNearby } from './nearbyActions';
 import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
+import { mockCodexRev } from './codex';
 import { growTamed } from './growth';
 import {
   chooseRoom,
@@ -40,7 +41,7 @@ import {
 } from './phase2/itemActions';
 import { atShop, MOCK_SHOP, buyItem, sellBulk, sellItem } from './phase2/shopActions';
 import type { Scenario } from './phase2/state';
-import { enlistUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
+import { enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
   pauseMove,
@@ -182,6 +183,11 @@ export class MockWorld {
   snapshot(): WorldSnapshot {
     this.settle();
     const s = this.ctx.state;
+    const catalog = {
+      items: structuredClone(MOCK_ITEMS),
+      unit_skills: structuredClone(MOCK_UNIT_SKILLS),
+      skills: structuredClone(s.p2.discoveredSkills),
+    };
     return {
       seq: s.seq,
       state_version: s.version,
@@ -213,12 +219,9 @@ export class MockWorld {
       available_actions: availableActions(s),
       world: structuredClone(s.world),
       nearby: nearbyAt(this.ctx),
-      catalog: {
-        items: structuredClone(MOCK_ITEMS),
-        unit_skills: structuredClone(MOCK_UNIT_SKILLS),
-        skills: structuredClone(s.p2.discoveredSkills),
-      },
+      catalog,
       pending_loot: structuredClone(s.p2.pendingLoot),
+      codex_rev: mockCodexRev({ catalog }),
       dungeon: s.p2.dungeon ? structuredClone(s.p2.dungeon) : null,
       dungeon_entrances: entrances(this.ctx),
       shop: atShop(this.ctx) ? structuredClone(MOCK_SHOP) : null,
@@ -301,6 +304,8 @@ export class MockWorld {
         return releaseUnit(this.ctx, req.target_id);
       case 'replace_unit':
         return replaceUnit(this.ctx, req.target_id, req.replace_target_id);
+      case 'feed_unit':
+        return feedUnit(this.ctx, req.target_id);
       case 'set_tactic':
         return setTactic(this.ctx, req.target_id);
       case 'rest':

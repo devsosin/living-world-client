@@ -2,6 +2,8 @@ import { shownUnitHp, type Rest } from '@/domain/rest';
 import type { GameSeconds } from '@/domain/types';
 import { StatMeter } from './StatMeter';
 import { UnitGrowth } from './UnitGrowth';
+import { UnitActions } from './UnitActions';
+import type { ActionId } from '@/domain/actions';
 import type { UnitSkillDef } from '@/domain/skills';
 import { summarizeArmy, type Army, type Unit } from '@/domain/army';
 
@@ -23,12 +25,15 @@ export function ArmySummary({
   rest,
   snapshotSeconds = 0,
   now = 0,
+  offered = [],
 }: {
   army: Army;
   /** Present while the character rests; unit HP then follows a line to `full_at_seconds`. */
   rest?: Rest | null;
   snapshotSeconds?: GameSeconds;
   now?: GameSeconds;
+  /** `snapshot.available_actions`: which unit buttons (방생·급식) show. */
+  offered?: readonly ActionId[];
   /** `catalog.unit_skills`: names of the unlocked signature skills. */
   unitSkills?: UnitSkillDef[];
 }) {
@@ -67,6 +72,7 @@ export function ArmySummary({
                 barClass="bg-red-500"
               />
               <UnitGrowth unit={u} unitSkills={unitSkills} />
+              <UnitActions unit={u} offered={offered} />
             </li>
           ))}
         </ul>
