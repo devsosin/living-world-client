@@ -1,41 +1,42 @@
 GIMP Palette
-Name: Living World 32 (DawnBringer 32)
+Name: Living World 32 (custom)
 Columns: 8
-# DawnBringer 32 (DB32) by Richard "DawnBringer" Fhager, 2010 (Pixel Joint).
-# Source: https://lospec.com/palette-list/dawnbringer-32 (hex values as listed there).
-# Licence: no explicit licence text is published; widely shared as free to use (colour values are
-#   not copyrightable). Credit DawnBringer. Re-check before a commercial release.
-# Project rule: one shared palette, no dithering; magenta #FF00FF is not in it (chroma key).
-# Owner decision 2026-12-15 (design/25). A custom palette would replace this file.
-  0   0   0	db32-00 #000000
- 34  32  52	db32-01 #222034
- 69  40  60	db32-02 #45283C
-102  57  49	db32-03 #663931
-143  86  59	db32-04 #8F563B
-223 113  38	db32-05 #DF7126
-217 160 102	db32-06 #D9A066
-238 195 154	db32-07 #EEC39A
-251 242  54	db32-08 #FBF236
-153 229  80	db32-09 #99E550
-106 190  48	db32-10 #6ABE30
- 55 148 110	db32-11 #37946E
- 75 105  47	db32-12 #4B692F
- 82  75  36	db32-13 #524B24
- 50  60  57	db32-14 #323C39
- 63  63 116	db32-15 #3F3F74
- 48  96 130	db32-16 #306082
- 91 110 225	db32-17 #5B6EE1
- 99 155 255	db32-18 #639BFF
- 95 205 228	db32-19 #5FCDE4
-203 219 252	db32-20 #CBDBFC
-255 255 255	db32-21 #FFFFFF
-155 173 183	db32-22 #9BADB7
-132 126 135	db32-23 #847E87
-105 106 106	db32-24 #696A6A
- 89  86  82	db32-25 #595652
-118  66 138	db32-26 #76428A
-172  50  50	db32-27 #AC3232
-217  87  99	db32-28 #D95763
-215 123 186	db32-29 #D77BBA
-143 151  74	db32-30 #8F974A
-138 111  48	db32-31 #8A6F30
+# Custom 32-colour project palette, derived from the approved art (owner decision 2026-12-15, design/25).
+# Made by scripts/assets/make-palette.mjs: 21 images, 1592 colour entries, 7 files imported
+# Method: import every original without a palette, pool the opaque colours (each icon counts the same and a sprite sheet counts 4 icons,
+#   colour weight = sqrt of its share so small hues survive), weighted median cut to 32, then 12 rounds
+#   of weighted k-means. Own work, no third-party palette, no licence restriction.
+# Regenerate with: node scripts/assets/make-palette.mjs   (then re-run pnpm assets:import)
+# Magenta #FF00FF is not in it (chroma key).
+ 79   2  55	lw-00 #4F0237
+ 36  31  50	lw-01 #241F32
+ 69  24  12	lw-02 #45180C
+ 65  32  34	lw-03 #412022
+  6  77   2	lw-04 #064D02
+  0  44 208	lw-05 #002CD0
+ 96  47  19	lw-06 #602F13
+137  44  30	lw-07 #892C1E
+ 97  65  52	lw-08 #614134
+212  14  13	lw-09 #D40E0D
+  3 122  42	lw-10 #037A2A
+ 70  96  63	lw-11 #46603F
+102  98 107	lw-12 #66626B
+152  91  28	lw-13 #985B1C
+  1 132 253	lw-14 #0184FD
+182  86  38	lw-15 #B65626
+ 96 144  63	lw-16 #60903F
+177 119  60	lw-17 #B1773C
+142 127 121	lw-18 #8E7F79
+229 124   7	lw-19 #E57C07
+ 79 215   3	lw-20 #4FD703
+145 162 144	lw-21 #91A290
+215 154  66	lw-22 #D79A42
+  1 251 254	lw-23 #01FBFE
+200 176 160	lw-24 #C8B0A0
+181 192 195	lw-25 #B5C0C3
+242 199 107	lw-26 #F2C76B
+254 212  35	lw-27 #FED423
+177 229 250	lw-28 #B1E5FA
+252 219 137	lw-29 #FCDB89
+251 242 206	lw-30 #FBF2CE
+246 246 241	lw-31 #F6F6F1

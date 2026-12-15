@@ -19,6 +19,8 @@ const BODY_UNITS = 0.65;
 /** A 32×32 sprite frame should be about this many battlefield cells (map units) tall (the figure inside is ~60% of it), in whole zoom steps. */
 const FRAME_UNITS = 4;
 const FRAME_ART_PX = 32;
+/** Never below 2×: on a phone (about 7 px per unit) a 1× sprite is a speck. */
+const MIN_ZOOM = 2;
 
 /** Rendered pixels per map unit (the SVG keeps its aspect ratio); 0 until measured. */
 function usePxPerUnit(width: number, height: number) {
@@ -56,7 +58,8 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
   const manifest = useAssetManifest();
   const artPx = manifest?.artPxPerUnit ?? 16;
   // Whole screen pixels per art pixel (crisp, square pixels), as map units per art pixel.
-  const unitsPerArtPx = integerZoom(px, FRAME_ART_PX / FRAME_UNITS) / (px > 0 ? px : artPx);
+  const zoom = Math.max(MIN_ZOOM, integerZoom(px, FRAME_ART_PX / FRAME_UNITS));
+  const unitsPerArtPx = zoom / (px > 0 ? px : artPx);
   const fontSize = px > 0 ? Math.max(BASE_LABEL_UNITS, MIN_LABEL_PX / px) : BASE_LABEL_UNITS;
   const glyphScale = px > 0 ? Math.max(1, MIN_BODY_PX / (BODY_UNITS * px)) : 1;
   const hasSprites =

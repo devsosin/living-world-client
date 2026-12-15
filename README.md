@@ -90,4 +90,4 @@ MIT (`LICENSE` 참고)
 
 ## 에셋 팔레트
 
-`public/assets/palette/living-world-32.gpl` 은 프로젝트 공용 32색(소유자 결정 2026-12-15)이며 **DawnBringer 32**(Richard "DawnBringer" Fhager, 2010)입니다. 출처 https://lospec.com/palette-list/dawnbringer-32 . 별도 라이선스 문구는 없고 자유롭게 쓰라고 널리 공유된 팔레트입니다(제작자 표기, 상업 출시 전 재확인). 가져오기 스크립트가 기본으로 이 팔레트에 디더링 없이 매핑합니다. 아직 재생성이 필요한 원본은 `--skip` 으로 뺄 수 있습니다.
+`public/assets/palette/living-world-32.gpl` 은 프로젝트 공용 32색(소유자 결정 2026-12-15)이며 **승인된 원본에서 직접 뽑은 자체 팔레트**입니다(외부 팔레트·라이선스 없음). `node scripts/assets/make-palette.mjs`(`pnpm assets:palette`)가 만듭니다: 모든 원본을 팔레트 없이 가져와 불투명 색을 모으고(아이콘 하나·스프라이트 시트는 아이콘 4개 몫, 색 가중치 = 점유율의 제곱근이라 포션 빨강·마나 파랑·약초 연두·금화 노랑·피부·어두운 외곽선 같은 작은 색상도 남음), 가중 median cut 으로 32색, 가중 k-means 12회로 다듬습니다. 원본이 바뀌면 다시 실행한 뒤 `pnpm assets:import` 로 재가져옵니다. 가져오기는 기본으로 이 팔레트에 디더링 없이 매핑하며 `--no-palette` 로 끌 수 있습니다.
