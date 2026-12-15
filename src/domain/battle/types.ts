@@ -28,7 +28,7 @@ export interface BattleUnitInfo {
   /** Tamed ally's unlocked signature skills. */
   skills?: { id: string }[];
   /** Individual variant (D-045 B), enemies included; frames never carry it, so keep it from the start info. */
-  variant?: Variant;
+  variant?: Variant | null;
 }
 
 /** What a unit looks like: monster species, player job/weapon, or a mercenary flag. */
@@ -134,7 +134,7 @@ export interface TamedInfo {
   hp: number;
   max_hp: number;
   /** The captured individual's variant; absent for an ordinary one. */
-  variant?: Variant;
+  variant?: Variant | null;
 }
 
 /** `battle_ended` event payload. */
