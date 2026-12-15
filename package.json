@@ -19,7 +19,8 @@
     "e2e": "playwright test",
     "assets:import": "node scripts/assets/import-assets.mjs",
     "assets:palette": "node scripts/assets/make-palette.mjs",
-    "e2e:real": "scripts/e2e-real.sh"
+    "e2e:real": "scripts/e2e-real.sh",
+    "e2e:live": "scripts/e2e-live.sh"
   },
   "dependencies": {
     "@tanstack/react-query": "5.108.7",
