@@ -67,7 +67,9 @@ export function DungeonScreen({ run, className }: { run: DungeonRun; className?:
   const [leaving, setLeaving] = useState(false);
   const logEnd = useRef<HTMLLIElement>(null);
   const lines = runLog(log);
-  useEffect(() => logEnd.current?.scrollIntoView?.({ block: 'nearest' }), [lines.length]);
+  useEffect(() => {
+    logEnd.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [lines.length]);
   const c = dungeonControls(run, data?.available_actions ?? []);
   const room = run.current_room;
   const trapOpen = c.canResolveTrap;

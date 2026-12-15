@@ -72,6 +72,8 @@ export interface RoomStep {
   id: string;
   state: 'cleared' | 'current';
   kind?: string;
+  /** Current room only: the server already lists it in `cleared_rooms` (its fight/trap is done). */
+  done?: boolean;
 }
 
 export interface DungeonMapView {
@@ -83,9 +85,17 @@ export interface DungeonMapView {
 /** Simple room line: the cleared rooms, the current room and what lies ahead (the server sends no full graph). */
 export function dungeonMapView(run: DungeonRun): DungeonMapView {
   return {
+    // The server puts a resolved current room in `cleared_rooms` too; it is drawn once, as the current step.
     steps: [
-      ...run.cleared_rooms.map((id): RoomStep => ({ id, state: 'cleared' })),
-      { id: run.current_room.id, state: 'current', kind: run.current_room.kind },
+      ...run.cleared_rooms
+        .filter((id) => id !== run.current_room.id)
+        .map((id): RoomStep => ({ id, state: 'cleared' })),
+      {
+        id: run.current_room.id,
+        state: 'current',
+        kind: run.current_room.kind,
+        done: run.cleared_rooms.includes(run.current_room.id),
+      },
     ],
     choices: run.next_choices,
   };
