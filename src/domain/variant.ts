@@ -92,9 +92,9 @@ export function variantView(
   variant: Variant | undefined | null,
   traitDefs: readonly UnitTraitDef[] = [],
 ): VariantView | null {
-  if (!variant) return null;
+  if (!variant || typeof variant !== 'object') return null;
   const rarity = isVariantRarity(variant.rarity) ? variant.rarity : undefined;
-  const traits = (variant.traits ?? []).map((t) => ({
+  const traits = (Array.isArray(variant.traits) ? variant.traits : []).map((t) => ({
     ...t,
     description: t.description || traitDefs.find((d) => d.id === t.id)?.description || '',
   }));
@@ -123,3 +123,7 @@ export function variantSummary(view: VariantView, fallbackName = ''): string {
 
 /** The hint the nearby list shows for a near monster group the server marked notable. */
 export const NOTABLE_LABEL = '특이한 개체';
+
+/** True for a near monster group the server marked notable; far entries and signs never show it. */
+export const isNotable = (e: { kind: string; tier: string; notable?: boolean }): boolean =>
+  e.notable === true && e.kind === 'monster_group' && e.tier === 'near';

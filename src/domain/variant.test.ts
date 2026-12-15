@@ -33,3 +33,10 @@ describe('variantView', () => {
     expect([percentText(4), percentText(-4), percentText(0)]).toEqual(['+4%', '−4%', '0%']);
   });
 });
+
+describe('variantView on malformed input', () => {
+  it('does not throw and reads as ordinary', () => {
+    expect(variantView('x' as never)).toBeNull();
+    expect(variantView({ traits: 'x' as never })!.notable).toBe(false);
+  });
+});

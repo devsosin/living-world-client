@@ -27,6 +27,8 @@ interface Roamer {
   radius: number;
   period: number;
   phase: number;
+  /** A near monster group holding a notable individual (D-045 B); the server marks near groups only. */
+  notable?: boolean;
 }
 
 const ROAMERS: Roamer[] = [
@@ -41,6 +43,7 @@ const ROAMERS: Roamer[] = [
     radius: 1.5,
     period: 14400,
     phase: 0,
+    notable: true,
   },
   {
     id: 'rm_2',
@@ -147,6 +150,7 @@ export function nearbyAt({ state, gameSeconds }: Ctx): Nearby {
         bearing: bearingOf(me, p),
         distance_km: roundTo(d, tier === 'near' ? 0.5 : 1),
         ...(isSign ? {} : { trend: trendOf(r, me, t) }),
+        ...(r.notable && tier === 'near' && r.kind === 'monster_group' ? { notable: true } : {}),
       });
     }
     for (const l of MOCK_MAP.locations) {

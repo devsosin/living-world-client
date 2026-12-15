@@ -3,6 +3,7 @@ import type { Vec2 } from '@/domain/battle';
 import type { BattleFieldView, UnitMarker } from './fieldView';
 import { UnitGlyph } from './UnitGlyph';
 import { HitFx } from './HitFx';
+import { CritFx } from './CritFx';
 import { findUnitSheet, integerZoom } from '@/domain/battle';
 import type { AssetManifest } from '@/domain/assets';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
@@ -235,6 +236,9 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
         const at = view.units.find((u) => u.id === e.target)?.pos ?? e.pos;
         return <HitFx key={e.key} effect={e} sheet={sheet} at={at} unitsPerArtPx={unitsPerArtPx} />;
       })}
+      {view.crits.map((c) => (
+        <CritFx key={c.key} pop={c} at={view.units.find((u) => u.id === c.target)?.pos ?? c.pos} />
+      ))}
       {view.flash && (
         <text
           role="presentation"

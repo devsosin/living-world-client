@@ -39,7 +39,7 @@ export interface Unit {
   /** Unlocked signature skill ids, resolved with `catalog.unit_skills`. */
   skills?: string[];
   /** Individual variant (D-045 B); absent on old responses, which read as an ordinary individual. */
-  variant?: Variant;
+  variant?: Variant | null;
 }
 
 /** What the next settlement would cost, and what is missing. */

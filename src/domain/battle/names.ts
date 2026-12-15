@@ -13,6 +13,8 @@ export interface NameSources {
 
 function baseName(u: BattleUnitInfo, src: NameSources): string {
   if (u.is_player) return src.playerName ?? '나';
+  // A notable individual is known by its title ("외눈 늑대"), allies and enemies alike.
+  if (u.variant?.title) return u.variant.title;
   const fromArmy = u.side === 'allied' ? src.army?.find((a) => a.id === u.id)?.name : undefined;
   if (fromArmy) return fromArmy;
   const species = u.appearance?.species;

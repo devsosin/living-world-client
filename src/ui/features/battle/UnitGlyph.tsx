@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { pickCell } from '@/domain/battle';
+import { RARITY_STROKE } from '@/domain/variant';
 import type { UnitMarker } from './fieldView';
 import { spriteTop, type SpriteDraw } from './spriteDraw';
 import { UnitSprite } from './UnitSprite';
@@ -56,6 +57,15 @@ function UnitGlyphView({ unit, nudge, label, onHover, sprite }: GlyphProps) {
       <g transform={`scale(${label.scale})`}>
         {unit.isPlayer && (
           <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
+        )}
+        {unit.variant?.rarity && (
+          <circle
+            data-testid="rarity-ring"
+            r={R * 1.45}
+            fill="none"
+            strokeWidth={0.14}
+            className={RARITY_STROKE[unit.variant.rarity]}
+          />
         )}
         {unit.casting && (
           <circle
@@ -114,6 +124,7 @@ function UnitGlyphView({ unit, nudge, label, onHover, sprite }: GlyphProps) {
           strokeWidth={label.fontSize * 0.24}
           stroke="#0a0a0a"
         >
+          {unit.variant?.mark ? `${unit.variant.mark} ` : ''}
           {unit.level !== undefined ? `Lv${unit.level} ` : ''}
           {unit.label}
           {unit.casting ? ' ✦' : ''}
@@ -147,6 +158,7 @@ function sameGlyph(a: GlyphProps, b: GlyphProps): boolean {
     u.defeated === v.defeated &&
     u.isPlayer === v.isPlayer &&
     u.cooldowns.length > 0 === v.cooldowns.length > 0 &&
+    u.variant?.rarity === v.variant?.rarity &&
     u.description === v.description &&
     a.onHover === b.onHover &&
     a.label.dx === b.label.dx &&

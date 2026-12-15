@@ -31,7 +31,7 @@ export function VariantInfo({
   deviations = false,
 }: {
   unitName: string;
-  variant: Variant | undefined;
+  variant: Variant | null | undefined;
   traitDefs?: readonly UnitTraitDef[];
   deviations?: boolean;
 }) {
