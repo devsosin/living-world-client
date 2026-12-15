@@ -318,20 +318,32 @@
         24
       ],
       "frames": {
-        "marker_player": [
+        "badge_contested": [
           0,
           0
         ],
-        "node_settlement": [
+        "marker_player": [
           24,
           0
         ],
-        "node_stronghold": [
+        "node_dungeon": [
           48,
           0
         ],
-        "node_trade_road": [
+        "node_settlement": [
           72,
+          0
+        ],
+        "node_stronghold": [
+          96,
+          0
+        ],
+        "node_trade_road": [
+          120,
+          0
+        ],
+        "node_wilderness": [
+          144,
           0
         ]
       }
