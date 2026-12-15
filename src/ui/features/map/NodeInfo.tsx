@@ -4,12 +4,10 @@ import { routeTravel } from '@/domain/routeTravel';
 import { formatTravelSeconds } from '@/domain/duration';
 import type { LocationId } from '@/domain/types';
 
-/** Info line for the selected node: its danger and each route out with time and danger. Info only. */
+/** Info for the selected node (shown in the move popup): its danger and each route out with time and danger. Info only. */
 export function NodeInfo({ map, selected }: { map: GameMap; selected: LocationId | null }) {
   const loc = selected ? findLocation(map, selected) : null;
-  if (!loc) {
-    return <p className="text-xs text-neutral-400">노드를 선택하면 주변 경로를 볼 수 있습니다.</p>;
-  }
+  if (!loc) return null;
   const routes = routesAt(map, loc.id);
   return (
     <div aria-live="polite" className="text-xs text-neutral-200">

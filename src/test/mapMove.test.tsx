@@ -96,9 +96,24 @@ describe('map move flow: select → preview → confirm', () => {
     renderMap();
     await tap(36, 74);
     await screen.findByTestId('trail-preview');
-    fireEvent.click(screen.getByRole('button', { name: '선택 취소' }));
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
     expect(screen.queryByTestId('trail-preview')).toBeNull();
     expect(screen.queryByTestId('target')).toBeNull();
+    expect(screen.queryByTestId('move-popup')).toBeNull();
+  });
+
+  it('shows the route info in a popup over the map, closable with Escape', async () => {
+    renderMap();
+    expect(screen.queryByTestId('move-popup')).toBeNull();
+    await tap(36, 74);
+    const popup = await screen.findByRole('dialog', { name: '이동 정보' });
+    // It floats inside the map box, not in the flow below it.
+    expect(popup.parentElement).toBe(
+      screen.getByRole('group', { name: '월드 지도' }).parentElement,
+    );
+    expect(within(popup).getByRole('button', { name: '이동 확인' })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('move-popup')).toBeNull();
   });
 
   it('a newer target replaces the earlier one', async () => {

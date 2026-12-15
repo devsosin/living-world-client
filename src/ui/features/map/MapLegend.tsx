@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { LegendFaction } from '@/domain/territoryView';
 import { styleOf } from './territoryStyle';
 import { NodeGlyph } from './MapSvg';
@@ -17,9 +18,30 @@ interface Props {
   hasContested: boolean;
 }
 
-export function MapLegend({ terrain, factions, hasContested }: Props) {
+/** A small "범례" switch over the map; the legend itself opens as an overlay so the map keeps its height. */
+export function MapLegend(props: Props) {
+  const [open, setOpen] = useState(false);
   return (
-    <ul aria-label="범례" className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-300">
+    <>
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={`min-h-8 rounded-full border bg-neutral-900/90 px-2.5 text-xs ${open ? 'border-amber-300 text-neutral-100' : 'border-neutral-600 text-neutral-300'}`}
+      >
+        범례
+      </button>
+      {open && <LegendList {...props} />}
+    </>
+  );
+}
+
+function LegendList({ terrain, factions, hasContested }: Props) {
+  return (
+    <ul
+      aria-label="범례"
+      className="flex max-h-48 w-full basis-full flex-wrap gap-x-3 gap-y-1 overflow-y-auto rounded border border-neutral-700 bg-neutral-900/90 p-1.5 text-xs text-neutral-300"
+    >
       {ENTRIES.map(([shape, fill]) => (
         <li key={shape} className="flex items-center gap-1">
           <svg viewBox="-5 -5 10 10" width="12" height="12" aria-hidden="true">

@@ -19,14 +19,16 @@ const MAX_FIT_ZOOM = 5;
  * Returns refs for the `<svg>` and the zoomed `<g>`, the zoom factor and screen px per map unit
  * at zoom 1 (both needed by the label layout).
  */
-export function useMapZoom(fitPoints: MapPoint[]) {
+export function useMapZoom(fitPoints: MapPoint[], onTransform?: () => void) {
   const svgRef = useRef<SVGSVGElement>(null);
   const layerRef = useRef<SVGGElement>(null);
   const behaviorRef = useRef<ZoomBehavior<SVGSVGElement, unknown> | null>(null);
   const pointsRef = useRef(fitPoints);
+  const onTransformRef = useRef(onTransform);
   useEffect(() => {
     pointsRef.current = fitPoints;
-  }, [fitPoints]);
+    onTransformRef.current = onTransform;
+  }, [fitPoints, onTransform]);
   const [k, setK] = useState(1);
   const [pxPerUnit, setPxPerUnit] = useState(3);
 
@@ -59,6 +61,7 @@ export function useMapZoom(fitPoints: MapPoint[]) {
         layer.setAttribute('transform', event.transform.toString());
         layer.style.setProperty('--k', String(event.transform.k));
         setK(Math.round(event.transform.k * 20) / 20);
+        onTransformRef.current?.();
       });
     behaviorRef.current = behavior;
     // Double click/tap must not zoom: a second tap is a new target.
