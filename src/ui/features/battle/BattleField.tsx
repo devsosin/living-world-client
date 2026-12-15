@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { Vec2 } from '@/domain/battle';
 import type { BattleFieldView } from './fieldView';
 import { UnitGlyph } from './UnitGlyph';
+import { HitFx } from './HitFx';
+import { findUnitSheet, integerZoom } from '@/domain/battle';
+import { useAssetManifest } from '@/ui/hooks/assetsContext';
 import { layoutLabels } from './labelLayout';
 
 import { pointToMap } from './pointToMap';
@@ -47,6 +50,10 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
   const { width, height, fleeZoneWidth: z } = view;
   const { ref, px } = usePxPerUnit(width, height);
   const [hover, setHover] = useState<number | null>(null);
+  const manifest = useAssetManifest();
+  const artPx = manifest?.artPxPerUnit ?? 16;
+  // Whole screen pixels per art pixel (crisp, square pixels), as map units per art pixel.
+  const unitsPerArtPx = integerZoom(px, artPx) / (px > 0 ? px : artPx);
   const fontSize = px > 0 ? Math.max(BASE_LABEL_UNITS, MIN_LABEL_PX / px) : BASE_LABEL_UNITS;
   const glyphScale = px > 0 ? Math.max(1, MIN_BODY_PX / (BODY_UNITS * px)) : 1;
   const labels = useMemo(
@@ -121,6 +128,10 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           key={u.id}
           unit={u}
           onHover={setHover}
+          sprite={(() => {
+            const sheet = findUnitSheet(manifest, u.appearance, u.isPlayer);
+            return sheet ? { sheet, unitsPerArtPx } : null;
+          })()}
           label={{
             dy: labels.get(u.id)?.dy ?? 0,
             dx: labels.get(u.id)?.dx ?? 0,
@@ -130,6 +141,12 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           }}
         />
       ))}
+      {view.effects.map((e) => {
+        const sheet = manifest?.fx?.[e.id];
+        if (!sheet) return null;
+        const at = view.units.find((u) => u.id === e.target)?.pos ?? e.pos;
+        return <HitFx key={e.key} effect={e} sheet={sheet} at={at} unitsPerArtPx={unitsPerArtPx} />;
+      })}
       {view.flash && (
         <text
           role="presentation"

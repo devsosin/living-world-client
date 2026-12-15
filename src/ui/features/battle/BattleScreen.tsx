@@ -39,9 +39,12 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   const view = useMemo(
     () =>
       sample
-        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts, names)
+        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts, names, {
+            history: frames.map((f) => f.frame),
+            tickMs: start.tick_ms,
+          })
         : null,
-    [start, sample, tameAttempts, names],
+    [start, sample, tameAttempts, names, frames],
   );
   const log = useBattleLog(start, current, names);
   const growth = useBattleGrowth(start.battle_id);
