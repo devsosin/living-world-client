@@ -7,3 +7,4 @@ export * from './timing';
 export * from './types';
 export * from './rewards';
 export * from './timeline';
+export * from './growthSummary';

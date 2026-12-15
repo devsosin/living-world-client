@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { PendingNotice } from './PendingNotice';
 import {
   rewardLines,
@@ -72,10 +72,12 @@ interface Props {
   /** An enemy was seen fleeing during this battle (from frames; the result has no flag). */
   fledEnemies?: boolean;
   onDismiss: () => void;
+  /** Extra sections the server confirmed after the fight (monster growth). */
+  children?: ReactNode;
 }
 
 /** What the server confirmed at the end. Nothing here is computed on the client. */
-export function BattleResult({ end, fledEnemies = false, onDismiss }: Props) {
+export function BattleResult({ end, fledEnemies = false, onDismiss, children }: Props) {
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => button.current?.focus(), []);
   return (
@@ -90,6 +92,7 @@ export function BattleResult({ end, fledEnemies = false, onDismiss }: Props) {
       </h2>
       <Details result={end.result} fledEnemies={fledEnemies} />
       <Tamed tamed={end.tamed} />
+      {children}
       {end.tamed.length > 0 && <PendingNotice />}
       <button
         ref={button}
