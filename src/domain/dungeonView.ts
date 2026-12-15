@@ -1,7 +1,8 @@
 import type { ActionId } from './actions';
 import type { WorldEvent } from './events';
 import { formatDuration } from './duration';
-import { itemName, skillName } from './labels';
+import type { Catalog } from './items';
+import { itemLabel, skillName } from './labels';
 import type { DungeonChoice, DungeonEntrance, DungeonRun, DungeonSummary } from './places';
 import type { WorldSnapshot } from './snapshot';
 
@@ -137,7 +138,10 @@ const RESULT_TEXT: Record<string, string> = {
 };
 
 /** Lines of the current run's room log (entered, resolved, loot), oldest first. */
-export function runLog(events: readonly WorldEvent[]): { seq: number; text: string }[] {
+export function runLog(
+  events: readonly WorldEvent[],
+  catalog?: Catalog,
+): { seq: number; text: string }[] {
   let start = -1;
   events.forEach((e, i) => {
     if (e.kind === 'dungeon_entered') start = i;
@@ -149,7 +153,10 @@ export function runLog(events: readonly WorldEvent[]): { seq: number; text: stri
     else if (e.kind === 'dungeon_room_resolved')
       out.push({ seq: e.seq, text: e.text || RESULT_TEXT[e.payload.result] || '' });
     else if (e.kind === 'item_gained' && e.payload.source === 'dungeon_room')
-      out.push({ seq: e.seq, text: `${itemName(e.payload.item)} ×${e.payload.count} 획득` });
+      out.push({
+        seq: e.seq,
+        text: `${itemLabel(catalog, e.payload.item)} ×${e.payload.count} 획득`,
+      });
   }
   return out.filter((l) => l.text);
 }
@@ -166,6 +173,9 @@ export function lastOutcome(events: readonly WorldEvent[]): DungeonOutcome | nul
   return null;
 }
 
+const skillLabel = (catalog: Catalog | undefined, id: string) =>
+  catalog?.skills.find((s) => s.id === id)?.name ?? skillName(id);
+
 export interface SummaryView {
   cleared: boolean;
   title: string;
@@ -180,7 +190,7 @@ export interface SummaryView {
  * The end-of-run summary. A payload without `summary` (old events) falls back to the reward list.
  * `now` is game seconds (interpolated by the caller) for the cooldown countdown.
  */
-export function summaryView(outcome: DungeonOutcome, now: number): SummaryView {
+export function summaryView(outcome: DungeonOutcome, now: number, catalog?: Catalog): SummaryView {
   const cleared = outcome.kind === 'dungeon_cleared';
   const sum: DungeonSummary | undefined = outcome.payload.summary;
   const items = sum ? sum.items : outcome.kind === 'dungeon_cleared' ? outcome.payload.rewards : [];
@@ -195,8 +205,10 @@ export function summaryView(outcome: DungeonOutcome, now: number): SummaryView {
           { label: '골드', value: `+${sum.gold}` },
         ]
       : [],
-    items: items.map((i) => `${itemName(i.item)} ×${i.count}`),
-    skills: (sum?.skill_changes ?? []).map((c) => `${skillName(c.skill)} ${c.from} → ${c.to}`),
+    items: items.map((i) => `${itemLabel(catalog, i.item)} ×${i.count}`),
+    skills: (sum?.skill_changes ?? []).map(
+      (c) => `${skillLabel(catalog, c.skill)} ${c.from} → ${c.to}`,
+    ),
     cooldown: !cleared
       ? null
       : sum?.cooldown_until_seconds === undefined

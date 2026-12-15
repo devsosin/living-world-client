@@ -66,7 +66,7 @@ export function DungeonScreen({ run, className }: { run: DungeonRun; className?:
   const { submit, pending, rejection } = useGuardedSubmit();
   const [leaving, setLeaving] = useState(false);
   const logEnd = useRef<HTMLLIElement>(null);
-  const lines = runLog(log);
+  const lines = runLog(log, data?.catalog);
   useEffect(() => {
     logEnd.current?.scrollIntoView?.({ block: 'nearest' });
   }, [lines.length]);

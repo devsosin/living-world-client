@@ -24,7 +24,7 @@ export function DungeonSummary({
     dataUpdatedAt,
     true,
   );
-  const v = summaryView(outcome, now);
+  const v = summaryView(outcome, now, data?.catalog);
   return (
     <section
       role="dialog"
