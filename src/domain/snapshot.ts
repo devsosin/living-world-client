@@ -36,6 +36,8 @@ export interface WorldSnapshot {
   world?: WorldView;
   /** PHASE 1 surroundings; replaced by `nearby_updated` without bumping `seq`/`state_version`. */
   nearby?: Nearby;
+  /** Codex discovery revision; when it changes the codex lists are read again. Absent on old servers. */
+  codex_rev?: number;
   /** PHASE 2: definitions of the items and the discovered skills the client may name. */
   catalog?: Catalog;
   pending_loot?: PendingLootEntry[];

@@ -1,6 +1,7 @@
 import type { AssetManifest } from '@/domain/assets';
 import type { BattleInputAccepted, BattleInputDraft, BattleMessage } from '@/domain/battle';
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
+import type { CodexIndex, CodexTable, CodexTableId } from '@/domain/codex';
 import type { MapPoint } from '@/domain/map';
 import type { Nearby } from '@/domain/nearby';
 import type { MoveMode, PathPreview } from '@/domain/path';
@@ -39,6 +40,9 @@ export interface ApiPort {
    * repeat). A target with no way throws `ApiError` with code `UNREACHABLE`.
    */
   previewPath(target: MapPoint, mode?: MoveMode, signal?: AbortSignal): Promise<PathPreview>;
+  /** Read-only codex (design/27): discovered entries only. Never changes state. */
+  getCodexIndex(): Promise<CodexIndex>;
+  getCodexTable(table: CodexTableId): Promise<CodexTable>;
   submitBattleInput(
     battleId: number,
     input: BattleInputDraft,

@@ -1,6 +1,7 @@
 import type { ApiPort } from '@/application/ports';
 import { ApiError } from '@/application/errors';
 import { newUuid } from './uuid';
+import { decodeCodexIndex, decodeCodexTable } from './decodeCodex';
 import {
   decodeAccepted,
   decodePathPreview,
@@ -61,6 +62,12 @@ export function createHttpApi(worldId: string): ApiPort {
     async previewPath(target, mode = 'walk', signal) {
       const query = new URLSearchParams({ x: String(target.x), y: String(target.y), mode });
       return decodePathPreview(await apiFetch(`${base}/path_preview?${query}`, { signal }));
+    },
+    async getCodexIndex() {
+      return decodeCodexIndex(await apiFetch('/codex'));
+    },
+    async getCodexTable(table) {
+      return decodeCodexTable(await apiFetch(`/codex/${encodeURIComponent(table)}`));
     },
     async submitBattleInput(battleId, input, idempotencyKey = newUuid()) {
       const body = JSON.stringify({
