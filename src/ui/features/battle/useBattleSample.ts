@@ -8,6 +8,10 @@ import { sampleFrames, TickClock, type Sample, type TimedFrame } from '@/domain/
  * sample only chooses which two real frames to blend and how far. Null until a frame exists.
  * Without a sample yet the newest frame is shown. One instance per battle (the caller remounts on a new `battle_id`).
  */
+/** The picture is redrawn at most this often (about 30 per second): twice the frame rate of a blend
+ * that moves a unit a fraction of a pixel looks the same and costs the main thread twice as much. */
+const MIN_REDRAW_MS = 30;
+
 export function useBattleSample(frames: readonly TimedFrame[], tickMs: number): Sample | null {
   const latest = useRef(frames);
   useEffect(() => {
@@ -18,14 +22,18 @@ export function useBattleSample(frames: readonly TimedFrame[], tickMs: number): 
   useEffect(() => {
     const clock = new TickClock(tickMs);
     let id = 0;
+    let drawn = -Infinity;
     const loop = () => {
+      id = requestAnimationFrame(loop);
+      const now = performance.now();
+      if (now - drawn < MIN_REDRAW_MS) return;
+      drawn = now;
       const buffer = latest.current;
       for (const f of buffer) clock.push(f.frame.tick, f.at); // older ticks are ignored
-      const tick = clock.renderTick(performance.now());
+      const tick = clock.renderTick(now);
       const next = tick === null ? null : sampleFrames(buffer, tick);
       // Same picture as the last one (waiting on the newest frame): do not re-render.
       setSample((prev) => (sameSample(prev, next) ? prev : next));
-      id = requestAnimationFrame(loop);
     };
     id = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(id);

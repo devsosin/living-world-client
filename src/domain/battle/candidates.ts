@@ -3,16 +3,21 @@ import type { BattleErrorCode } from './errors';
 import type { BattleInputDraft } from './input';
 
 /**
- * One in-battle action the server offers the player right now, with whether it can be used.
- * The client never works this out itself (range, MP and cooldown are the server's rules); it only
- * shows `enabled` / `reason`. Carried in each frame as `available_actions` (PHASE 0 hypothesis,
- * the server does not send it yet; see the PR notes).
+ * One in-battle action (a skill, or taming) the server offers the player right now, with whether it
+ * can be used: ONE entry per skill, not per target. The client never works this out itself (range,
+ * MP and cooldown are the server's rules); it only shows `enabled` / `reason`. Carried in each frame
+ * as `available_actions`, and in the snapshot's frame.
  */
 export interface BattleActionCandidate {
   action_id: 'use_skill' | 'tame';
   /** For `use_skill`. */
   skill_id?: string;
-  target_id?: EntityId;
+  /**
+   * Foes this action can be used on right now (the server checked range, MP, cooldown for each).
+   * Empty for a skill without a target (guard). The client picks one when the button is pressed.
+   */
+  targets?: EntityId[];
+  /** For a targeted action: at least one foe in `targets`. */
   enabled: boolean;
   /** Why it is disabled; only the server's codes plus `NOT_TAMEABLE`. */
   reason?: BattleErrorCode | 'NOT_TAMEABLE';
@@ -34,14 +39,18 @@ export const BATTLE_REASON_TEXT: Record<string, string> = {
 export const reasonText = (code: string | null | undefined): string =>
   (code && BATTLE_REASON_TEXT[code]) || '입력이 거절되었다';
 
-/** The input a candidate stands for; the caller sends it only when `enabled`. */
-export function draftOf(c: BattleActionCandidate): BattleInputDraft | null {
+/**
+ * The input a candidate stands for, aimed at `target` (chosen by the caller from `c.targets`); the
+ * caller sends it only when `enabled`. A skill without targets (guard) takes none.
+ */
+export function draftOf(c: BattleActionCandidate, target?: EntityId): BattleInputDraft | null {
   if (c.action_id === 'tame') {
-    return c.target_id === undefined ? null : { action_id: 'tame', target_id: c.target_id };
+    return target === undefined ? null : { action_id: 'tame', target_id: target };
   }
-  return c.skill_id
-    ? { action_id: 'use_skill', skill_id: c.skill_id, target_id: c.target_id }
-    : null;
+  if (!c.skill_id) return null;
+  return target === undefined
+    ? { action_id: 'use_skill', skill_id: c.skill_id }
+    : { action_id: 'use_skill', skill_id: c.skill_id, target_id: target };
 }
 
 /** Keyboard shortcut per skill/tame, in button order. */

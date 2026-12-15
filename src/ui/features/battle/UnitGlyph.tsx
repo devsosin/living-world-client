@@ -1,3 +1,5 @@
+import { memo } from 'react';
+import { pickCell } from '@/domain/battle';
 import type { UnitMarker } from './fieldView';
 import { spriteTop, type SpriteDraw } from './spriteDraw';
 import { UnitSprite } from './UnitSprite';
@@ -32,7 +34,7 @@ interface GlyphProps {
   sprite?: SpriteDraw | null;
 }
 
-export function UnitGlyph({ unit, label, onHover, sprite }: GlyphProps) {
+function UnitGlyphView({ unit, label, onHover, sprite }: GlyphProps) {
   const [x, y] = unit.pos;
   const onCooldown = unit.cooldowns.length > 0;
   return (
@@ -120,3 +122,39 @@ export function UnitGlyph({ unit, label, onHover, sprite }: GlyphProps) {
     </g>
   );
 }
+
+/** The animation cell a unit's sprite shows now: while it stays the same, the sprite needs no redraw. */
+const cellKey = ({ unit, sprite }: GlyphProps): string => {
+  if (!sprite) return '';
+  const cell = pickCell(sprite.sheet, unit.animation ?? { state: unit.state, sinceMs: 0 });
+  return cell ? `${cell.name}:${cell.col}:${cell.row}` : '';
+};
+
+function sameGlyph(a: GlyphProps, b: GlyphProps): boolean {
+  const [u, v] = [a.unit, b.unit];
+  return (
+    u.id === v.id &&
+    u.pos[0] === v.pos[0] &&
+    u.pos[1] === v.pos[1] &&
+    u.hpRatio === v.hpRatio &&
+    u.state === v.state &&
+    u.casting === v.casting &&
+    u.fleeing === v.fleeing &&
+    u.defeated === v.defeated &&
+    u.isPlayer === v.isPlayer &&
+    u.cooldowns.length > 0 === v.cooldowns.length > 0 &&
+    u.description === v.description &&
+    a.onHover === b.onHover &&
+    a.label.dx === b.label.dx &&
+    a.label.dy === b.label.dy &&
+    a.label.scale === b.label.scale &&
+    a.label.fontSize === b.label.fontSize &&
+    a.label.visible === b.label.visible &&
+    a.sprite?.sheet === b.sprite?.sheet &&
+    a.sprite?.unitsPerArtPx === b.sprite?.unitsPerArtPx &&
+    cellKey(a) === cellKey(b)
+  );
+}
+
+/** Memoised: of 20+ units only those that moved or changed look re-render each display frame. */
+export const UnitGlyph = memo(UnitGlyphView, sameGlyph);
