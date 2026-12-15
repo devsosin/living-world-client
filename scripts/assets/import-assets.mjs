@@ -146,7 +146,9 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}) {
 }
 
 /**
- * Runs the import. opts: {docsDir, outDir, palette?, skillIcons?, dryRun?, log?, mapFile?}
+ * Runs the import. opts: {docsDir, outDir, palette?, skillIcons?, dryRun?, log?, mapFile?, allowBox?, only?}
+ * Outputs that only a box average could produce (no pixel grid found) are skipped with a warning unless `allowBox`.
+ * `only` ('group/id' list) limits the run; a selected icon re-packs its whole group so the atlas stays complete.
  * Icon groups become one atlas PNG each; everything else stays a single file.
  * @returns {{counts:Record<string,number>, errors:number, manifest:object, createdHashes:Array<[string,string]>}}
  */
@@ -166,7 +168,18 @@ export function runImport(opts) {
   const table = opts.skillIcons ? JSON.parse(readFileSync(opts.skillIcons, 'utf8')) : {};
   const created = [];
   const palette = opts.palette ? parseGpl(readFileSync(opts.palette, 'utf8')) : null;
-  const counts = { written: 0, unchanged: 0, skipped: 0, errors: 0 };
+  const counts = { written: 0, unchanged: 0, skipped: 0, skippedBox: 0, errors: 0 };
+  const only = opts.only?.length ? new Set(opts.only) : null;
+  if (only) {
+    for (const k of only)
+      if (!assets.some((a) => `${a.group}/${a.id}` === k))
+        throw new Error(`--only: unknown asset ${k}`);
+  }
+  const onlyGroups = new Set(
+    assets
+      .filter((a) => only?.has(`${a.group}/${a.id}`) && a.kind === 'icon' && !a.plain)
+      .map((a) => a.group),
+  );
   const byKey = new Map(assets.map((a) => [`${a.group}/${a.id}`, a]));
   const packs = {}; // group -> [{name, img}]
   const frameSize = {};
@@ -206,6 +219,7 @@ export function runImport(opts) {
     const srcPath = join(srcDir, a.group, `${a.id}.png`);
     const label = `${a.group}/${a.id}`;
     a.outPath = atlased ? null : a.save;
+    if (only && !only.has(label) && !(atlased && onlyGroups.has(a.group))) continue;
     if (!existsSync(srcPath)) {
       counts.skipped++;
       continue;
@@ -241,9 +255,16 @@ export function runImport(opts) {
       }
       if (plan.kind === 'scale') {
         const r = downscale(img, a.size, atlased ? 'icon' : 'sheet');
+        if (r.warn) log(`warn  ${label}: ${r.warn}`);
+        if (r.method === 'box' && !opts.allowBox) {
+          log(
+            `skip  ${label}: box average only (no pixel grid); not written (use --allow-box to force)`,
+          );
+          counts.skippedBox++;
+          continue;
+        }
         img = r.img;
         method = r.method;
-        if (r.warn) log(`warn  ${label}: ${r.warn}`);
       }
       img = binarizeAlpha(img);
       if (palette) img = mapPalette(img, palette);
@@ -268,7 +289,15 @@ export function runImport(opts) {
 
   // One atlas per icon group. skill_generic (a fixed name) goes last; every other frame is sorted by name.
   // For skills the name is the hash, so the order carries no skill id.
-  const atlases = {};
+  // With --only, groups that were not re-packed keep their manifest entry.
+  const atlases =
+    only && existsSync(join(outDir, 'manifest.json'))
+      ? Object.fromEntries(
+          Object.entries(
+            JSON.parse(readFileSync(join(outDir, 'manifest.json'), 'utf8')).icons ?? {},
+          ).filter(([g]) => !onlyGroups.has(g)),
+        )
+      : {};
   for (const group of Object.keys(packs).sort()) {
     const frames = packs[group].sort(byName);
     const generic = frames.findIndex((f) => f.name === GENERIC_SKILL);
@@ -307,7 +336,7 @@ export function runImport(opts) {
     writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   }
   log(
-    `done: ${counts.written} written, ${counts.unchanged} unchanged, ${counts.skipped} skipped (no original), ${counts.errors} errors`,
+    `done: ${counts.written} written, ${counts.unchanged} unchanged, ${counts.skipped} skipped (no original), ${counts.skippedBox} skipped (box only), ${counts.errors} errors`,
   );
   return { counts, errors: counts.errors, manifest, createdHashes: created };
 }
@@ -320,6 +349,12 @@ function parseArgs(args) {
     else if (a === '--out') o.outDir = args[++i];
     else if (a === '--palette') o.palette = args[++i];
     else if (a === '--skill-icons') o.skillIcons = args[++i];
+    else if (a === '--only')
+      o.only = args[++i]
+        .split(',')
+        .map((x) => x.trim())
+        .filter(Boolean);
+    else if (a === '--allow-box') o.allowBox = true;
     else if (a === '--dry-run') o.dryRun = true;
     else if (a === '-h' || a === '--help') o.help = true;
     else throw new Error(`unknown option: ${a}`);
@@ -327,11 +362,13 @@ function parseArgs(args) {
   return o;
 }
 
-const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--skill-icons <file.json>] [--dry-run]
+const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--skill-icons <file.json>] [--only <group/id,...>] [--allow-box] [--dry-run]
   --docs     docs repository (default: $LW_DOCS_DIR or ../docs)
   --out      output folder (default: public/assets)
   --palette  GIMP palette to map colours to (no dithering); without it colours are left as they are
   --skill-icons  server table {skill id: icon hash} (read only); new hashes are printed and kept in .asset-import/
+  --only     process only these assets (icons re-pack their whole group)
+  --allow-box  also write outputs made by box averaging (blurry; default: skip with a warning)
   --dry-run  report only, write nothing`;
 
 if (argv[1] && import.meta.url === pathToFileURL(resolve(argv[1])).href) {
