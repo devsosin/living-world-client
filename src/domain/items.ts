@@ -25,6 +25,8 @@ export interface ItemDef {
   rarity?: Rarity;
   required_level?: number;
   bonus?: Stats;
+  /** Flavor text; absent until the server sends one. */
+  description?: string;
 }
 
 export interface Equipment {

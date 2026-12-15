@@ -3,6 +3,7 @@ import { itemLabel } from '@/domain/labels';
 import type { Catalog, PendingLootEntry } from '@/domain/items';
 import { itemById } from '@/domain/bagView';
 import { ItemIcon } from '@/ui/common/ItemIcon';
+import { ItemHint } from '@/ui/common/ItemHint';
 
 interface Props {
   loot: readonly PendingLootEntry[];
@@ -26,10 +27,10 @@ export function PendingLoot({ loot, catalog, offered, bagFull, busy, onSubmit }:
             key={l.item}
             className="flex items-center justify-between gap-2 rounded bg-neutral-800 px-2 py-1 text-sm"
           >
-            <span className="flex items-center gap-1">
+            <ItemHint def={itemById(catalog, l.item)} count={l.count}>
               <ItemIcon def={itemById(catalog, l.item)} />
               {itemLabel(catalog, l.item)} ×{l.count}
-            </span>
+            </ItemHint>
             <button
               type="button"
               disabled={busy || !offered.includes('claim_loot')}
