@@ -1,0 +1,41 @@
+GIMP Palette
+Name: Living World 32 (DawnBringer 32)
+Columns: 8
+# DawnBringer 32 (DB32) by Richard "DawnBringer" Fhager, 2010 (Pixel Joint).
+# Source: https://lospec.com/palette-list/dawnbringer-32 (hex values as listed there).
+# Licence: no explicit licence text is published; widely shared as free to use (colour values are
+#   not copyrightable). Credit DawnBringer. Re-check before a commercial release.
+# Project rule: one shared palette, no dithering; magenta #FF00FF is not in it (chroma key).
+# Owner decision 2026-12-15 (design/25). A custom palette would replace this file.
+  0   0   0	db32-00 #000000
+ 34  32  52	db32-01 #222034
+ 69  40  60	db32-02 #45283C
+102  57  49	db32-03 #663931
+143  86  59	db32-04 #8F563B
+223 113  38	db32-05 #DF7126
+217 160 102	db32-06 #D9A066
+238 195 154	db32-07 #EEC39A
+251 242  54	db32-08 #FBF236
+153 229  80	db32-09 #99E550
+106 190  48	db32-10 #6ABE30
+ 55 148 110	db32-11 #37946E
+ 75 105  47	db32-12 #4B692F
+ 82  75  36	db32-13 #524B24
+ 50  60  57	db32-14 #323C39
+ 63  63 116	db32-15 #3F3F74
+ 48  96 130	db32-16 #306082
+ 91 110 225	db32-17 #5B6EE1
+ 99 155 255	db32-18 #639BFF
+ 95 205 228	db32-19 #5FCDE4
+203 219 252	db32-20 #CBDBFC
+255 255 255	db32-21 #FFFFFF
+155 173 183	db32-22 #9BADB7
+132 126 135	db32-23 #847E87
+105 106 106	db32-24 #696A6A
+ 89  86  82	db32-25 #595652
+118  66 138	db32-26 #76428A
+172  50  50	db32-27 #AC3232
+217  87  99	db32-28 #D95763
+215 123 186	db32-29 #D77BBA
+143 151  74	db32-30 #8F974A
+138 111  48	db32-31 #8A6F30

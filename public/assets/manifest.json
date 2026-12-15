@@ -3,6 +3,7 @@
   "scale": {
     "art_px_per_map_unit": 16
   },
+  "palette": "palette/living-world-32.gpl",
   "sprites": {
     "monsters": {
       "wolf": {
@@ -190,16 +191,20 @@
           128,
           0
         ],
-        "mana_potion": [
+        "hunting_bow": [
           160,
           0
         ],
-        "orc_fang": [
+        "item_generic_consumable": [
           192,
           0
         ],
-        "worn_sword": [
+        "mana_potion": [
           224,
+          0
+        ],
+        "orc_fang": [
+          256,
           0
         ]
       }
