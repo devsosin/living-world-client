@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { ActionDraft } from '@/domain/actions';
 import { itemName } from '@/domain/labels';
-import { bulkPreview, buyRows, ratePercent, sellPrice, sellRows } from '@/domain/shopView';
+import { bulkPreview, buyRows, ratePercent, sellRows } from '@/domain/shopView';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -206,7 +206,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
             {offered.includes('sell_bulk') && (
               <ConfirmToggle
                 label={`재료 전부 팔기 (약 ${bulk.total} G)`}
-                confirmLabel={`확인 · 약 ${bulk.total} G`}
+                confirmLabel="확인"
                 asking={sellAsk === BULK}
                 disabled={pending}
                 onAsk={() => setSellAsk(BULK)}
@@ -222,7 +222,6 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
               {sellRows(data).map((r, i) => {
                 const n = Math.min(count, r.count);
                 const name = r.def?.name ?? itemName(r.item);
-                const total = sellPrice(r.def, n, shop.sell_rate);
                 return (
                   <li
                     key={`${i}:${r.item}`}
@@ -235,7 +234,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
                     <Gold amount={r.unit} small className="tabular-nums text-sm" />
                     <ConfirmToggle
                       label="판매"
-                      confirmLabel={`확인 · ${total} G`}
+                      confirmLabel="확인"
                       asking={sellAsk === `${i}:${r.item}`}
                       disabled={pending || !offered.includes('sell_item')}
                       onAsk={() => setSellAsk(`${i}:${r.item}`)}

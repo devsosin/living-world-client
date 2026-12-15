@@ -105,7 +105,7 @@ describe('ShopSheet (CLT-104)', () => {
     const gold = mockWorld.snapshot().character.gold;
     await userEvent.click(sheet.getByRole('button', { name: /재료 전부 팔기/ }));
     expect(mockWorld.snapshot().character.gold).toBe(gold);
-    await userEvent.click(sheet.getByRole('button', { name: /^확인 · 약 \d+ G$/ }));
+    await userEvent.click(sheet.getByRole('button', { name: '확인' }));
     await waitFor(() => expect(mockWorld.snapshot().character.gold).toBeGreaterThan(gold));
   });
 
@@ -150,12 +150,12 @@ describe('ShopSheet (CLT-104)', () => {
       const [row] = rows(sheet);
       await userEvent.click(within(row!).getByRole('button', { name: '판매' }));
       expect(sheet.queryByRole('alertdialog')).toBeNull();
-      expect(within(row!).getByRole('button', { name: /^확인 · \d+ G$/ })).toBeVisible();
+      expect(within(row!).getByRole('button', { name: '확인' })).toBeVisible();
       await userEvent.click(within(row!).getByRole('button', { name: '취소' }));
       expect(within(row!).getByRole('button', { name: '판매' })).toBeVisible();
       expect(mockWorld.snapshot().character.gold).toBe(gold);
       await userEvent.click(within(row!).getByRole('button', { name: '판매' }));
-      await userEvent.click(within(row!).getByRole('button', { name: /^확인 · / }));
+      await userEvent.click(within(row!).getByRole('button', { name: '확인' }));
       await waitFor(() => expect(mockWorld.snapshot().character.gold).toBeGreaterThan(gold));
     });
 
@@ -173,19 +173,12 @@ describe('ShopSheet (CLT-104)', () => {
       expect(sheet.queryByRole('button', { name: '취소' })).toBeNull();
     });
 
-    it('follows the quantity field in the 확인 price', async () => {
+    it('shows no amount on 확인', async () => {
       withLoot();
       const sheet = await openSell();
       const [row] = rows(sheet);
       await userEvent.click(within(row!).getByRole('button', { name: '판매' }));
-      const one = within(row!).getByRole('button', { name: /^확인 · / }).textContent;
-      await userEvent.clear(sheet.getByLabelText('수량'));
-      await userEvent.type(sheet.getByLabelText('수량'), '2');
-      // Changing the quantity closes the confirm; open again and compare.
-      await userEvent.click(within(row!).getByRole('button', { name: '판매' }));
-      const two = within(row!).getByRole('button', { name: /^확인 · / }).textContent;
-      const g = (t: string | null) => Number(/(\d+) G/.exec(t ?? '')?.[1]);
-      expect(g(two)).toBeGreaterThanOrEqual(g(one));
+      expect(within(row!).getByRole('button', { name: '확인' }).textContent).toBe('확인');
     });
   });
 });
