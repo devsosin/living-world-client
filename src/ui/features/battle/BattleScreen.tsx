@@ -68,6 +68,9 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
     ? { defs: snapshot.catalog.skills, stats: checkedStats(snapshot.character) }
     : undefined;
   const active = phase === 'active';
+  // A fight in a dungeon room: the field is the dungeon's and the result goes back to the run.
+  const inDungeon = start.setting?.terrain === 'dungeon';
+  const boss = inDungeon && snapshot?.dungeon?.current_room.kind === 'boss';
   const buttons = useMemo(
     () => buildControls(start, current, playerId, skills),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- skills is rebuilt each render; its source objects are the real deps
@@ -85,11 +88,18 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
 
   return (
     <section aria-label="전투 화면" className={`relative flex min-h-0 flex-col ${className ?? ''}`}>
+      {inDungeon && (
+        <p
+          className={`px-3 pt-2 text-sm font-semibold ${boss ? 'text-red-300' : 'text-neutral-300'}`}
+        >
+          {boss ? '던전 · 우두머리 전투' : '던전 · 전투'}
+        </p>
+      )}
       <div className="relative min-h-0 flex-1 p-2">
         <LiveField start={start} names={names} moveTarget={controls.target} onMoveTo={onMoveTo} />
         {phase === 'ended' && end && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
-            <BattleResult end={end} fledEnemies={fledSeen} onDismiss={clear}>
+            <BattleResult end={end} fledEnemies={fledSeen} inDungeon={inDungeon} onDismiss={clear}>
               <GrowthSummary
                 rows={growth}
                 army={snapshot?.army.units ?? []}

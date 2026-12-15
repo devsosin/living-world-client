@@ -6,8 +6,11 @@ import {
   entryView,
   formatGameSpan,
   isRetryChoice,
+  lastOutcome,
   roomKindLabel,
   runLog,
+  summaryView,
+  type DungeonOutcome,
 } from './dungeonView';
 import type { WorldEvent } from './events';
 import type { DungeonRun } from './places';
@@ -108,5 +111,58 @@ describe('dungeonView', () => {
       '함정을 풀었다.',
       expect.stringContaining('2'),
     ]);
+  });
+
+  it('finds the outcome only until the next entry', () => {
+    const cleared = ev(5, { kind: 'dungeon_cleared', payload: { dungeon_id: 'a', rewards: [] } });
+    expect(lastOutcome([cleared])).toBe(cleared);
+    expect(
+      lastOutcome([
+        cleared,
+        ev(6, { kind: 'dungeon_entered', payload: { dungeon_id: 'a', name: 'a' } }),
+      ]),
+    ).toBeNull();
+  });
+
+  it('summarises a clear with cooldown and a failure without', () => {
+    const cleared = ev(5, {
+      kind: 'dungeon_cleared',
+      payload: {
+        dungeon_id: 'a',
+        rewards: [],
+        summary: {
+          rooms_cleared: 6,
+          exp: 410,
+          gold: 38,
+          items: [{ item: 'bone', count: 3 }],
+          skill_changes: [{ skill: 'scouting', from: 1, to: 2 }],
+          cooldown_until_seconds: 172800,
+        },
+      },
+    }) as DungeonOutcome;
+    const v = summaryView(cleared, 0);
+    expect(v.cleared).toBe(true);
+    expect(v.rows.map((r) => r.value)).toEqual(['6개', '+410', '+38']);
+    expect(v.skills[0]).toContain('1 → 2');
+    expect(v.cooldown).toBe('재입장까지 게임 2일');
+    expect(summaryView(cleared, 200000).cooldown).toBe('다시 입장할 수 있습니다.');
+    const failed = ev(6, {
+      kind: 'dungeon_failed',
+      payload: {
+        dungeon_id: 'a',
+        summary: { rooms_cleared: 2, exp: 36, gold: 9, items: [], skill_changes: [] },
+      },
+    }) as DungeonOutcome;
+    expect(summaryView(failed, 0)).toMatchObject({ cleared: false, cooldown: null });
+  });
+
+  it('falls back to rewards when a clear carries no summary', () => {
+    const old = ev(5, {
+      kind: 'dungeon_cleared',
+      payload: { dungeon_id: 'a', rewards: [{ item: 'miner_pick', count: 1 }] },
+    }) as DungeonOutcome;
+    const v = summaryView(old, 0);
+    expect(v.rows).toEqual([]);
+    expect(v.items).toHaveLength(1);
   });
 });

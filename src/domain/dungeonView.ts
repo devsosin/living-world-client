@@ -1,8 +1,8 @@
 import type { ActionId } from './actions';
 import type { WorldEvent } from './events';
 import { formatDuration } from './duration';
-import { itemName } from './labels';
-import type { DungeonChoice, DungeonEntrance, DungeonRun } from './places';
+import { itemName, skillName } from './labels';
+import type { DungeonChoice, DungeonEntrance, DungeonRun, DungeonSummary } from './places';
 import type { WorldSnapshot } from './snapshot';
 
 const KIND_LABEL: Record<string, string> = {
@@ -142,4 +142,57 @@ export function runLog(events: readonly WorldEvent[]): { seq: number; text: stri
       out.push({ seq: e.seq, text: `${itemName(e.payload.item)} ×${e.payload.count} 획득` });
   }
   return out.filter((l) => l.text);
+}
+
+export type DungeonOutcome = Extract<WorldEvent, { kind: 'dungeon_cleared' | 'dungeon_failed' }>;
+
+/** The newest clear/fail event not followed by another entry, or null. */
+export function lastOutcome(events: readonly WorldEvent[]): DungeonOutcome | null {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const e = events[i]!;
+    if (e.kind === 'dungeon_entered') return null;
+    if (e.kind === 'dungeon_cleared' || e.kind === 'dungeon_failed') return e;
+  }
+  return null;
+}
+
+export interface SummaryView {
+  cleared: boolean;
+  title: string;
+  rows: { label: string; value: string }[];
+  items: string[];
+  skills: string[];
+  /** Cleared only. */
+  cooldown: string | null;
+}
+
+/**
+ * The end-of-run summary. A payload without `summary` (old events) falls back to the reward list.
+ * `now` is game seconds (interpolated by the caller) for the cooldown countdown.
+ */
+export function summaryView(outcome: DungeonOutcome, now: number): SummaryView {
+  const cleared = outcome.kind === 'dungeon_cleared';
+  const sum: DungeonSummary | undefined = outcome.payload.summary;
+  const items = sum ? sum.items : outcome.kind === 'dungeon_cleared' ? outcome.payload.rewards : [];
+  const left = cooldownLeft(sum?.cooldown_until_seconds, now);
+  return {
+    cleared,
+    title: cleared ? '던전 정복' : '던전 실패',
+    rows: sum
+      ? [
+          { label: '통과한 방', value: `${sum.rooms_cleared}개` },
+          { label: '경험치', value: `+${sum.exp}` },
+          { label: '골드', value: `+${sum.gold}` },
+        ]
+      : [],
+    items: items.map((i) => `${itemName(i.item)} ×${i.count}`),
+    skills: (sum?.skill_changes ?? []).map((c) => `${skillName(c.skill)} ${c.from} → ${c.to}`),
+    cooldown: !cleared
+      ? null
+      : sum?.cooldown_until_seconds === undefined
+        ? null
+        : left === null
+          ? '다시 입장할 수 있습니다.'
+          : `재입장까지 ${formatGameSpan(left)}`,
+  };
 }

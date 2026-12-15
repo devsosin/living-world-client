@@ -29,6 +29,9 @@ export interface UiState {
   /** Shop sheet open (the server offers it only at a shop). */
   shopOpen: boolean;
   setShopOpen(open: boolean): void;
+  /** `seq` of the newest dungeon clear/fail the player closed (its summary stays hidden). */
+  dismissedDungeonOutcome: number;
+  dismissDungeonOutcome(seq: number): void;
   /** 주변 panel expanded (default open). */
   nearbyOpen: boolean;
   setNearbyOpen(open: boolean): void;
@@ -67,6 +70,9 @@ export const uiStore = createStore<UiState>()((set) => ({
   setPlaceCardFolded: (placeCardFolded) => set({ placeCardFolded }),
   shopOpen: false,
   setShopOpen: (shopOpen) => set({ shopOpen }),
+  dismissedDungeonOutcome: 0,
+  dismissDungeonOutcome: (seq) =>
+    set((s) => ({ dismissedDungeonOutcome: Math.max(s.dismissedDungeonOutcome, seq) })),
   nearbyOpen: true,
   setNearbyOpen: (nearbyOpen) => set({ nearbyOpen }),
   newsOpen: false,
