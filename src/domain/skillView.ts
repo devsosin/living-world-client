@@ -50,3 +50,14 @@ export function masteryHint(steps: number): string {
   if (steps === 1) return '조금 감이 잡힌다';
   return '이제 막 깨달았다';
 }
+
+/** Usable only once learned. A missing flag means learned (servers before the field send learned skills only). */
+export const isLearned = (def: SkillDef): boolean => def.learned !== false;
+
+/** Learned skills are usable and show mastery; discovered-only ones are listed apart and never as usable. */
+export function splitSkillCards(cards: SkillCard[]): { learned: SkillCard[]; seen: SkillCard[] } {
+  return {
+    learned: cards.filter((c) => isLearned(c.def)),
+    seen: cards.filter((c) => !isLearned(c.def)),
+  };
+}

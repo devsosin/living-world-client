@@ -207,3 +207,11 @@ export function parseManifest(raw: unknown): AssetManifest | null {
   if (num(full.scale?.art_px_per_map_unit, 1)) out.artPxPerUnit = full.scale.art_px_per_map_unit;
   return out;
 }
+
+/** Sprite sheet of a species by server id: `monsters` first, then `bosses` (design/25). Null = no art, draw a fallback. */
+export function speciesSheet(
+  manifest: AssetManifest | null | undefined,
+  id: string,
+): SpriteSheet | null {
+  return manifest?.sprites?.monsters?.[id] ?? manifest?.sprites?.bosses?.[id] ?? null;
+}
