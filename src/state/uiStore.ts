@@ -23,6 +23,9 @@ export interface UiState {
   /** Floating action rail expanded. */
   railOpen: boolean;
   setRailOpen(open: boolean): void;
+  /** Place card folded to its title row (phone: keeps the log in view). */
+  placeCardFolded: boolean;
+  setPlaceCardFolded(folded: boolean): void;
   /** Shop sheet open (the server offers it only at a shop). */
   shopOpen: boolean;
   setShopOpen(open: boolean): void;
@@ -60,6 +63,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setSheetTab: (sheetTab) => set({ sheetTab }),
   railOpen: false,
   setRailOpen: (railOpen) => set({ railOpen }),
+  placeCardFolded: false,
+  setPlaceCardFolded: (placeCardFolded) => set({ placeCardFolded }),
   shopOpen: false,
   setShopOpen: (shopOpen) => set({ shopOpen }),
   nearbyOpen: true,
