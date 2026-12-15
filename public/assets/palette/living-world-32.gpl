@@ -1,0 +1,42 @@
+GIMP Palette
+Name: Living World 32 (custom)
+Columns: 8
+# Custom 32-colour project palette, derived from the approved art (owner decision 2026-12-15, design/25).
+# Made by scripts/assets/make-palette.mjs: 21 images, 1592 colour entries, 7 files imported
+# Method: import every original without a palette, pool the opaque colours (each icon counts the same and a sprite sheet counts 4 icons,
+#   colour weight = sqrt of its share so small hues survive), weighted median cut to 32, then 12 rounds
+#   of weighted k-means. Own work, no third-party palette, no licence restriction.
+# Regenerate with: node scripts/assets/make-palette.mjs   (then re-run pnpm assets:import)
+# Magenta #FF00FF is not in it (chroma key).
+ 79   2  55	lw-00 #4F0237
+ 36  31  50	lw-01 #241F32
+ 69  24  12	lw-02 #45180C
+ 65  32  34	lw-03 #412022
+  6  77   2	lw-04 #064D02
+  0  44 208	lw-05 #002CD0
+ 96  47  19	lw-06 #602F13
+137  44  30	lw-07 #892C1E
+ 97  65  52	lw-08 #614134
+212  14  13	lw-09 #D40E0D
+  3 122  42	lw-10 #037A2A
+ 70  96  63	lw-11 #46603F
+102  98 107	lw-12 #66626B
+152  91  28	lw-13 #985B1C
+  1 132 253	lw-14 #0184FD
+182  86  38	lw-15 #B65626
+ 96 144  63	lw-16 #60903F
+177 119  60	lw-17 #B1773C
+142 127 121	lw-18 #8E7F79
+229 124   7	lw-19 #E57C07
+ 79 215   3	lw-20 #4FD703
+145 162 144	lw-21 #91A290
+215 154  66	lw-22 #D79A42
+  1 251 254	lw-23 #01FBFE
+200 176 160	lw-24 #C8B0A0
+181 192 195	lw-25 #B5C0C3
+242 199 107	lw-26 #F2C76B
+254 212  35	lw-27 #FED423
+177 229 250	lw-28 #B1E5FA
+252 219 137	lw-29 #FCDB89
+251 242 206	lw-30 #FBF2CE
+246 246 241	lw-31 #F6F6F1

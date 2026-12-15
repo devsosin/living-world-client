@@ -3,6 +3,7 @@
   "scale": {
     "art_px_per_map_unit": 16
   },
+  "palette": "palette/living-world-32.gpl",
   "sprites": {
     "monsters": {
       "wolf": {
@@ -142,7 +143,59 @@
       }
     },
     "bosses": {},
-    "characters": {},
+    "characters": {
+      "adventurer": {
+        "src": "sprites/characters/adventurer.png",
+        "frame": [
+          32,
+          32
+        ],
+        "anchor": [
+          16,
+          28
+        ],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          },
+          "cast": {
+            "row": 5,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          }
+        }
+      }
+    },
     "weapons": {},
     "mercenaries": {}
   },
@@ -182,24 +235,52 @@
           64,
           0
         ],
-        "healing_herb": [
+        "food_pack": [
           96,
           0
         ],
-        "health_potion": [
+        "healing_herb": [
           128,
           0
         ],
-        "mana_potion": [
+        "health_potion": [
           160,
           0
         ],
-        "orc_fang": [
+        "hunting_bow": [
           192,
           0
         ],
-        "worn_sword": [
+        "item_generic_consumable": [
           224,
+          0
+        ],
+        "item_generic_material": [
+          256,
+          0
+        ],
+        "item_generic_weapon": [
+          288,
+          0
+        ],
+        "leather_armor": [
+          320,
+          0
+        ],
+        "mana_potion": [
+          352,
+          0
+        ],
+        "orc_fang": [
+          384,
+          0
+        ],
+        "wolf_pelt": [
+          416,
+          0
+        ],
+        "worn_sword": [
+          448,
           0
         ]
       }

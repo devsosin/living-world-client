@@ -22,7 +22,9 @@ export function useBattleSample(frames: readonly TimedFrame[], tickMs: number): 
       const buffer = latest.current;
       for (const f of buffer) clock.push(f.frame.tick, f.at); // older ticks are ignored
       const tick = clock.renderTick(performance.now());
-      setSample(tick === null ? null : sampleFrames(buffer, tick));
+      const next = tick === null ? null : sampleFrames(buffer, tick);
+      // Same picture as the last one (waiting on the newest frame): do not re-render.
+      setSample((prev) => (sameSample(prev, next) ? prev : next));
       id = requestAnimationFrame(loop);
     };
     id = requestAnimationFrame(loop);
@@ -31,4 +33,9 @@ export function useBattleSample(frames: readonly TimedFrame[], tickMs: number): 
 
   // Before the first animation frame has run (first paint, a resync) show the newest frame as it is.
   return sample ?? sampleFrames(frames, Infinity);
+}
+
+function sameSample(a: Sample | null, b: Sample | null): boolean {
+  if (a === b) return true;
+  return !!a && !!b && a.previous === b.previous && a.current === b.current && a.t === b.t;
 }

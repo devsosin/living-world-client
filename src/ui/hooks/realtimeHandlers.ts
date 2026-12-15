@@ -14,7 +14,11 @@ interface Deps {
   sink: (event: WorldEvent) => void;
   setConnection: (status: ConnectionStatus) => void;
   battleStore?: Pick<StoreApi<BattleState>, 'getState'>;
+  /** Quiet time before a burst of events becomes one snapshot refetch. */
+  refetchDelayMs?: number;
 }
+
+export const SNAPSHOT_REFETCH_DELAY_MS = 200;
 
 /**
  * Query-cache adapter for the socket. Nothing is computed here: a confirmed event is logged and
@@ -27,22 +31,32 @@ export function createRealtimeHandlers({
   sink,
   setConnection,
   battleStore = defaultBattleStore,
+  refetchDelayMs = SNAPSHOT_REFETCH_DELAY_MS,
 }: Deps): RealtimeHandlers {
   let wasDown = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // A battle end sends a burst of events; one refetch after the burst is enough. `cancelRefetch:
+  // false` keeps a request already in flight instead of aborting and resending it.
+  const refetchSnapshot = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = undefined;
+      void queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }, { cancelRefetch: false });
+    }, refetchDelayMs);
+  };
   return {
     onEvent(event) {
       sink(event);
       if (event.kind === 'battle_started') battleStore.getState().startBattle(event.payload);
       if (event.kind === 'battle_ended') battleStore.getState().endBattle(event.payload);
-      void queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+      refetchSnapshot();
     },
     onSnapshot(snapshot) {
       queryClient.setQueryData(SNAPSHOT_KEY, snapshot);
     },
     onStatus(status) {
       // `nearby_updated` is not replayed: after a drop the snapshot is the way back to the truth.
-      if (status === 'open' && wasDown)
-        void queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY });
+      if (status === 'open' && wasDown) refetchSnapshot();
       wasDown = status === 'reconnecting';
       setConnection(status);
     },
