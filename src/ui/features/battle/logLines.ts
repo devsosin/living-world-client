@@ -38,7 +38,7 @@ function describe(
     case 'attacked':
       return plain(
         event.hit
-          ? `${name(event.attacker)} → ${name(event.target)} 공격, 피해 ${event.damage} (HP ${event.target_hp})`
+          ? `${name(event.attacker)} → ${name(event.target)} ${event.critical ? '치명타!' : '공격,'} 피해 ${event.damage} (HP ${event.target_hp})`
           : `${name(event.attacker)} → ${name(event.target)} 공격이 빗나감`,
       );
     case 'defeated':

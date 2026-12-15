@@ -1,6 +1,8 @@
 import {
   FLEE_ZONE_WIDTH,
+  critPops,
   hitEffects,
+  type CritPop,
   renderTickOf,
   unitAnimation,
   type HitEffect,
@@ -16,6 +18,7 @@ import {
   type Vec2,
 } from '@/domain/battle';
 import type { EntityId } from '@/domain/types';
+import { variantView, variantSummary, type VariantView } from '@/domain/variant';
 
 /**
  * Renderer-neutral data for the battle field, like `mapView` for the map: what to draw, with no
@@ -46,6 +49,8 @@ export interface UnitMarker {
   appearance?: UnitAppearance;
   /** State timing for sprite animation; absent when the caller gave no frame history. */
   animation?: UnitAnimation;
+  /** The notable individual's variant; absent for an ordinary one. */
+  variant?: VariantView;
 }
 
 /** Feedback for a recent tame attempt, drawn at the target. */
@@ -65,6 +70,8 @@ export interface BattleFieldView {
   flash: TameFlash | null;
   /** Hit effects still playing, drawn over the units. */
   effects: HitEffect[];
+  /** Critical-hit numbers still floating. */
+  crits: CritPop[];
 }
 
 /** Frame history and tick period, for animation clocks (`start.tick_ms`). */
@@ -150,6 +157,8 @@ export function buildBattleView(
     if (!meta) return [];
     const label = labels.get(u.id) ?? String(u.id);
     const defeated = u.state === 'defeated' || u.hp <= 0;
+    const view = variantView(meta.variant);
+    const variant = view?.notable ? view : undefined;
     return [
       {
         id: u.id,
@@ -168,7 +177,8 @@ export function buildBattleView(
         casting: u.state === 'casting',
         fleeing: !defeated && u.state === 'fleeing',
         cooldowns: u.cd,
-        description: `${SIDE_LABEL[meta.side]} ${label}: HP ${u.hp}/${meta.max_hp}, ${STATE_LABEL[u.state]}`,
+        description: `${SIDE_LABEL[meta.side]} ${label}: HP ${u.hp}/${meta.max_hp}, ${STATE_LABEL[u.state]}${variant ? `, 특이한 개체 ${variantSummary(variant)}${variant.traits.length ? ` (${variant.traits.map((t) => t.name).join(', ')})` : ''}` : ''}`,
+        variant,
         appearance: meta.appearance,
         animation:
           (timing && unitAnimation(u.id, timing.history, current, renderTick, timing.tickMs)) ||
@@ -184,5 +194,6 @@ export function buildBattleView(
     units: units.sort(drawOrder),
     flash: tameFlash(attempts, previous, current, labels),
     effects: timing ? hitEffects(timing.history, current, renderTick, timing.tickMs) : [],
+    crits: timing ? critPops(timing.history, current, renderTick, timing.tickMs) : [],
   };
 }

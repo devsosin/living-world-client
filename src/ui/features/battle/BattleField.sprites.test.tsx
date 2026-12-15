@@ -47,6 +47,7 @@ const view = (units: UnitMarker[], effects: BattleFieldView['effects'] = []): Ba
   units,
   flash: null,
   effects,
+  crits: [],
 });
 const draw = (v: BattleFieldView, m: AssetManifest | null = manifest) =>
   render(

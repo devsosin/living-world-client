@@ -106,3 +106,40 @@ export function hitEffects(
   }
   return out;
 }
+
+/** A critical hit's number, floated over its target for a moment. */
+export interface CritPop {
+  key: string;
+  target: EntityId;
+  /** Where the target stood in the frame of the hit. */
+  pos: Vec2;
+  damage: number;
+  elapsedMs: number;
+}
+
+/** Critical hits (`attacked` with `critical`) of the recent frames still within the effect window. */
+export function critPops(
+  history: readonly BattleFrame[],
+  current: BattleFrame,
+  renderTick: number,
+  tickMs: number,
+): CritPop[] {
+  const out: CritPop[] = [];
+  for (const f of upTo(history, current)) {
+    const ms = sinceMs(renderTick, f.tick - 1, tickMs);
+    if (ms >= EFFECT_WINDOW_MS) continue;
+    f.events.forEach((e, i) => {
+      if (e.type !== 'attacked' || !e.hit || !e.critical) return;
+      const pos = f.units.find((u) => u.id === e.target)?.pos;
+      if (pos)
+        out.push({
+          key: `${f.tick}:${i}:${e.target}`,
+          target: e.target,
+          pos,
+          damage: e.damage,
+          elapsedMs: ms,
+        });
+    });
+  }
+  return out;
+}

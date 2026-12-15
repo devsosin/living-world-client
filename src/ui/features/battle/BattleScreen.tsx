@@ -18,6 +18,7 @@ import { useBattleGrowth } from './useBattleGrowth';
 import { buildBattleView, SIDE_LABEL, STATE_LABEL, unitLabels } from './fieldView';
 import { useBattleLog } from './useBattleLog';
 import { useBattleSample } from './useBattleSample';
+import { VariantLegend } from './VariantLegend';
 
 /**
  * The battle screen: field with interpolated units, HUD, text log, and the result once the
@@ -99,7 +100,10 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
         <LiveField start={start} names={names} moveTarget={controls.target} onMoveTo={onMoveTo} />
         {phase === 'ended' && end && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
-            <BattleResult end={end} fledEnemies={fledSeen} inDungeon={inDungeon}
+            <BattleResult
+              end={end}
+              fledEnemies={fledSeen}
+              inDungeon={inDungeon}
               catalog={snapshot?.catalog}
               onDismiss={clear}
             >
@@ -123,6 +127,7 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
           onAuto={onAuto}
         />
       )}
+      <VariantLegend start={start} names={names} traitDefs={snapshot?.catalog?.unit_traits} />
       <TameStatus />
       <UnitList start={start} frame={current} names={names} />
       <TextLog
