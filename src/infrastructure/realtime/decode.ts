@@ -43,6 +43,8 @@ const EVENT_KINDS = new Set([
   'equipment_changed',
   'item_used',
   'skill_discovered',
+  'skill_seen',
+  'skill_learned',
   'skill_mastery_up',
   'weapon_proficiency_up',
   'starting_weapon_chosen',

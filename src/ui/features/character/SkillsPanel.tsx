@@ -70,6 +70,7 @@ function SeenCard({ card }: { card: SkillCard }) {
         {def.name}
       </h4>
       {def.description && <p className="text-sm text-neutral-400">{def.description}</p>}
+      {def.hint && <p className="text-sm text-amber-200/80">단서: {def.hint}</p>}
       <p className="text-xs text-neutral-400">아직 익히지 못했다. 익혀야 쓸 수 있다.</p>
     </li>
   );

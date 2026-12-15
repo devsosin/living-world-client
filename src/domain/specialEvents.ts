@@ -28,6 +28,7 @@ export function isSpecialEvent(event: WorldEvent, items: readonly ItemRarity[] =
   switch (event.kind) {
     case 'unit_skill_unlocked':
     case 'skill_discovered':
+    case 'skill_learned':
     case 'starting_weapon_chosen':
     case 'class_chosen':
     case 'class_advanced':
@@ -52,6 +53,8 @@ export function isSpecialEvent(event: WorldEvent, items: readonly ItemRarity[] =
 
 const ICONS: Partial<Record<EventKind, string>> = {
   skill_discovered: '✨',
+  skill_learned: '💡',
+  skill_seen: '👁',
   unit_skill_unlocked: '📖',
   starting_weapon_chosen: '⚔️',
   class_chosen: '🎖️',

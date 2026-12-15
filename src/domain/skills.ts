@@ -14,6 +14,8 @@ export interface SkillDef {
    * send learned skills only. A discovered-only skill is never usable until learned (owner, 2026-12-15).
    */
   learned?: boolean;
+  /** Vague learning hint, sent only while `learned` is false (D-074, D-080). */
+  hint?: string;
   /** Hashed icon file name, sent only for discovered skills (design/25). */
   icon?: string;
   /** Stat requirements, shown once the skill is discovered (D-039). */

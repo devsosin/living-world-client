@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import type { WorldEvent } from '@/domain/events';
 import { groupLog, type LogRow } from '@/domain/logGroups';
 import { battleLogStore } from '@/state/battleLogStore';
+import { createWrapper } from '@/test/queryWrapper';
 import { BattleSummaryEntry } from './BattleSummaryEntry';
 
 const ev = (seq: number, kind: string, payload: unknown, text: string) =>
@@ -42,6 +43,7 @@ describe('BattleSummaryEntry', () => {
       <ol>
         <BattleSummaryEntry row={row} />
       </ol>,
+      { wrapper: createWrapper().Wrapper },
     );
     const button = screen.getByRole('button', { name: /늑대 1마리 격파 · 12틱 · 경험치 \+45/ });
     expect(button).toHaveAttribute('aria-expanded', 'false');

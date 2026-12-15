@@ -28,7 +28,7 @@ export function codexSummary(e: CodexEntry): string {
         .filter(Boolean)
         .join(' · ');
     case 'skill':
-      return SKILL_KIND[e.def.kind] ?? '기술';
+      return `${SKILL_KIND[e.def.kind] ?? '기술'}${e.def.learned === false ? ' · 아직 익히지 못함' : ''}`;
     case 'class':
       return e.advanced ? '상위 직업' : '직업';
     case 'dungeon':
@@ -54,6 +54,7 @@ export function codexDetails(e: CodexEntry): string[] {
       const d = e.def;
       const lines: string[] = [];
       if (d.description) lines.push(d.description);
+      if (d.learned === false) lines.push(d.hint ? `단서: ${d.hint}` : '아직 익히지 못했다.');
       const reqs = Object.entries(d.requirements ?? {});
       if (reqs.length > 0) {
         lines.push(`요건 ${reqs.map(([k, v]) => `${statLabel(k)} ${v}`).join(', ')}`);

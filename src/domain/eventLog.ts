@@ -51,6 +51,8 @@ const KIND_LABELS: Record<EventKind, string> = {
   equipment_changed: '장비',
   item_used: '사용',
   skill_discovered: '스킬 발견',
+  skill_seen: '기술 목격',
+  skill_learned: '깨달음',
   skill_mastery_up: '숙련',
   weapon_proficiency_up: '무기 숙련',
   starting_weapon_chosen: '시작 무기',
@@ -92,6 +94,7 @@ export function isHighlighted(kind: EventKind): boolean {
     kind === 'territory_changed' ||
     kind === 'move_paused' ||
     kind === 'skill_discovered' ||
+    kind === 'skill_learned' ||
     kind === 'class_chosen' ||
     kind === 'class_advanced' ||
     kind === 'loot_pending' ||
