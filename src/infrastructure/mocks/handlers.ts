@@ -3,6 +3,7 @@ import type { ActionRequest } from '@/domain/actions';
 import type { BattleInputDraft } from '@/domain/battle';
 import { BattleRegistry } from './battle/BattleRegistry';
 import { MockWorld } from './mockWorld';
+import { mockCodexIndex, mockCodexTable } from './codex';
 
 /** Shared mock world for the default handlers; tests reset it between cases. */
 export const mockWorld = new MockWorld();
@@ -26,6 +27,13 @@ const isBattleInput = (b: unknown): b is BattleInputDraft & { battle_id: number 
 export function createHandlers(world: MockWorld, battles: BattleRegistry = mockBattles) {
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
+    http.get('/api/codex', () => HttpResponse.json(mockCodexIndex(world.snapshot()))),
+    http.get('/api/codex/:table', ({ params }) => {
+      const body = mockCodexTable(world.snapshot(), String(params.table));
+      return body
+        ? HttpResponse.json(body)
+        : HttpResponse.json({ code: 'NOT_FOUND', message: 'unknown table' }, { status: 404 });
+    }),
     http.get('/api/worlds/:worldId/snapshot', () => HttpResponse.json(world.snapshot())),
     http.get('/api/worlds/:worldId/events', ({ request }) => {
       const q = new URL(request.url).searchParams;
