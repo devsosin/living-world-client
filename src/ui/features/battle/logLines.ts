@@ -30,8 +30,12 @@ function describe(event: FrameEvent, name: (id: EntityId) => string): string {
 }
 
 /** The frame's events as readable lines, in the order the server sent them. */
-export function describeFrame(start: BattleStartInfo, frame: BattleFrame): LogLine[] {
-  const labels = unitLabels(start);
+export function describeFrame(
+  start: BattleStartInfo,
+  frame: BattleFrame,
+  names?: ReadonlyMap<EntityId, string>,
+): LogLine[] {
+  const labels = unitLabels(start, names);
   const name = (id: EntityId) => labels.get(id) ?? `유닛 ${id}`;
   return frame.events.map((e) => ({ tick: frame.tick, text: describe(e, name) }));
 }

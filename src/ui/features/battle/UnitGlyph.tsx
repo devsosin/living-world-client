@@ -21,7 +21,14 @@ function Body({ unit }: { unit: UnitMarker }) {
 }
 
 /** One unit: body, player highlight, casting ring, cooldown pip, HP bar and name. */
-export function UnitGlyph({ unit }: { unit: UnitMarker }) {
+interface GlyphProps {
+  unit: UnitMarker;
+  /** Label baseline offset and size in map units, from `layoutLabels`. */
+  label: { dy: number; fontSize: number; visible: boolean };
+  onHover?: (id: number | null) => void;
+}
+
+export function UnitGlyph({ unit, label, onHover }: GlyphProps) {
   const [x, y] = unit.pos;
   const onCooldown = unit.cooldowns.length > 0;
   return (
@@ -33,7 +40,10 @@ export function UnitGlyph({ unit }: { unit: UnitMarker }) {
       data-x={x.toFixed(2)}
       data-y={y.toFixed(2)}
       data-state={unit.state}
+      onPointerEnter={() => onHover?.(unit.id)}
+      onPointerLeave={() => onHover?.(null)}
     >
+      <title>{unit.description}</title>
       {unit.isPlayer && (
         <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
       )}
@@ -78,20 +88,25 @@ export function UnitGlyph({ unit }: { unit: UnitMarker }) {
           />
         </g>
       )}
-      <text
-        textAnchor="middle"
-        y={R * 1.7 + 0.85}
-        fontSize={0.75}
-        className="fill-neutral-100"
-        paintOrder="stroke"
-        strokeWidth={0.18}
-        stroke="#0a0a0a"
-      >
-        {unit.label}
-        {unit.casting ? ' ✦' : ''}
-        {onCooldown && !unit.casting ? ' ⏱' : ''}
-        {unit.fleeing ? ' 도주 중 ➜' : ''}
-      </text>
+      {label.visible && (
+        <text
+          textAnchor="middle"
+          y={label.dy}
+          fontSize={label.fontSize}
+          data-testid="unit-label"
+          pointerEvents="none"
+          className="fill-neutral-100"
+          paintOrder="stroke"
+          strokeWidth={label.fontSize * 0.24}
+          stroke="#0a0a0a"
+        >
+          {unit.level !== undefined ? `Lv${unit.level} ` : ''}
+          {unit.label}
+          {unit.casting ? ' ✦' : ''}
+          {onCooldown && !unit.casting ? ' ⏱' : ''}
+          {unit.fleeing ? ' 도주 중 ➜' : ''}
+        </text>
+      )}
     </g>
   );
 }

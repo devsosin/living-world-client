@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { BattleStartInfo } from '@/domain/battle';
+import { battleNames, type BattleStartInfo } from '@/domain/battle';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { checkedStats } from '@/domain/skillView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -29,16 +29,21 @@ export function BattleScreen({ className }: { className?: string }) {
 
 function Battle({ start, className }: { start: BattleStartInfo; className?: string }) {
   const { phase, current, frames, end, tameAttempts, clear } = useBattleStore((s) => s);
+  const { data: snapshot } = useSnapshot();
+  const names = useMemo(
+    () => battleNames(start, { playerName: snapshot?.character.name, army: snapshot?.army.units }),
+    [start, snapshot?.character.name, snapshot?.army.units],
+  );
   // The picture trails the newest frame by a small delay and is blended by server tick (no arrival jitter).
   const sample = useBattleSample(frames, start.tick_ms);
   const view = useMemo(
     () =>
       sample
-        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts)
+        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts, names)
         : null,
-    [start, sample, tameAttempts],
+    [start, sample, tameAttempts, names],
   );
-  const log = useBattleLog(start, current);
+  const log = useBattleLog(start, current, names);
   const growth = useBattleGrowth(start.battle_id);
   // Remember whether an enemy fled: it may leave the frame before the result arrives.
   const [fledSeen, setFledSeen] = useState(false);
@@ -46,7 +51,6 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   if (fleeingNow && !fledSeen) setFledSeen(true);
   const player = view?.units.find((u) => u.isPlayer) ?? null;
   const controls = useBattleControls(start.battle_id, player?.pos ?? null);
-  const { data: snapshot } = useSnapshot();
   const skills = snapshot?.catalog
     ? { defs: snapshot.catalog.skills, stats: checkedStats(snapshot.character) }
     : undefined;
