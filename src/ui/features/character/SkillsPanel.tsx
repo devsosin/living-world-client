@@ -1,5 +1,5 @@
 import { statLabel } from '@/domain/labels';
-import { skillCards, type SkillCard } from '@/domain/skillView';
+import { skillCards, splitSkillCards, type SkillCard } from '@/domain/skillView';
 import { SkillIcon } from '@/ui/common/SkillIcon';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { MasteryBar } from './MasteryBar';
@@ -58,15 +58,34 @@ function Card({ card }: { card: SkillCard }) {
 }
 
 /**
- * Discovered skills only (D-035): no "?" slots, no hints about what is still hidden. The cards
- * come from the snapshot catalog, so a skill the server has not revealed cannot be drawn.
+ * A skill seen but not learned (D-068, e.g. used by an enemy): named for reference, never drawn as
+ * usable — no mastery bar, no stat requirements, dimmed, with the rule stated. It is also in the codex.
+ */
+function SeenCard({ card }: { card: SkillCard }) {
+  const { def } = card;
+  return (
+    <li className="flex flex-col gap-1 rounded border border-dashed border-neutral-700 bg-neutral-900 p-2 opacity-80">
+      <h4 className="flex items-center gap-1 font-semibold text-neutral-300">
+        <SkillIcon kind={def.kind} icon={def.icon} />
+        {def.name}
+      </h4>
+      {def.description && <p className="text-sm text-neutral-400">{def.description}</p>}
+      <p className="text-xs text-neutral-400">아직 익히지 못했다. 익혀야 쓸 수 있다.</p>
+    </li>
+  );
+}
+
+/**
+ * Learned skills first (usable cards); discovered-only skills below, apart and not usable (owner,
+ * 2026-12-15). Only skills the server revealed (D-035) are drawn: no "?" slots, no hints about what is
+ * still hidden. The cards come from the snapshot catalog.
  */
 export function SkillsPanel() {
   const { data } = useSnapshot();
   if (!data) return null;
-  const cards = skillCards(data.character, data.catalog);
+  const { learned: cards, seen } = splitSkillCards(skillCards(data.character, data.catalog));
   const proficiency = data.character.weapon_proficiency;
-  const empty = cards.length === 0 && !proficiency?.length;
+  const empty = cards.length === 0 && seen.length === 0 && !proficiency?.length;
   return (
     <section aria-label="스킬" className="flex flex-col gap-2">
       {empty ? (
@@ -80,6 +99,16 @@ export function SkillsPanel() {
             <Card key={c.def.id} card={c} />
           ))}
         </ul>
+      )}
+      {seen.length > 0 && (
+        <section aria-label="본 적 있는 기술" className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold text-neutral-400">본 적 있는 기술 (사용 불가)</h3>
+          <ul aria-label="본 적 있는 기술 목록" className="flex flex-col gap-2">
+            {seen.map((c) => (
+              <SeenCard key={c.def.id} card={c} />
+            ))}
+          </ul>
+        </section>
       )}
     </section>
   );

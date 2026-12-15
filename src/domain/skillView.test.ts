@@ -1,6 +1,6 @@
 import type { Character } from './character';
 import type { Catalog } from './items';
-import { masteryHint, skillCards, unmetRequirements } from './skillView';
+import { masteryHint, skillCards, splitSkillCards, unmetRequirements } from './skillView';
 import { masterySteps } from './skills';
 
 const stats = { max_hp: 100, max_mp: 20, attack: 12, defense: 4, accuracy: 6, evasion: 3 };
@@ -40,5 +40,22 @@ describe('skill view', () => {
 
   it('describes mastery without numbers', () => {
     for (const s of [0, 1, 2, 3, 4]) expect(masteryHint(s)).not.toMatch(/\d/);
+  });
+});
+
+describe('learned vs discovered-only skills', () => {
+  const cards = skillCards(character(), {
+    items: [],
+    skills: [
+      { id: 'guard', name: '방어', kind: 'active' },
+      { id: 'bite', name: '물어뜯기', kind: 'active', learned: false },
+      { id: 'scouting', name: '정찰', kind: 'exploration', learned: true },
+    ],
+  });
+
+  it('treats a missing flag as learned and splits on an explicit false', () => {
+    const { learned, seen } = splitSkillCards(cards);
+    expect(learned.map((c) => c.def.id)).toEqual(['guard', 'scouting']);
+    expect(seen.map((c) => c.def.id)).toEqual(['bite']);
   });
 });
