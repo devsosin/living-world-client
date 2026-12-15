@@ -8,7 +8,7 @@ import { useUiStore } from '@/ui/hooks/useUiStore';
 import { LayerToggles } from './LayerToggles';
 import { MapLegend } from './MapLegend';
 import { MapSvg } from './MapSvg';
-import { MovePanel } from './MovePanel';
+import { MoveHint, MovePopup } from './MovePanel';
 import { NodeInfo } from './NodeInfo';
 import { buildMapView } from './mapView';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
@@ -114,9 +114,25 @@ function LoadedMap({
 
   return (
     <>
-      <div className="min-h-[18rem] flex-1">
+      <div className="relative min-h-[18rem] flex-1">
         <MapSvg
           view={view}
+          controls={
+            <div className="flex flex-wrap items-start gap-1">
+              <LayerToggles hasWorld={world !== undefined} />
+              <MapLegend
+                terrain={map.terrain !== undefined}
+                factions={view.factions}
+                hasContested={view.hasContested}
+              />
+            </div>
+          }
+          popupAnchor={flow.enabled ? flow.target : null}
+          popup={(placement) => (
+            <MovePopup flow={flow} placement={placement}>
+              {selected && <NodeInfo map={map} selected={selected} />}
+            </MovePopup>
+          )}
           onSelectNode={(id) => {
             setSelected(id);
             if (flow.enabled) flow.selectNode(id);
@@ -128,15 +144,8 @@ function LoadedMap({
           onSelectIncident={showIncident}
         />
       </div>
-      <MovePanel flow={flow} />
+      <MoveHint flow={flow} />
       {nearby}
-      <NodeInfo map={map} selected={selected} />
-      <LayerToggles hasWorld={world !== undefined} />
-      <MapLegend
-        terrain={map.terrain !== undefined}
-        factions={view.factions}
-        hasContested={view.hasContested}
-      />
     </>
   );
 }

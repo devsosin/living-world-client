@@ -21,6 +21,12 @@ describe('map territory layer', () => {
     expect(gray).toHaveAttribute('data-controller', 'redfang_orcs');
     expect(gray).toHaveAttribute('data-contested', 'true');
     expect(await territory('arden_kingdom')).toHaveAttribute('data-contested', 'false');
+    // Collapsed by default so the map keeps its height; the 범례 switch opens it over the map.
+    expect(screen.queryByRole('list', { name: '범례' })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: '범례' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
     const legend = screen.getByRole('list', { name: '범례' });
     expect(within(legend).getByText('붉은엄니 부족 통제')).toBeInTheDocument();
     expect(within(legend).getByText('아르덴 왕국 통제')).toBeInTheDocument();
@@ -44,11 +50,11 @@ describe('map territory layer', () => {
     const user = userEvent.setup();
     setup();
     await territory('gray_borderlands');
-    await user.click(screen.getByRole('button', { name: /^영토/ }));
+    await user.click(screen.getByRole('switch', { name: '영토' }));
     expect(screen.queryByTestId('territory')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^영토/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('switch', { name: '영토' })).toHaveAttribute('aria-checked', 'false');
     expect(screen.getByTestId('incident-evt_1')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /^사건 (켬|끔)/ }));
+    await user.click(screen.getByRole('switch', { name: '사건' }));
     expect(screen.queryByTestId('incident-evt_1')).not.toBeInTheDocument();
   });
 

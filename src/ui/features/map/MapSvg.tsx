@@ -1,4 +1,12 @@
-import { useMemo, type KeyboardEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import type { MapPoint } from '@/domain/map';
 import type { LocationId } from '@/domain/types';
 import { Fixed } from './Fixed';
@@ -18,6 +26,22 @@ interface Props {
   onPickPoint: (point: MapPoint) => void;
   /** A tap on an event pin (the map only forwards the id). */
   onSelectIncident: (id: string) => void;
+  /** Controls drawn over the map's top-left corner (layer switches, legend). */
+  controls?: ReactNode;
+  /**
+   * Popup anchored at a map point (e.g. the chosen destination). It floats over the map and never
+   * changes its size; the placement tells it where the anchor is on screen.
+   */
+  popup?: (placement: PopupPlacement) => ReactNode;
+  popupAnchor?: MapPoint | null;
+}
+
+export interface PopupPlacement {
+  /** Anchor in px relative to the map box, or null while unknown. */
+  anchor: { x: number; y: number } | null;
+  /** Map box size in px. */
+  width: number;
+  height: number;
 }
 
 const R = 3.2;
@@ -110,22 +134,60 @@ function NodeLabel({
  * SVG renderer for a `MapView`. Clicks only choose a target; the move itself is confirmed in the
  * panel below the map and nothing here is sent to the server.
  */
-export function MapSvg({ view, onSelectNode, onPickPoint, onSelectIncident }: Props) {
+export function MapSvg({
+  view,
+  onSelectNode,
+  onPickPoint,
+  onSelectIncident,
+  controls,
+  popup,
+  popupAnchor,
+}: Props) {
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [placement, setPlacement] = useState<PopupPlacement>({ anchor: null, width: 0, height: 0 });
+  const measureRef = useRef<() => void>(() => undefined);
+  const onTransform = useCallback(() => measureRef.current(), []);
   const fitPoints = useMemo(
     () => [...view.nodes.map((n) => n.point), ...(view.player ? [view.player.point] : [])],
     [view.nodes, view.player],
   );
-  const { svgRef, layerRef, k, pxPerUnit, showFit, showAll } = useMapZoom(fitPoints);
+  const { svgRef, layerRef, k, pxPerUnit, showFit, showAll } = useMapZoom(fitPoints, onTransform);
   const labels = useMemo(
     () => placeLabels(view.nodes, view.player?.point ?? null, pxPerUnit, k),
     [view.nodes, view.player, pxPerUnit, k],
   );
   const nodeOf = useMemo(() => new Map(view.nodes.map((n) => [n.id, n])), [view.nodes]);
   const selectedId = view.nodes.find((n) => n.selected)?.id;
+  // Screen position of the popup anchor: re-measured on pan/zoom (zoom hook), resize and when the
+  // anchor changes.
+  useEffect(() => {
+    measureRef.current = () => {
+      const box = boxRef.current;
+      const ctm = layerRef.current?.getScreenCTM?.();
+      if (!box) return;
+      const rect = box.getBoundingClientRect();
+      const anchor =
+        popupAnchor && ctm
+          ? {
+              x: ctm.a * popupAnchor.x + ctm.c * popupAnchor.y + ctm.e - rect.left,
+              y: ctm.b * popupAnchor.x + ctm.d * popupAnchor.y + ctm.f - rect.top,
+            }
+          : null;
+      setPlacement((p) =>
+        p.anchor?.x === anchor?.x &&
+        p.anchor?.y === anchor?.y &&
+        p.width === rect.width &&
+        p.height === rect.height
+          ? p
+          : { anchor, width: rect.width, height: rect.height },
+      );
+    };
+    measureRef.current();
+  }, [popupAnchor, k, pxPerUnit, layerRef]);
   const { x, y, size } = MAP_VIEWBOX;
   const zoomedIn = k > 1.2;
   return (
-    <div className="relative h-full w-full">
+    <div ref={boxRef} className="relative h-full w-full overflow-hidden">
       <svg
         ref={svgRef}
         viewBox={`${x} ${y} ${size} ${size}`}
@@ -207,10 +269,16 @@ export function MapSvg({ view, onSelectNode, onPickPoint, onSelectIncident }: Pr
       <button
         type="button"
         onClick={zoomedIn ? showAll : showFit}
-        className="absolute top-1 right-1 min-h-11 rounded border border-neutral-500 bg-neutral-900/90 px-3 text-sm hover:bg-neutral-800"
+        className="absolute top-1 right-1 min-h-9 rounded border border-neutral-500 bg-neutral-900/90 px-2 text-xs hover:bg-neutral-800"
       >
         {zoomedIn ? '전체 보기' : '내 위치'}
       </button>
+      {controls && (
+        <div className="absolute top-1 left-1 flex max-w-[calc(100%-6rem)] flex-col items-start gap-1">
+          {controls}
+        </div>
+      )}
+      {popup && popupAnchor && popup(placement)}
     </div>
   );
 }

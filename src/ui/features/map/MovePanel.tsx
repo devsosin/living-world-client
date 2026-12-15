@@ -1,32 +1,94 @@
+import { useEffect, type ReactNode } from 'react';
 import { formatDistanceKm, formatTravelSeconds } from '@/domain/duration';
 import { MOVE_MODE_LABELS, RUN_TRACE_HINT } from '@/domain/moveMode';
 import type { MoveMode } from '@/domain/path';
 import { ContinueAfterBattleToggle } from '@/ui/common/ContinueAfterBattleToggle';
+import type { PopupPlacement } from './MapSvg';
 import type { MoveFlow } from './useMoveFlow';
 
 const button =
   'min-h-11 rounded border px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
 
-/** Hint, then the server's path summary with Confirm / Cancel; the server's reason when refused. */
-export function MovePanel({ flow }: { flow: MoveFlow }) {
-  const { step, target, path, message, sending } = flow;
-  if (!flow.enabled) {
-    return (
-      <p className="text-xs text-neutral-400">이동 중이거나 지금은 지도에서 이동할 수 없습니다.</p>
-    );
-  }
-  if (!target) {
-    return (
-      <div aria-live="polite" className="text-xs">
-        <p className="text-neutral-400">지도를 눌러 목적지를 고르세요.</p>
-        {message && (
-          <p role="alert" className="text-rose-300">
-            {message}
+/** One fixed line under the map (its height never changes): the hint or the server's refusal. */
+export function MoveHint({ flow }: { flow: MoveFlow }) {
+  const { target, message } = flow;
+  return (
+    <div aria-live="polite" className="min-h-4 text-xs">
+      {!flow.enabled ? (
+        <p className="text-neutral-400">이동 중이거나 지금은 지도에서 이동할 수 없습니다.</p>
+      ) : (
+        <>
+          <p className="text-neutral-400">
+            {target
+              ? '고른 목적지는 지도 위 카드에서 확인하세요.'
+              : '지도를 눌러 목적지를 고르세요.'}
           </p>
-        )}
-      </div>
-    );
+          {!target && message && (
+            <p role="alert" className="text-rose-300">
+              {message}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+const CARD_W = 288;
+/** Maps narrower than this show the popup as a bottom sheet instead of a card by the node. */
+const SHEET_BELOW = 420;
+const GAP = 14;
+
+/**
+ * Floating card by the chosen destination (bottom sheet on a narrow map) with the server's path
+ * summary, travel mode, Confirm and Close. It sits over the map, so the map never resizes or moves.
+ */
+export function MovePopup({
+  flow,
+  placement,
+  children,
+}: {
+  flow: MoveFlow;
+  placement: PopupPlacement;
+  /** Extra info about the chosen place, shown under the move controls. */
+  children?: ReactNode;
+}) {
+  const { clear, sending } = flow;
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !sending) clear();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [clear, sending]);
+  const { anchor, width, height } = placement;
+  const sheet = width < SHEET_BELOW || !anchor;
+  let style: React.CSSProperties;
+  if (sheet || !anchor) {
+    style = {};
+  } else {
+    const left = Math.min(Math.max(anchor.x - CARD_W / 2, 4), Math.max(4, width - CARD_W - 4));
+    const above = anchor.y > height / 2;
+    style = above ? { left, bottom: height - anchor.y + GAP } : { left, top: anchor.y + GAP };
   }
+  return (
+    <div
+      role="dialog"
+      aria-label="이동 정보"
+      data-testid="move-popup"
+      data-placement={sheet ? 'sheet' : 'card'}
+      style={style}
+      className={`absolute z-10 overflow-y-auto border border-neutral-600 bg-neutral-900/95 p-2 shadow-lg backdrop-blur-sm ${sheet ? 'inset-x-0 bottom-0 max-h-[70%] rounded-t-lg border-x-0 border-b-0' : 'max-h-[calc(100%-8px)] w-72 rounded-lg'}`}
+    >
+      <MoveDetails flow={flow} />
+      {children && <div className="mt-2 border-t border-neutral-700 pt-2">{children}</div>}
+    </div>
+  );
+}
+
+function MoveDetails({ flow }: { flow: MoveFlow }) {
+  const { step, target, path, message, sending } = flow;
+  if (!target) return null;
   const where = flow.targetName ?? `(${target.x}, ${target.y})`;
   return (
     <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm text-neutral-100">
@@ -88,7 +150,7 @@ export function MovePanel({ flow }: { flow: MoveFlow }) {
         onClick={flow.clear}
         className={`${button} border-neutral-600`}
       >
-        선택 취소
+        닫기
       </button>
     </div>
   );

@@ -49,6 +49,7 @@ describe('WorldMap', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /북쪽 숲, 탐험 지역/ })).toBeInTheDocument();
     expect(translate(await marker())).toBe('translate(30 70)');
+    fireEvent.click(screen.getByRole('button', { name: '범례' }));
     expect(screen.getByRole('list', { name: '범례' })).toHaveTextContent('분쟁 지역');
   });
 
