@@ -258,6 +258,19 @@ export function runImport(opts) {
         continue;
       }
       const img0 = decodePng(raw);
+      if (a.plain && (img0.width < a.size[0] || img0.height < a.size[1])) {
+        // Painted cover smaller than the spec: keep it as is (no upscaling, no palette); the manifest records the real size.
+        if (img0.width * a.size[1] !== img0.height * a.size[0])
+          throw new Error(
+            `cover ${img0.width}x${img0.height} does not have the aspect of ${a.size.join('x')}`,
+          );
+        a.size = [img0.width, img0.height];
+        log(
+          `warn  ${label}: original ${img0.width}x${img0.height} is smaller than the spec; kept as is (not upscaled)`,
+        );
+        write(a.outPath, raw, label, `${img0.width}x${img0.height} (as is)`);
+        continue;
+      }
       const plan = planResize([img0.width, img0.height], a.size);
       if (plan.kind === 'error') throw new Error(plan.error);
       let img = img0;

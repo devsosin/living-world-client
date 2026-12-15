@@ -412,6 +412,29 @@ describe('runImport', () => {
     expect(Object.keys(r.manifest.icons.skills.frames)).toEqual(['abcdef012345']);
     expect(log.some((l) => l.startsWith('warn') && l.includes('shield.png'))).toBe(true);
   });
+  it('keeps a map cover smaller than the spec as is (no palette, real size in the manifest)', () => {
+    mkdirSync(join(root, 'docs/design/assets/src/map'), { recursive: true });
+    const def = JSON.parse(readFileSync(join(root, 'docs/design/prompts/assets.json'), 'utf8'));
+    def.groups.map = {
+      kind: 'icon',
+      size: 8,
+      entries: [
+        { id: 'world_base', special: 'mapcover', size: [32, 32], save: 'map/world_base.png' },
+      ],
+    };
+    writeFileSync(join(root, 'docs/design/prompts/assets.json'), JSON.stringify(def));
+    put('map', 'world_base.png', solid(16, 16, [10, 20, 30, 255]));
+    const r = runImport(opts());
+    expect(r.errors).toBe(0);
+    expect(r.manifest.map.world_base).toEqual({
+      src: 'map/world_base.png',
+      size: [16, 16],
+      bounds: [0, 0, 100, 100],
+    });
+    expect(Array.from(decodePng(outText('map/world_base.png')).data.subarray(0, 4))).toEqual([
+      10, 20, 30, 255,
+    ]);
+  });
   it('skips missing originals and errors on too-small originals and unknown ids', () => {
     put('ui', 'icon_gold.png', solid(4, 4, [1, 2, 3, 255]));
     put('ui', 'mystery.png', solid(8, 8, [1, 2, 3, 255]));

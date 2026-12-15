@@ -185,7 +185,6 @@ if (argv[1] && import.meta.url === pathToFileURL(resolve(argv[1])).href) {
       docsDir: docs,
       outDir: tmp,
       noPalette: true,
-      mapFile: join(tmp, 'skills.json'),
       log: () => {},
     });
     const hists = collect(tmp);
