@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { battleNames, type BattleStartInfo } from '@/domain/battle';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
+import { saveBattleLog } from '@/ui/hooks/useBattleLogStore';
 import { checkedStats } from '@/domain/skillView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { buildControls } from './controls';
@@ -53,6 +54,10 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
     [start, sample, tameAttempts, names, frames],
   );
   const log = useBattleLog(start, current, names);
+  // Keep the text log once the battle ends: the play log's summary line expands to it.
+  useEffect(() => {
+    if (phase === 'ended') saveBattleLog(start.battle_id, log);
+  }, [phase, start.battle_id, log]);
   const growth = useBattleGrowth(start.battle_id);
   // Remember whether an enemy fled: it may leave the frame before the result arrives.
   const [fledSeen, setFledSeen] = useState(false);

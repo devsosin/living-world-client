@@ -140,3 +140,9 @@ export interface BattleEnd {
    */
   tamed: TamedInfo[];
 }
+
+/** One readable line of a battle's text log (built from frame events on the client). */
+export interface LogLine {
+  tick: number;
+  text: string;
+}

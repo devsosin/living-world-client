@@ -1,10 +1,13 @@
+import { useMemo } from 'react';
 import type { WorldEvent } from '@/domain/events';
+import { groupLog } from '@/domain/logGroups';
 import { isSpecialEvent } from '@/domain/specialEvents';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { CatchUpCard } from './CatchUpCard';
 import { PausedMoveCard } from './PausedMoveCard';
+import { BattleSummaryEntry } from './BattleSummaryEntry';
 import { LogEntry } from './LogEntry';
 import { SpecialEventBanner } from './SpecialEventBanner';
 import { useSpecialEvents } from './useSpecialEvents';
@@ -25,7 +28,8 @@ export function PlayLog({ className }: { className?: string }) {
   const items = useSnapshot().data?.catalog?.items;
   // A special event's line appears when its card folds into it, not before.
   const events = log.filter((e) => e !== card && !special.pending.has(e.seq));
-  const { ref, onScroll } = useStickToBottom(events.length);
+  const rows = useMemo(() => groupLog(events, (e) => isSpecialEvent(e, items)), [events, items]);
+  const { ref, onScroll } = useStickToBottom(rows.length);
   return (
     <section
       aria-label="플레이 로그"
@@ -45,9 +49,13 @@ export function PlayLog({ className }: { className?: string }) {
           )
         ) : (
           <ol role="log" aria-label="이벤트 기록" aria-live="polite" className="text-sm">
-            {events.map((e) => (
-              <LogEntry key={e.seq} event={e} special={isSpecialEvent(e, items)} />
-            ))}
+            {rows.map((r) =>
+              r.type === 'battle' ? (
+                <BattleSummaryEntry key={r.key} row={r} />
+              ) : (
+                <LogEntry key={r.key} event={r.event} special={isSpecialEvent(r.event, items)} />
+              ),
+            )}
           </ol>
         )}
       </div>

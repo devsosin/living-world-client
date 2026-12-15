@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
-import type { LogLine } from './logLines';
+import type { LogLine } from '@/domain/battle';
 
 /** Text log of what the frames reported; also the screen-reader view of the fight. */
 export const TextLog = memo(function TextLog({
