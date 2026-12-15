@@ -70,6 +70,10 @@ const KIND_LABELS: Record<EventKind, string> = {
   unit_deserted: '이탈',
   unit_recruited: '고용',
   unit_dismissed: '해고',
+  unit_xp_gained: '경험치',
+  unit_level_up: '레벨 업',
+  unit_skill_unlocked: '스킬 해금',
+  bond_changed: '유대감',
 };
 
 export function eventLabel(kind: EventKind): string {

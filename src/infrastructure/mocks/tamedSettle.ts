@@ -1,6 +1,7 @@
 import { withObject } from './narration';
 import { PENDING_LIMIT, type Unit } from '@/domain/army';
 import type { TamedInfo } from '@/domain/battle';
+import { newGrowth } from './growth';
 import { SPECIES } from './seed';
 import { confirm, type Ctx, type WorldState } from './worldState';
 
@@ -28,6 +29,8 @@ function unitFrom(state: WorldState, tamed: TamedInfo): Unit | null {
     stats: species.stats,
     hp,
     status: hp === 0 ? 'injured' : 'ready',
+    species: tamed.species,
+    ...newGrowth(),
   };
 }
 

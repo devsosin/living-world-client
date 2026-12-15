@@ -16,6 +16,16 @@ export interface SkillDef {
   mastery_effects?: string[];
 }
 
+/** A tamed monster's signature skill. Not secret, but only unlocked ones are shown (owner decision). */
+export interface UnitSkillDef {
+  id: string;
+  species: string;
+  name: string;
+  kind: SkillKind;
+  unlock_level: number;
+  description?: string;
+}
+
 /** Quantised on the wire; absent at the highest step. */
 export type MasteryFill = 0 | 0.25 | 0.5 | 0.75;
 

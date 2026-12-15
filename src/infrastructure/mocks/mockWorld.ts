@@ -14,7 +14,8 @@ import { settleTamed, tamedFromEncounter } from './tamedSettle';
 import { approachNearby } from './nearbyActions';
 import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
-import { MOCK_ITEMS } from './phase2/catalog';
+import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
+import { growTamed } from './growth';
 import {
   chooseRoom,
   enterDungeon,
@@ -144,6 +145,11 @@ export class MockWorld {
     return winBattleDuringMove(this.ctx);
   }
 
+  /** Dev/test shortcut: the army's tamed monsters settle a won battle (XP, level up, skill, bond). */
+  growTamed(amount?: number): boolean {
+    return growTamed(this.ctx, amount);
+  }
+
   /** Dev/test shortcut: the world reveals a skill the player has not known (`skill_discovered`). */
   discoverSkill(id: string): boolean {
     return discoverSkill(this.ctx.state, id);
@@ -209,6 +215,7 @@ export class MockWorld {
       nearby: nearbyAt(this.ctx),
       catalog: {
         items: structuredClone(MOCK_ITEMS),
+        unit_skills: structuredClone(MOCK_UNIT_SKILLS),
         skills: structuredClone(s.p2.discoveredSkills),
       },
       pending_loot: structuredClone(s.p2.pendingLoot),

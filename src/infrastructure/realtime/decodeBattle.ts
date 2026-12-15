@@ -31,7 +31,13 @@ function decodeUnit(u: unknown): FrameUnit | null {
 }
 
 /** Frame events are display data; unknown `type`s (newer server) are dropped, not fatal. */
-const FRAME_EVENT_TYPES = new Set(['attacked', 'defeated', 'skill_used', 'tame_attempted']);
+const FRAME_EVENT_TYPES = new Set([
+  'attacked',
+  'defeated',
+  'skill_used',
+  'unit_skill_used',
+  'tame_attempted',
+]);
 
 /** Malformed candidates are dropped one by one; a missing list stays missing (server sent none). */
 function decodeCandidates(raw: unknown): BattleActionCandidate[] | null {

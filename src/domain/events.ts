@@ -4,6 +4,7 @@ import type { EquipSlot, WeaponType } from './items';
 import type { DiscoveredPlace, DungeonRoom, Trail } from './places';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { MapPoint } from './map';
+import type { Stats } from './stats';
 import type { MoveMode, MoveSwitch } from './path';
 import type { Encounter, Movement } from './movement';
 import type { PausedMove, RestEndReason, RestPlace } from './rest';
@@ -163,7 +164,32 @@ export type EventBody =
     }
   | { kind: 'unit_deserted'; payload: { unit_id: EntityId; name: string } }
   | { kind: 'unit_recruited'; payload: { unit: Unit } }
-  | { kind: 'unit_dismissed'; payload: { unit_id: EntityId } };
+  | { kind: 'unit_dismissed'; payload: { unit_id: EntityId } }
+  // Tamed-monster growth (server PR #183, design/26).
+  | {
+      kind: 'unit_xp_gained';
+      /** `capped`: the unit is at its level cap and got nothing (`amount` 0). */
+      payload: { unit_id: EntityId; amount: number; xp: number; level: number; capped: boolean };
+    }
+  | {
+      kind: 'unit_level_up';
+      payload: {
+        unit_id: EntityId;
+        from: number;
+        to: number;
+        /** The unit's stats after the level up. */
+        stats: Stats;
+        new_skills?: string[];
+      };
+    }
+  | { kind: 'unit_skill_unlocked'; payload: { unit_id: EntityId; skill: string } }
+  | {
+      kind: 'bond_changed';
+      payload: { unit_id: EntityId; delta: number; bond: number; reason: BondReason };
+    };
+
+/** Why a bond changed: `battle_won`, `downed`, `feed_action`, … (unknown values possible). */
+export type BondReason = string;
 
 export type EventKind = EventBody['kind'];
 

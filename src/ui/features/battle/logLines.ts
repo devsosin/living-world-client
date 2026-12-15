@@ -20,6 +20,7 @@ function describe(event: FrameEvent, name: (id: EntityId) => string): string {
     case 'defeated':
       return `${name(event.unit)} 쓰러짐`;
     case 'skill_used':
+    case 'unit_skill_used':
       return event.target !== undefined
         ? `${name(event.unit)} 스킬 ${skillName(event.skill)} → ${name(event.target)}`
         : `${name(event.unit)} 스킬 ${skillName(event.skill)}`;

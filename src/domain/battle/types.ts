@@ -20,6 +20,20 @@ export interface BattleUnitInfo {
   is_player: boolean;
   max_hp: number;
   max_mp: number;
+  /** Look hints (server `UnitAppearance`); the server sends no display name. Older servers omit it. */
+  appearance?: UnitAppearance;
+  /** Tamed ally's level. */
+  level?: number;
+  /** Tamed ally's unlocked signature skills. */
+  skills?: { id: string }[];
+}
+
+/** What a unit looks like: monster species, player job/weapon, or a mercenary flag. */
+export interface UnitAppearance {
+  species?: SpeciesId;
+  job?: string;
+  weapon_type?: string;
+  mercenary?: boolean;
 }
 
 /** `battle_started` event payload and `battle_snapshot.start`. */
@@ -74,6 +88,8 @@ export type FrameEvent =
     }
   | { type: 'defeated'; unit: EntityId }
   | { type: 'skill_used'; unit: EntityId; skill: string; target?: EntityId }
+  /** A tamed monster's signature skill fired by itself (D-044 B); not a player command. */
+  | { type: 'unit_skill_used'; unit: EntityId; skill: string; target?: EntityId; tick: Tick }
   | { type: 'tame_attempted'; unit: EntityId; target: EntityId; success: boolean };
 
 export interface BattleFrame {

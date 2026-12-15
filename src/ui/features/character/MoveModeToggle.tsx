@@ -27,7 +27,10 @@ export function MoveModeToggle({
   const toggle = moveModeToggle(snapshot);
   const switchText = modeSwitchText(movement);
   return (
-    <div aria-label="이동 수단" className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs ${className}`}>
+    <div
+      aria-label="이동 수단"
+      className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs ${className}`}
+    >
       <span
         className={`rounded px-1.5 py-0.5 font-semibold ${mode === 'run' ? 'bg-amber-700 text-white' : 'bg-neutral-700 text-neutral-200'}`}
       >

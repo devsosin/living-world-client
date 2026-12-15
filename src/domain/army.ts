@@ -20,6 +20,19 @@ export interface Unit {
   /** PHASE 2 */
   morale?: number;
   wage?: number;
+  /** Tamed-monster growth (design/26); absent on mercenaries, soldiers and old responses. */
+  species?: SpeciesId;
+  level?: number;
+  /** Total XP. */
+  xp?: number;
+  /** XP still needed for the next level; absent at the unit's level cap. */
+  xp_to_next?: number;
+  /** Highest level the owner's level allows; a unit at it cannot gain XP. */
+  level_cap?: number;
+  /** 0–100. */
+  bond?: number;
+  /** Unlocked signature skill ids, resolved with `catalog.unit_skills`. */
+  skills?: string[];
 }
 
 /** What the next settlement would cost, and what is missing. */

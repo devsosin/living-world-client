@@ -1,6 +1,6 @@
 import type { ItemDef, WeaponType } from '@/domain/items';
 import type { Job } from '@/domain/character';
-import type { SkillDef } from '@/domain/skills';
+import type { SkillDef, UnitSkillDef } from '@/domain/skills';
 import type { Stats } from '@/domain/stats';
 
 const bonus = (b: Partial<Stats>): Stats => ({
@@ -156,3 +156,23 @@ export const DISCOVERABLE: Record<string, SkillDef> = {
     mastery_effects: ['피해 감소율이 오른다.'],
   },
 };
+
+/** Signature skills of tamed monsters (server fixture `catalog_unit_skills.json`). */
+export const MOCK_UNIT_SKILLS: UnitSkillDef[] = [
+  {
+    id: 'pack_hunt',
+    species: 'wolf',
+    name: '무리 사냥',
+    kind: 'active',
+    unlock_level: 3,
+    description: '아군과 근접한 표적을 공격력 ×1.4 로 문다. 쿨다운 50틱.',
+  },
+  {
+    id: 'charge',
+    species: 'forest_boar',
+    name: '돌진',
+    kind: 'active',
+    unlock_level: 3,
+    description: '사거리 4 안의 적에게 두 배 속도로 달려 첫 타 ×1.5. 쿨다운 75틱.',
+  },
+];
