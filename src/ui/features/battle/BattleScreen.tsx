@@ -10,6 +10,8 @@ import { TextLog } from './TextLog';
 import { SkillBar } from './SkillBar';
 import { useBattleControls } from './useBattleControls';
 import { BattleResult } from './BattleResult';
+import { GrowthSummary } from './GrowthSummary';
+import { useBattleGrowth } from './useBattleGrowth';
 import { buildBattleView } from './fieldView';
 import { useBattleLog } from './useBattleLog';
 import { useBattleSample } from './useBattleSample';
@@ -37,6 +39,7 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
     [start, sample, tameAttempts],
   );
   const log = useBattleLog(start, current);
+  const growth = useBattleGrowth(start.battle_id);
   // Remember whether an enemy fled: it may leave the frame before the result arrives.
   const [fledSeen, setFledSeen] = useState(false);
   const fleeingNow = view?.units.some((u) => u.fleeing && u.side === 'hostile') ?? false;
@@ -73,7 +76,13 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
         )}
         {phase === 'ended' && end && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
-            <BattleResult end={end} fledEnemies={fledSeen} onDismiss={clear} />
+            <BattleResult end={end} fledEnemies={fledSeen} onDismiss={clear}>
+              <GrowthSummary
+                rows={growth}
+                army={snapshot?.army.units ?? []}
+                unitSkills={snapshot?.catalog?.unit_skills}
+              />
+            </BattleResult>
           </div>
         )}
       </div>

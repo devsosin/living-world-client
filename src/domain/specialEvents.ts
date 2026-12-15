@@ -26,6 +26,8 @@ export function specialShowMs(waiting: number): number {
  */
 export function isSpecialEvent(event: WorldEvent, items: readonly ItemRarity[] = []): boolean {
   switch (event.kind) {
+    case 'unit_level_up':
+    case 'unit_skill_unlocked':
     case 'skill_discovered':
     case 'starting_weapon_chosen':
     case 'class_chosen':
@@ -51,6 +53,8 @@ export function isSpecialEvent(event: WorldEvent, items: readonly ItemRarity[] =
 
 const ICONS: Partial<Record<EventKind, string>> = {
   skill_discovered: '✨',
+  unit_level_up: '🐾',
+  unit_skill_unlocked: '📖',
   starting_weapon_chosen: '⚔️',
   class_chosen: '🎖️',
   class_advanced: '🌟',
