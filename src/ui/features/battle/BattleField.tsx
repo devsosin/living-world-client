@@ -1,11 +1,37 @@
-import type { MouseEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { Vec2 } from '@/domain/battle';
 import type { BattleFieldView } from './fieldView';
 import { UnitGlyph } from './UnitGlyph';
+import { layoutLabels } from './labelLayout';
 
 import { pointToMap } from './pointToMap';
 
 const PAD = 1;
+/** Smallest label size on screen; on a phone the field is scaled down, so map-unit text is enlarged. */
+const MIN_LABEL_PX = 11;
+const BASE_LABEL_UNITS = 0.75;
+/** Smallest unit body radius on screen: the 48×32 field is shrunk on a phone, so glyphs are enlarged. */
+const MIN_BODY_PX = 7;
+const BODY_UNITS = 0.65;
+
+/** Rendered pixels per map unit (the SVG keeps its aspect ratio); 0 until measured. */
+function usePxPerUnit(width: number, height: number) {
+  const ref = useRef<SVGSVGElement>(null);
+  const [px, setPx] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setPx(Math.min(r.width / (width + PAD * 2), r.height / (height + PAD * 2)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width, height]);
+  return { ref, px };
+}
 
 /** SVG renderer of a `BattleFieldView`: map rectangle, flee zone, units, tame feedback. */
 interface Props {
@@ -19,6 +45,24 @@ interface Props {
 
 export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
   const { width, height, fleeZoneWidth: z } = view;
+  const { ref, px } = usePxPerUnit(width, height);
+  const [hover, setHover] = useState<number | null>(null);
+  const fontSize = px > 0 ? Math.max(BASE_LABEL_UNITS, MIN_LABEL_PX / px) : BASE_LABEL_UNITS;
+  const glyphScale = px > 0 ? Math.max(1, MIN_BODY_PX / (BODY_UNITS * px)) : 1;
+  const labels = useMemo(
+    () =>
+      layoutLabels(
+        view.units.map((u) => ({
+          id: u.id,
+          x: u.pos[0],
+          y: u.pos[1],
+          text: `${u.level !== undefined ? `Lv${u.level} ` : ''}${u.label}`,
+          rank: u.isPlayer ? 0 : u.side === 'allied' ? 1 : 2,
+        })),
+        { fontSize, scale: glyphScale, bounds: { width, height } },
+      ),
+    [view.units, fontSize, glyphScale, width, height],
+  );
   const onClick = (e: MouseEvent<SVGSVGElement>) => {
     if (!onMoveTo) return;
     const to = pointToMap(e.currentTarget.getBoundingClientRect(), view, PAD, e.clientX, e.clientY);
@@ -26,6 +70,7 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
   };
   return (
     <svg
+      ref={ref}
       role="img"
       aria-label={`전투 필드 ${width}×${height}. 유닛 ${view.units.length}`}
       viewBox={`${-PAD} ${-PAD} ${width + PAD * 2} ${height + PAD * 2}`}
@@ -72,7 +117,18 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
         </g>
       )}
       {view.units.map((u) => (
-        <UnitGlyph key={u.id} unit={u} />
+        <UnitGlyph
+          key={u.id}
+          unit={u}
+          onHover={setHover}
+          label={{
+            dy: labels.get(u.id)?.dy ?? 0,
+            dx: labels.get(u.id)?.dx ?? 0,
+            scale: glyphScale,
+            fontSize,
+            visible: !labels.get(u.id)?.hidden || hover === u.id,
+          }}
+        />
       ))}
       {view.flash && (
         <text

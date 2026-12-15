@@ -21,7 +21,14 @@ function Body({ unit }: { unit: UnitMarker }) {
 }
 
 /** One unit: body, player highlight, casting ring, cooldown pip, HP bar and name. */
-export function UnitGlyph({ unit }: { unit: UnitMarker }) {
+interface GlyphProps {
+  unit: UnitMarker;
+  /** Label baseline offset and size in map units, from `layoutLabels`. */
+  label: { dx: number; dy: number; fontSize: number; scale: number; visible: boolean };
+  onHover?: (id: number | null) => void;
+}
+
+export function UnitGlyph({ unit, label, onHover }: GlyphProps) {
   const [x, y] = unit.pos;
   const onCooldown = unit.cooldowns.length > 0;
   return (
@@ -33,65 +40,76 @@ export function UnitGlyph({ unit }: { unit: UnitMarker }) {
       data-x={x.toFixed(2)}
       data-y={y.toFixed(2)}
       data-state={unit.state}
+      onPointerEnter={() => onHover?.(unit.id)}
+      onPointerLeave={() => onHover?.(null)}
     >
-      {unit.isPlayer && (
-        <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
-      )}
-      {unit.casting && (
-        <circle
-          r={R * 1.35}
-          fill="none"
-          strokeWidth={0.12}
-          strokeDasharray="0.3 0.25"
-          className="stroke-amber-300 motion-safe:animate-pulse"
-        />
-      )}
-      <Body unit={unit} />
-      {unit.fleeing && (
-        <circle
-          r={R * 1.35}
-          fill="none"
-          strokeWidth={0.12}
-          strokeDasharray="0.2 0.2"
-          className="stroke-orange-300"
-        />
-      )}
-      {unit.defeated && (
-        <text textAnchor="middle" y={0.25} fontSize={0.9} className="fill-white">
-          ✕
+      <title>{unit.description}</title>
+      <g transform={`scale(${label.scale})`}>
+        {unit.isPlayer && (
+          <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
+        )}
+        {unit.casting && (
+          <circle
+            r={R * 1.35}
+            fill="none"
+            strokeWidth={0.12}
+            strokeDasharray="0.3 0.25"
+            className="stroke-amber-300 motion-safe:animate-pulse"
+          />
+        )}
+        <Body unit={unit} />
+        {unit.fleeing && (
+          <circle
+            r={R * 1.35}
+            fill="none"
+            strokeWidth={0.12}
+            strokeDasharray="0.2 0.2"
+            className="stroke-orange-300"
+          />
+        )}
+        {unit.defeated && (
+          <text textAnchor="middle" y={0.25} fontSize={0.9} className="fill-white">
+            ✕
+          </text>
+        )}
+        {!unit.defeated && (
+          <g transform={`translate(${-BAR_W / 2} ${-R * 1.7 - 0.55})`}>
+            <rect width={BAR_W} height={BAR_H} className="fill-neutral-800" />
+            <rect
+              width={BAR_W * unit.hpRatio}
+              height={BAR_H}
+              className={unit.hpRatio <= 0.3 ? 'fill-rose-400' : 'fill-emerald-400'}
+            />
+            <rect
+              width={BAR_W}
+              height={BAR_H}
+              fill="none"
+              strokeWidth={0.05}
+              className="stroke-neutral-300"
+            />
+          </g>
+        )}
+      </g>
+      {label.visible && (
+        <text
+          textAnchor="middle"
+          x={label.dx}
+          y={label.dy}
+          fontSize={label.fontSize}
+          data-testid="unit-label"
+          pointerEvents="none"
+          className="fill-neutral-100"
+          paintOrder="stroke"
+          strokeWidth={label.fontSize * 0.24}
+          stroke="#0a0a0a"
+        >
+          {unit.level !== undefined ? `Lv${unit.level} ` : ''}
+          {unit.label}
+          {unit.casting ? ' ✦' : ''}
+          {onCooldown && !unit.casting ? ' ⏱' : ''}
+          {unit.fleeing ? ' 도주 중 ➜' : ''}
         </text>
       )}
-      {!unit.defeated && (
-        <g transform={`translate(${-BAR_W / 2} ${-R * 1.7 - 0.55})`}>
-          <rect width={BAR_W} height={BAR_H} className="fill-neutral-800" />
-          <rect
-            width={BAR_W * unit.hpRatio}
-            height={BAR_H}
-            className={unit.hpRatio <= 0.3 ? 'fill-rose-400' : 'fill-emerald-400'}
-          />
-          <rect
-            width={BAR_W}
-            height={BAR_H}
-            fill="none"
-            strokeWidth={0.05}
-            className="stroke-neutral-300"
-          />
-        </g>
-      )}
-      <text
-        textAnchor="middle"
-        y={R * 1.7 + 0.85}
-        fontSize={0.75}
-        className="fill-neutral-100"
-        paintOrder="stroke"
-        strokeWidth={0.18}
-        stroke="#0a0a0a"
-      >
-        {unit.label}
-        {unit.casting ? ' ✦' : ''}
-        {onCooldown && !unit.casting ? ' ⏱' : ''}
-        {unit.fleeing ? ' 도주 중 ➜' : ''}
-      </text>
     </g>
   );
 }

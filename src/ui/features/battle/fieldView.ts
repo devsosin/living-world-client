@@ -18,6 +18,8 @@ import type { EntityId } from '@/domain/types';
 export interface UnitMarker {
   id: EntityId;
   label: string;
+  /** Tamed ally's level, drawn before the name. */
+  level?: number;
   side: BattleSide;
   isPlayer: boolean;
   /** Interpolated position in battle-map units. */
@@ -65,13 +67,19 @@ export const SIDE_LABEL: Record<BattleSide, string> = { allied: '아군', hostil
 /** A tame attempt is flashed on the field for this many ticks after it happened. */
 export const TAME_FLASH_TICKS = 4;
 
-/** Display names by unit id: "나" for the player, "아군 2" / "적 1" numbered in start order. */
-export function unitLabels(start: BattleStartInfo): Map<EntityId, string> {
+/** Display names by unit id: the given `names` (CLT-76), else "나" for the player and "아군 2" / "적 1" numbered in start order. */
+export function unitLabels(
+  start: BattleStartInfo,
+  names?: ReadonlyMap<EntityId, string>,
+): Map<EntityId, string> {
   const count: Record<BattleSide, number> = { allied: 0, hostile: 0 };
   return new Map(
     start.units.map((u) => {
       count[u.side] += 1;
-      return [u.id, u.is_player ? '나' : `${SIDE_LABEL[u.side]} ${count[u.side]}`];
+      return [
+        u.id,
+        names?.get(u.id) ?? (u.is_player ? '나' : `${SIDE_LABEL[u.side]} ${count[u.side]}`),
+      ];
     }),
   );
 }
@@ -110,8 +118,9 @@ export function buildBattleView(
   current: BattleFrame,
   t: number,
   attempts: TameAttempt[],
+  names?: ReadonlyMap<EntityId, string>,
 ): BattleFieldView {
-  const labels = unitLabels(start);
+  const labels = unitLabels(start, names);
   const info = new Map(start.units.map((u) => [u.id, u]));
   const units = interpolateUnits(previous, current, t).flatMap<UnitMarker>((u) => {
     const meta = info.get(u.id);
@@ -122,6 +131,7 @@ export function buildBattleView(
       {
         id: u.id,
         label,
+        level: meta.level,
         side: meta.side,
         isPlayer: meta.is_player,
         pos: u.pos,
