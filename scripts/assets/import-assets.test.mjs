@@ -369,6 +369,21 @@ describe('runImport', () => {
       outText('icons/ui.png').equals(first[0]) && outText('manifest.json').equals(first[1]),
     ).toBe(true);
   });
+  it('maps to the project palette in <out>/palette by default; --no-palette and --skip', () => {
+    mkdirSync(join(root, 'out/palette'), { recursive: true });
+    writeFileSync(
+      join(root, 'out/palette/living-world-32.gpl'),
+      'GIMP Palette\nName: t\n  0   0   0\ta\n255 255 255\tb\n',
+    );
+    put('ui', 'icon_gold.png', solid(8, 8, [200, 190, 180, 255]));
+    put('ui', 'icon_food.png', solid(8, 8, [10, 20, 30, 255]));
+    runImport(opts({ skip: ['ui/icon_food'] }));
+    const px = (rel) => Array.from(decodePng(outText(rel)).data.subarray(0, 4));
+    expect(px('icons/ui.png')).toEqual([255, 255, 255, 255]);
+    expect(log.some((l) => l.includes('--skip'))).toBe(true);
+    runImport(opts({ noPalette: true }));
+    expect(px('icons/ui.png')).toEqual([10, 20, 30, 255]);
+  });
   it('names skill frames by hash, never by skill id, and reports new hashes', () => {
     put('skills', 'fireball.png', solid(8, 8, [9, 9, 9, 255]));
     put('skills', 'guard.png', solid(8, 8, [8, 8, 8, 255]));

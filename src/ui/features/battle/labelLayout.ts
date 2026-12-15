@@ -46,6 +46,8 @@ export interface LayoutOptions {
   scale?: number;
   /** The field box; labels stay inside it (shifted sideways, or hidden when they cannot fit). */
   bounds?: { width: number; height: number };
+  /** Sprite height above the unit position in map units (0 = glyph only); body and HP bar sit above it. */
+  spriteTop?: number;
 }
 
 /**
@@ -56,13 +58,14 @@ export interface LayoutOptions {
  */
 export function layoutLabels(
   items: readonly LabelItem[],
-  { fontSize, scale = 1, bounds }: LayoutOptions,
+  { fontSize, scale = 1, bounds, spriteTop = 0 }: LayoutOptions,
 ): Map<number, PlacedLabel> {
   const bodyR = BODY_R * scale;
-  const barTop = BAR_TOP * scale;
+  const barTop = spriteTop > 0 ? spriteTop + 0.85 * scale : BAR_TOP * scale;
+  const half0 = spriteTop > 0 ? Math.max(BAR_HALF * scale, spriteTop * 0.6) : BAR_HALF * scale;
   const bodies: Box[] = items.map((i) => ({
-    x0: i.x - BAR_HALF * scale,
-    x1: i.x + BAR_HALF * scale,
+    x0: i.x - half0,
+    x1: i.x + half0,
     y0: i.y - barTop,
     y1: i.y + bodyR,
   }));

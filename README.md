@@ -63,9 +63,9 @@ tests/e2e/           # Playwright
 
 ## 자산 가져오기
 
-`pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--skill-icons <file.json>] [--dry-run]` — `../docs/design/assets/src/<그룹>/<id>.png`(자산 하나당 원본 한 장, 크기 무관, 약 1254px)를 `../docs/design/prompts/assets.json` 의 크기로 줄여 `public/assets/` 와 `manifest.json` 에 씁니다. docs 경로는 `--docs` 또는 `LW_DOCS_DIR`(기본 `../docs`). 의존성 없이 Node 만 씁니다.
+`pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--no-palette] [--skip <그룹/id,...>] [--skill-icons <file.json>] [--dry-run]` — `../docs/design/assets/src/<그룹>/<id>.png`(자산 하나당 원본 한 장, 크기 무관, 약 1254px)를 `../docs/design/prompts/assets.json` 의 크기로 줄여 `public/assets/` 와 `manifest.json` 에 씁니다. docs 경로는 `--docs` 또는 `LW_DOCS_DIR`(기본 `../docs`). 의존성 없이 Node 만 씁니다.
 
-- **축소**(design/25 "축소 방법"): 마젠타·단색(흰색 등) 배경 → 알파(가장자리에서 flood fill, 안쪽 흰 하이라이트는 유지) → **원본 고유 픽셀 격자 감지**(칸 수 무관, 칸 폭이 고르지 않아도 됨, 칸마다 최빈색) → 아이콘은 불투명 영역으로 자르고 32×32 중앙에 **들어가는 가장 큰 정수 배율**로 배치(목표보다 크면 칸 최빈색 정수 축소, 평균 없음) → 알파 0/255 → `--palette` 가 있으면 디더링 없는 팔레트 매핑 → 검사. 격자를 못 찾으면 목표 크기 격자, 그것도 안 되면 box 평균(번짐, 경고 출력). 줄이는 방법을 줄마다 출력합니다. 목표 크기 파일은 그대로 통과, 목표보다 작거나 `assets.json` 에 없는 그룹·id 면 오류(종료 코드 1), 원본이 없거나 빈 파일이면 건너뜀(앱은 폴백).
+- **축소**(design/25 "축소 방법"): 마젠타·단색(흰색 등) 배경 → 알파(가장자리에서 flood fill, 안쪽 흰 하이라이트는 유지) → **원본 고유 픽셀 격자 감지**(칸 수 무관, 칸 폭이 고르지 않아도 됨, 칸마다 최빈색) → 아이콘은 불투명 영역으로 자르고 32×32 중앙에 **들어가는 가장 큰 정수 배율**로 배치(목표보다 크면 칸 최빈색 정수 축소, 평균 없음) → 알파 0/255 → 디더링 없는 팔레트 매핑(기본 `public/assets/palette/living-world-32.gpl`, `--no-palette` 로 끔) → 검사. 격자를 못 찾으면 목표 크기 격자, 그것도 안 되면 box 평균(번짐, 경고 출력). 줄이는 방법을 줄마다 출력합니다. 목표 크기 파일은 그대로 통과, 목표보다 작거나 `assets.json` 에 없는 그룹·id 면 오류(종료 코드 1), 원본이 없거나 빈 파일이면 건너뜀(앱은 폴백).
 - **아이콘 아틀라스**: `items`·`skills`·`ui`·`jobs`·`nearby`·`map` 노드·`rooms` 는 그룹마다 `icons/<그룹>.png` 한 장(열 16, 패딩 없음, 이름 오름차순). 매니페스트 `icons.<그룹>` = `atlas`·`atlas_size`·`frame`·`frames{이름:[x,y]}`. 시트·fx·타일·배너·`world_base` 는 단일 파일. 아틀라스는 로컬에 원본이 있는 자산만 담으므로 같은 원본에서 다시 실행하면 같은 결과입니다(멱등).
 - **스킬**: 프레임 이름은 스킬 id 가 아니라 12자리 해시입니다(해시 순, `skill_generic` 만 고정 이름·마지막). 서버의 `{스킬 id: 해시}` 표를 `--skill-icons` 로 주면 그 값을 쓰고, 표에 없는 스킬은 새 해시를 만들어 출력합니다(서버 데이터에 옮겨 적을 것, `.asset-import/` 에 기억해 두어 한 번 정한 값은 바뀌지 않음). 산출물에는 스킬 id 가 없습니다.
 - **렌더러**: `ui/common/AtlasIcon` 이 `frames` 좌표를 CSS `background-position`(정수 배율, `image-rendering: pixelated`)으로 자릅니다. 프레임이 없으면 기존 글자·SVG 폴백(아이템은 분류별 대체 프레임 → 글자). 매니페스트는 시작 때 한 번 읽습니다(`/assets/manifest.json`, 없으면 폴백).
@@ -87,3 +87,7 @@ tests/e2e/           # Playwright
 ## 라이선스
 
 MIT (`LICENSE` 참고)
+
+## 에셋 팔레트
+
+`public/assets/palette/living-world-32.gpl` 은 프로젝트 공용 32색(소유자 결정 2026-12-15)이며 **승인된 원본에서 직접 뽑은 자체 팔레트**입니다(외부 팔레트·라이선스 없음). `node scripts/assets/make-palette.mjs`(`pnpm assets:palette`)가 만듭니다: 모든 원본을 팔레트 없이 가져와 불투명 색을 모으고(아이콘 하나·스프라이트 시트는 아이콘 4개 몫, 색 가중치 = 점유율의 제곱근이라 포션 빨강·마나 파랑·약초 연두·금화 노랑·피부·어두운 외곽선 같은 작은 색상도 남음), 가중 median cut 으로 32색, 가중 k-means 12회로 다듬습니다. 원본이 바뀌면 다시 실행한 뒤 `pnpm assets:import` 로 재가져옵니다. 가져오기는 기본으로 이 팔레트에 디더링 없이 매핑하며 `--no-palette` 로 끌 수 있습니다.
