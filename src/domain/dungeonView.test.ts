@@ -64,9 +64,19 @@ describe('dungeonView', () => {
       cleared_rooms: [],
       next_choices: [{ room_id: 'room_1', kind: 'combat', label: '다시 맞선다' }],
     });
-    expect(dungeonMapView(r).steps).toEqual([{ id: 'room_1', state: 'current', kind: 'combat' }]);
+    expect(dungeonMapView(r).steps).toEqual([
+      { id: 'room_1', state: 'current', kind: 'combat', done: false },
+    ]);
     expect(isRetryChoice(r, r.next_choices[0]!)).toBe(true);
     expect(isRetryChoice(run(), run().next_choices[0]!)).toBe(false);
+  });
+
+  it('draws a resolved current room once (the server lists it in cleared_rooms too)', () => {
+    const r = run({ cleared_rooms: ['room_1', 'room_2'] });
+    expect(dungeonMapView(r).steps).toEqual([
+      { id: 'room_1', state: 'cleared' },
+      { id: 'room_2', state: 'current', kind: 'trap', done: true },
+    ]);
   });
 
   it('follows available_actions for every control', () => {

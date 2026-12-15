@@ -31,6 +31,7 @@ export function RoomMap({ run }: { run: DungeonRun }) {
             >
               <span aria-hidden>{roomKindGlyph(s.kind ?? 'unknown')}</span>
               현재 · {roomKindLabel(s.kind ?? 'unknown')}
+              {s.done && ' ✓'}
             </span>
           )}
         </li>
