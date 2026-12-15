@@ -8,6 +8,7 @@ import { useUiStore } from '@/ui/hooks/useUiStore';
 import { CatchUpCard } from './CatchUpCard';
 import { PausedMoveCard } from './PausedMoveCard';
 import { BattleSummaryEntry } from './BattleSummaryEntry';
+import { GrowthSummaryEntry } from './GrowthSummaryEntry';
 import { LogEntry } from './LogEntry';
 import { SpecialEventBanner } from './SpecialEventBanner';
 import { useSpecialEvents } from './useSpecialEvents';
@@ -52,6 +53,8 @@ export function PlayLog({ className }: { className?: string }) {
             {rows.map((r) =>
               r.type === 'battle' ? (
                 <BattleSummaryEntry key={r.key} row={r} />
+              ) : r.type === 'growth' ? (
+                <GrowthSummaryEntry key={r.key} events={r.events} />
               ) : (
                 <LogEntry key={r.key} event={r.event} special={isSpecialEvent(r.event, items)} />
               ),

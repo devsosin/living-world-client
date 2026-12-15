@@ -1,5 +1,5 @@
 import type { WorldEvent } from './events';
-import { battleSummaryText, groupLog, type LogRow } from './logGroups';
+import { battleSummaryText, groupLog, growthSummaryText, type LogRow } from './logGroups';
 
 let seq = 0;
 const ev = (kind: string, payload: unknown = {}, text = kind): WorldEvent =>
@@ -80,5 +80,40 @@ describe('groupLog', () => {
   it('does not fold an end of an unknown battle', () => {
     seq = 0;
     expect(groupLog([end(9)]).map((r) => r.type)).toEqual(['event']);
+  });
+});
+
+describe('growth runs', () => {
+  const xp = (unit: number) =>
+    ev('unit_xp_gained', { unit_id: unit, amount: 5, xp: 5, level: 1, capped: false });
+  const lvl = (unit: number) => ev('unit_level_up', { unit_id: unit, from: 1, to: 2, stats: {} });
+  const bond = (unit: number, delta: number) =>
+    ev('bond_changed', { unit_id: unit, delta, bond: 3, reason: 'battle_won' });
+
+  it('folds a battle’s growth into one row and keeps the signature unlock as its own line', () => {
+    seq = 0;
+    const unlock = ev('unit_skill_unlocked', { unit_id: 2, skill: 's' });
+    const log = [
+      start(1, ['wolf']),
+      end(1),
+      xp(2),
+      xp(3),
+      lvl(2),
+      unlock,
+      lvl(3),
+      bond(2, 1),
+      bond(3, 1),
+    ];
+    const rows = groupLog(log, (e) => e === unlock);
+    expect(rows.map((r) => r.type)).toEqual(['battle', 'growth', 'event']);
+    const g = rows[1] as Extract<LogRow, { type: 'growth' }>;
+    expect(g.events).toHaveLength(6);
+    expect(growthSummaryText(g.events)).toBe('부대 성장: 2명 레벨업 · 경험치 2명 · 유대 +2 ×2');
+  });
+
+  it('a different event ends the run; a lone growth event stays a plain line', () => {
+    seq = 0;
+    const rows = groupLog([xp(2), ev('move_started'), xp(2), xp(3)]);
+    expect(rows.map((r) => r.type)).toEqual(['event', 'event', 'growth']);
   });
 });
