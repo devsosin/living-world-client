@@ -1,5 +1,6 @@
-import type { ApiPort, RealtimeFactory } from '@/application/ports';
+import type { ApiPort, AssetsPort, RealtimeFactory } from '@/application/ports';
 import { createHttpApi } from '@/infrastructure/http/api';
+import { createHttpAssets } from '@/infrastructure/http/assets';
 import { GameSocket } from '@/infrastructure/realtime/GameSocket';
 
 /** PHASE 0 has one fixed world (docs 13-server-architecture). */
@@ -7,6 +8,7 @@ const WORLD_ID = 'dev';
 
 export interface Services {
   api: ApiPort;
+  assets: AssetsPort;
   createRealtime: RealtimeFactory;
 }
 
@@ -16,6 +18,7 @@ export function createServices(): Services {
   const api = createHttpApi(WORLD_ID);
   return {
     api,
+    assets: createHttpAssets(),
     createRealtime: (handlers) =>
       new GameSocket({ url: wsUrl, handlers, fetchSnapshot: () => api.getSnapshot() }),
   };

@@ -14,7 +14,8 @@ import {
   mapPalette,
   parseGpl,
   planResize,
-  resizeNearest,
+  boxResize,
+  downscale,
 } from './process.mjs';
 
 const SPRITE_GROUPS = ['monsters', 'bosses', 'characters', 'weapons', 'mercenaries'];
@@ -54,26 +55,52 @@ export function listAssets(def) {
   return list;
 }
 
-function skillHash(map, id, mapFile, write) {
-  if (!map[id]) {
-    const used = new Set(Object.values(map));
+const ATLAS_COLS = 16;
+const GENERIC_SKILL = 'skill_generic';
+
+/** Looks up (or creates) the hashed icon name of a skill. New names are only remembered locally and reported. */
+function skillHash(table, local, id, created) {
+  if (table[id]) return table[id];
+  if (!local[id]) {
+    const used = new Set([...Object.values(table), ...Object.values(local)]);
     let h;
     do h = randomBytes(6).toString('hex');
     while (used.has(h));
-    map[id] = h;
-    if (write) writeFileSync(mapFile, JSON.stringify(map, null, 2) + '\n');
+    local[id] = h;
+    created.push([id, h]);
   }
-  return map[id];
+  return local[id];
 }
 
-/** Builds manifest.json content from the files that exist under outDir. */
-export function buildManifest(assets, outDir, hasPalette) {
+/** Packs same-size frames (already sorted) into one atlas: 16 columns, no padding, rows top to bottom. */
+export function packAtlas(frames, [fw, fh]) {
+  const cols = ATLAS_COLS;
+  const rows = Math.max(1, Math.ceil(frames.length / cols));
+  const width = cols * fw;
+  const height = rows * fh;
+  const data = new Uint8Array(width * height * 4);
+  const coords = {};
+  frames.forEach((f, n) => {
+    const x = (n % cols) * fw;
+    const y = Math.floor(n / cols) * fh;
+    coords[f.name] = [x, y];
+    for (let row = 0; row < fh; row++) {
+      data.set(f.img.data.subarray(row * fw * 4, (row + 1) * fw * 4), ((y + row) * width + x) * 4);
+    }
+  });
+  return { img: { width, height, data }, coords, size: [width, height] };
+}
+
+const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+
+/** Builds manifest.json content from the files that exist under outDir plus the packed icon atlases. */
+export function buildManifest(assets, outDir, hasPalette, atlases = {}) {
   const m = { version: 1, scale: { art_px_per_map_unit: 16 } };
   if (hasPalette) m.palette = 'palette/living-world-32.gpl';
   m.sprites = Object.fromEntries(SPRITE_GROUPS.map((g) => [g, {}]));
   m.map = {};
   m.fx = {};
-  m.icons = {};
+  m.icons = atlases;
   m.tiles = {};
   m.banners = {};
   m.fallbacks = {
@@ -84,13 +111,13 @@ export function buildManifest(assets, outDir, hasPalette) {
       armor: 'item_generic_armor',
       accessory: 'item_generic_accessory',
     },
-    skills: 'skill_generic',
+    skills: GENERIC_SKILL,
   };
   for (const a of assets) {
     if (!a.outPath || !existsSync(join(outDir, a.outPath))) continue;
     if (SPRITE_GROUPS.includes(a.group)) {
       m.sprites[a.group][a.id] = {
-        src: `sprites/${a.group}/${a.id}.png`,
+        src: a.outPath,
         frame: [a.frame, a.frame],
         anchor: [a.frame / 2, (a.frame * 7) / 8],
         facing: 'right',
@@ -111,21 +138,15 @@ export function buildManifest(assets, outDir, hasPalette) {
     } else if (a.kind === 'banner') {
       (m.banners.ids ??= []).push(a.id);
       m.banners.size = a.size;
-    } else if (a.kind === 'icon') {
-      const icons = (m.icons[a.group] ??=
-        a.group === 'skills'
-          ? { size: a.iconSize, ids: [], hashed: true }
-          : { size: a.iconSize, ids: [] });
-      // Skill icons keep no id list (hash names must not reveal skill ids, design/25); generic fallback is by name.
-      if (a.group !== 'skills') icons.ids.push(a.id);
     }
   }
   return m;
 }
 
 /**
- * Runs the import. opts: {docsDir, outDir, palette?, dryRun?, log?, mapFile?}
- * @returns {{counts:Record<string,number>, errors:number, manifest:object}}
+ * Runs the import. opts: {docsDir, outDir, palette?, skillIcons?, dryRun?, log?, mapFile?}
+ * Icon groups become one atlas PNG each; everything else stays a single file.
+ * @returns {{counts:Record<string,number>, errors:number, manifest:object, createdHashes:Array<[string,string]>}}
  */
 export function runImport(opts) {
   const log = opts.log ?? console.log;
@@ -138,10 +159,15 @@ export function runImport(opts) {
   const def = JSON.parse(readFileSync(defPath, 'utf8'));
   const assets = listAssets(def);
   const mapFile = opts.mapFile ?? resolve('.asset-import/skill-icons.json');
-  const skillMap = existsSync(mapFile) ? JSON.parse(readFileSync(mapFile, 'utf8')) : {};
+  const local = existsSync(mapFile) ? JSON.parse(readFileSync(mapFile, 'utf8')) : {};
+  // skill id -> hash table from the server data (read only), plus names created here so far.
+  const table = opts.skillIcons ? JSON.parse(readFileSync(opts.skillIcons, 'utf8')) : {};
+  const created = [];
   const palette = opts.palette ? parseGpl(readFileSync(opts.palette, 'utf8')) : null;
   const counts = { written: 0, unchanged: 0, skipped: 0, errors: 0 };
   const byKey = new Map(assets.map((a) => [`${a.group}/${a.id}`, a]));
+  const packs = {}; // group -> [{name, img}]
+  const frameSize = {};
 
   // Originals whose group or id is not in assets.json are errors.
   if (existsSync(srcDir)) {
@@ -157,13 +183,28 @@ export function runImport(opts) {
     }
   }
 
+  const write = (rel, bytes, label, note) => {
+    const dest = join(outDir, rel);
+    if (existsSync(dest) && readFileSync(dest).equals(bytes)) {
+      counts.unchanged++;
+      log(`same  ${label} -> ${rel}`);
+    } else {
+      if (!opts.dryRun) {
+        mkdirSync(dirname(dest), { recursive: true });
+        writeFileSync(dest, bytes);
+      }
+      counts.written++;
+      log(`write ${label} ${note} -> ${rel}`);
+    }
+  };
+
   for (const a of assets) {
     a.anim = def.anim;
+    const atlased = a.kind === 'icon' && !a.plain;
     const srcPath = join(srcDir, a.group, `${a.id}.png`);
-    const outPath = a.hashed ? null : a.save;
     const label = `${a.group}/${a.id}`;
+    a.outPath = atlased ? null : a.save;
     if (!existsSync(srcPath)) {
-      a.outPath = outPath ?? (skillMap[a.id] ? `icons/skills/${skillMap[a.id]}.png` : null);
       counts.skipped++;
       continue;
     }
@@ -172,60 +213,89 @@ export function runImport(opts) {
       if (raw.length === 0) {
         log(`skip  ${label}: original is an empty file`);
         counts.skipped++;
-        a.outPath = outPath;
         continue;
       }
       const img0 = decodePng(raw);
       const plan = planResize([img0.width, img0.height], a.size);
       if (plan.kind === 'error') throw new Error(plan.error);
-      for (const w of plan.warnings) log(`warn  ${label}: ${w}`);
-      if (plan.kind === 'scale' && !plan.warnings.length) {
-        log(
-          `warn  ${label}: source ${img0.width}x${img0.height} differs from target ${a.size[0]}x${a.size[1]}; scaling with nearest`,
-        );
-      }
       let img = img0;
-      if (!a.plain) {
-        img = magentaToAlpha(img).img;
-        if (plan.mid) img = resizeNearest(img, plan.mid[0], plan.mid[1]);
-      }
-      if (img.width !== a.size[0] || img.height !== a.size[1])
-        img = resizeNearest(img, a.size[0], a.size[1]);
-      if (!a.plain) {
-        img = binarizeAlpha(img);
-        if (palette) img = mapPalette(img, palette);
-        const r = inspect(img, a.size);
-        for (const p of r.problems) throw new Error(p);
-        if (r.overColors)
-          log(
-            `warn  ${label}: ${r.colors} colours (> 32); pass --palette to map to the project palette`,
-          );
-      }
-      const rel = a.hashed
-        ? `icons/skills/${skillHash(skillMap, a.id, mapFile, !opts.dryRun && (mkdirSync(dirname(mapFile), { recursive: true }), true))}.png`
-        : outPath;
-      a.outPath = rel;
-      const dest = join(outDir, rel);
-      const bytes = a.plain ? readFileSync(srcPath) : encodePng(img);
-      if (existsSync(dest) && readFileSync(dest).equals(bytes)) {
-        counts.unchanged++;
-        log(`same  ${label} -> ${rel}`);
-      } else {
-        if (!opts.dryRun) {
-          mkdirSync(dirname(dest), { recursive: true });
-          writeFileSync(dest, bytes);
+      let method = 'as is';
+      if (a.plain) {
+        if (plan.kind === 'scale') {
+          img = boxResize(img0, a.size[0], a.size[1]);
+          method = 'box';
         }
-        counts.written++;
-        log(`write ${label} ${img0.width}x${img0.height} -> ${a.size[0]}x${a.size[1]} ${rel}`);
+        write(
+          a.outPath,
+          plan.kind === 'scale' ? encodePng(img) : raw,
+          label,
+          `${img0.width}x${img0.height} -> ${a.size[0]}x${a.size[1]} (${method})`,
+        );
+        continue;
       }
+      img = magentaToAlpha(img).img;
+      if (plan.kind === 'scale') {
+        const r = downscale(img, a.size);
+        img = r.img;
+        method = r.method;
+      }
+      img = binarizeAlpha(img);
+      if (palette) img = mapPalette(img, palette);
+      const r = inspect(img, a.size);
+      for (const p of r.problems) throw new Error(p);
+      if (r.overColors)
+        log(
+          `warn  ${label}: ${r.colors} colours (> 32); pass --palette to map to the project palette`,
+        );
+      const note = `${img0.width}x${img0.height} -> ${a.size[0]}x${a.size[1]} (${method})`;
+      if (atlased) {
+        const name = a.hashed ? skillHash(table, local, a.id, created) : a.id;
+        (packs[a.group] ??= []).push({ name, img });
+        frameSize[a.group] = a.size;
+        log(`pack  ${label} ${note}`);
+      } else write(a.outPath, encodePng(img), label, note);
     } catch (e) {
       counts.errors++;
       log(`error ${label}: ${e.message}`);
     }
   }
 
+  // One atlas per icon group. skill_generic (a fixed name) goes last; every other frame is sorted by name.
+  // For skills the name is the hash, so the order carries no skill id.
+  const atlases = {};
+  for (const group of Object.keys(packs).sort()) {
+    const frames = packs[group].sort(byName);
+    const generic = frames.findIndex((f) => f.name === GENERIC_SKILL);
+    if (generic >= 0) frames.push(...frames.splice(generic, 1));
+    const atlas = packAtlas(frames, frameSize[group]);
+    const rel = `icons/${group}.png`;
+    write(
+      rel,
+      encodePng(atlas.img),
+      `${group} atlas`,
+      `${frames.length} frames ${atlas.size[0]}x${atlas.size[1]}`,
+    );
+    atlases[group] = {
+      atlas: rel,
+      atlas_size: atlas.size,
+      frame: frameSize[group],
+      frames: atlas.coords,
+      ...(group === 'skills' ? { hashed: true } : {}),
+    };
+  }
+
+  if (created.length) {
+    if (!opts.dryRun) {
+      mkdirSync(dirname(mapFile), { recursive: true });
+      writeFileSync(mapFile, JSON.stringify(local, null, 2) + '\n');
+    }
+    log(
+      'new skill icon hashes (add them to the server skill data; once chosen they never change):',
+    );
+    for (const [id, h] of created) log(`  ${id} -> ${h}`);
+  }
   const hasPalette = existsSync(join(outDir, 'palette/living-world-32.gpl'));
-  const manifest = buildManifest(assets, outDir, hasPalette);
+  const manifest = buildManifest(assets, outDir, hasPalette, atlases);
   if (!opts.dryRun) {
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
@@ -233,7 +303,7 @@ export function runImport(opts) {
   log(
     `done: ${counts.written} written, ${counts.unchanged} unchanged, ${counts.skipped} skipped (no original), ${counts.errors} errors`,
   );
-  return { counts, errors: counts.errors, manifest };
+  return { counts, errors: counts.errors, manifest, createdHashes: created };
 }
 
 function parseArgs(args) {
@@ -243,6 +313,7 @@ function parseArgs(args) {
     if (a === '--docs') o.docsDir = args[++i];
     else if (a === '--out') o.outDir = args[++i];
     else if (a === '--palette') o.palette = args[++i];
+    else if (a === '--skill-icons') o.skillIcons = args[++i];
     else if (a === '--dry-run') o.dryRun = true;
     else if (a === '-h' || a === '--help') o.help = true;
     else throw new Error(`unknown option: ${a}`);
@@ -250,10 +321,11 @@ function parseArgs(args) {
   return o;
 }
 
-const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--dry-run]
+const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--skill-icons <file.json>] [--dry-run]
   --docs     docs repository (default: $LW_DOCS_DIR or ../docs)
   --out      output folder (default: public/assets)
   --palette  GIMP palette to map colours to (no dithering); without it colours are left as they are
+  --skill-icons  server table {skill id: icon hash} (read only); new hashes are printed and kept in .asset-import/
   --dry-run  report only, write nothing`;
 
 if (argv[1] && import.meta.url === pathToFileURL(resolve(argv[1])).href) {

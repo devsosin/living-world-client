@@ -1,3 +1,4 @@
+import type { AssetManifest } from '@/domain/assets';
 import type { BattleInputAccepted, BattleInputDraft, BattleMessage } from '@/domain/battle';
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
 import type { MapPoint } from '@/domain/map';
@@ -43,6 +44,11 @@ export interface ApiPort {
     input: BattleInputDraft,
     idempotencyKey?: string,
   ): Promise<BattleInputAccepted>;
+}
+
+/** Static art manifest (`/assets/manifest.json`). Not game state; `null` = no assets yet, draw fallbacks. */
+export interface AssetsPort {
+  getManifest(): Promise<AssetManifest | null>;
 }
 
 export interface RealtimeHandlers {

@@ -2,8 +2,16 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { runImport } from './import-assets.mjs';
-import { binarizeAlpha, inspect, magentaToAlpha, planResize, resizeNearest } from './process.mjs';
+import { packAtlas, runImport } from './import-assets.mjs';
+import {
+  binarizeAlpha,
+  boxResize,
+  downscale,
+  inspect,
+  magentaToAlpha,
+  planResize,
+  resizeNearest,
+} from './process.mjs';
 import { decodePng, encodePng } from './png.mjs';
 
 const solid = (w, h, rgba) => ({
@@ -24,17 +32,8 @@ describe('png codec', () => {
 
 describe('process', () => {
   it('passes files at target size', () => expect(planResize([16, 16], [16, 16]).kind).toBe('same'));
-  it('scales integer multiples without warning', () =>
-    expect(planResize([32, 32], [16, 16])).toEqual({
-      kind: 'scale',
-      warnings: [],
-      mid: undefined,
-    }));
-  it('warns on non-integer multiples and snaps', () => {
-    const p = planResize([50, 50], [16, 16]);
-    expect(p.mid).toEqual([48, 48]);
-    expect(p.warnings).toHaveLength(1);
-  });
+  it('scales anything bigger (no snapping)', () =>
+    expect(planResize([1254, 1254], [32, 32])).toEqual({ kind: 'scale' }));
   it('errors when smaller than target', () =>
     expect(planResize([8, 8], [16, 16]).kind).toBe('error'));
   it('resizes with nearest (no blending)', () => {
@@ -61,64 +60,156 @@ describe('process', () => {
   });
 });
 
+/** A pixel-art drawing of n×n cells (deterministic noise over few colours) enlarged to size×size with a margin. */
+function synthArt(n, size, margin) {
+  const colors = [
+    [200, 30, 30],
+    [30, 160, 60],
+    [40, 60, 220],
+    [240, 220, 40],
+  ];
+  const cellsData = new Uint8Array(n * n * 4);
+  for (let i = 0; i < n * n; i++) {
+    const t = (i * 7 + Math.floor(i / n) * 3) % 6;
+    cellsData.set(t >= 4 ? [0, 0, 0, 0] : [...colors[t], 255], i * 4);
+  }
+  const cell = (size - margin * 2) / n;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = margin; y < size - margin; y++) {
+    for (let x = margin; x < size - margin; x++) {
+      const c =
+        Math.min(n - 1, Math.floor((x - margin) / cell)) +
+        Math.min(n - 1, Math.floor((y - margin) / cell)) * n;
+      data.set(cellsData.subarray(c * 4, c * 4 + 4), (y * size + x) * 4);
+    }
+  }
+  return {
+    cells: { width: n, height: n, data: cellsData },
+    big: { width: size, height: size, data },
+  };
+}
+
+describe('downscale', () => {
+  it('recovers a 32-cell grid from a 1254px non-integer-multiple original with a margin', () => {
+    const { cells, big } = synthArt(32, 1254, 6);
+    const r = downscale(big, [32, 32]);
+    expect(r.method).toMatch(/^grid/);
+    expect(Array.from(r.img.data)).toEqual(Array.from(cells.data));
+  });
+  it('falls back to a box average when no grid matches (smooth gradient)', () => {
+    const img = solid(100, 100, [0, 0, 0, 255]);
+    for (let y = 0; y < 100; y++)
+      for (let x = 0; x < 100; x++) img.data.set([x * 2, y * 2, 100, 255], (y * 100 + x) * 4);
+    const r = downscale(img, [10, 10]);
+    expect(r.method).toBe('box');
+    expect(Array.from(r.img.data.subarray(0, 4))).toEqual([9, 9, 100, 255]); // mean of 0..18 -> 9
+  });
+  it('box average blends coverage and keeps alpha weighting', () => {
+    const img = solid(2, 1, [255, 0, 0, 255]);
+    img.data.set([0, 0, 0, 0], 4); // right pixel transparent
+    const out = boxResize(img, 1, 1);
+    expect(Array.from(out.data)).toEqual([255, 0, 0, 128]); // colour not darkened by the transparent pixel
+  });
+});
+
+describe('packAtlas', () => {
+  it('lays frames out 16 per row without padding', () => {
+    const frames = Array.from({ length: 18 }, (_, i) => ({
+      name: `f${String(i).padStart(2, '0')}`,
+      img: solid(4, 4, [i, 0, 0, 255]),
+    }));
+    const a = packAtlas(frames, [4, 4]);
+    expect(a.size).toEqual([64, 8]);
+    expect(a.coords.f00).toEqual([0, 0]);
+    expect(a.coords.f15).toEqual([60, 0]);
+    expect(a.coords.f16).toEqual([0, 4]);
+    expect(a.img.data[(4 * 64 + 0) * 4]).toBe(16); // first pixel of frame 16
+  });
+});
+
 describe('runImport', () => {
   let root;
   const log = [];
   beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'cl82-'));
+    root = mkdtempSync(join(tmpdir(), 'cl83-'));
     log.length = 0;
     mkdirSync(join(root, 'docs/design/prompts'), { recursive: true });
-    mkdirSync(join(root, 'docs/design/assets/src/ui'), { recursive: true });
+    for (const g of ['ui', 'skills'])
+      mkdirSync(join(root, 'docs/design/assets/src', g), { recursive: true });
     const def = {
       anim: {},
       groups: {
-        ui: {
+        ui: { kind: 'icon', size: 8, entries: [{ id: 'icon_gold' }, { id: 'icon_food' }] },
+        skills: {
           kind: 'icon',
-          size: 16,
-          save: 'icons/ui/{id}.png',
-          entries: [{ id: 'icon_gold' }, { id: 'icon_food' }],
+          size: 8,
+          hashed: true,
+          saveFixed: { skill_generic: 'icons/skills/skill_generic.png' },
+          entries: [{ id: 'fireball' }, { id: 'guard' }, { id: 'skill_generic' }],
         },
       },
     };
     writeFileSync(join(root, 'docs/design/prompts/assets.json'), JSON.stringify(def));
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
-  const opts = () => ({
+  const opts = (extra = {}) => ({
     docsDir: join(root, 'docs'),
     outDir: join(root, 'out'),
     mapFile: join(root, 'map.json'),
     log: (l) => log.push(l),
+    ...extra,
   });
-  const put = (name, img) =>
-    writeFileSync(join(root, 'docs/design/assets/src/ui', name), encodePng(img));
+  const put = (group, name, img) =>
+    writeFileSync(join(root, 'docs/design/assets/src', group, name), encodePng(img));
+  const outText = (rel) => readFileSync(join(root, 'out', rel));
 
-  it('downscales, registers in the manifest, skips missing originals, and is idempotent', () => {
-    put('icon_gold.png', solid(32, 32, [200, 160, 20, 255]));
+  it('packs an icon group into one atlas, records frames in the manifest and is idempotent', () => {
+    put('ui', 'icon_gold.png', synthArt(8, 250, 3).big);
+    put('ui', 'icon_food.png', solid(8, 8, [1, 2, 3, 255]));
     const r1 = runImport(opts());
-    expect(r1.counts).toMatchObject({ written: 1, skipped: 1, errors: 0 });
-    const out = decodePng(readFileSync(join(root, 'out/icons/ui/icon_gold.png')));
-    expect([out.width, out.height]).toEqual([16, 16]);
-    expect(r1.manifest.icons.ui.ids).toEqual(['icon_gold']);
-    expect(log.some((l) => l.startsWith('warn') && l.includes('differs from target'))).toBe(true);
-    const first = readFileSync(join(root, 'out/manifest.json'), 'utf8');
+    expect(log.filter((l) => l.startsWith('error'))).toEqual([]);
+    const ui = r1.manifest.icons.ui;
+    expect(ui).toEqual({
+      atlas: 'icons/ui.png',
+      atlas_size: [128, 8],
+      frame: [8, 8],
+      frames: { icon_food: [0, 0], icon_gold: [8, 0] },
+    });
+    const atlas = decodePng(outText('icons/ui.png'));
+    expect([atlas.width, atlas.height]).toEqual([128, 8]);
+    expect(Array.from(atlas.data.subarray(0, 4))).toEqual([1, 2, 3, 255]); // file at target size passes through
+    expect(existsSync(join(root, 'out/icons/ui/icon_gold.png'))).toBe(false);
+    expect(log.some((l) => l.includes('(grid'))).toBe(true);
+    const first = [outText('icons/ui.png'), outText('manifest.json')];
     const r2 = runImport(opts());
-    expect(r2.counts).toMatchObject({ written: 0, unchanged: 1 });
-    expect(readFileSync(join(root, 'out/manifest.json'), 'utf8')).toBe(first);
-  });
-  it('passes files already at target size through unchanged', () => {
-    const img = solid(16, 16, [1, 2, 3, 255]);
-    put('icon_food.png', img);
-    runImport(opts());
+    expect(r2.counts.written).toBe(0);
     expect(
-      Array.from(decodePng(readFileSync(join(root, 'out/icons/ui/icon_food.png'))).data),
-    ).toEqual(Array.from(img.data));
-    expect(log.some((l) => l.startsWith('warn'))).toBe(false);
+      outText('icons/ui.png').equals(first[0]) && outText('manifest.json').equals(first[1]),
+    ).toBe(true);
   });
-  it('errors on too-small originals and unknown ids, writes nothing for them', () => {
-    put('icon_gold.png', solid(8, 8, [1, 2, 3, 255]));
-    put('mystery.png', solid(16, 16, [1, 2, 3, 255]));
+  it('names skill frames by hash, never by skill id, and reports new hashes', () => {
+    put('skills', 'fireball.png', solid(8, 8, [9, 9, 9, 255]));
+    put('skills', 'guard.png', solid(8, 8, [8, 8, 8, 255]));
+    put('skills', 'skill_generic.png', solid(8, 8, [7, 7, 7, 255]));
+    const table = join(root, 'table.json');
+    writeFileSync(table, JSON.stringify({ fireball: 'a3f09c1d7e42' }));
+    const r = runImport(opts({ skillIcons: table }));
+    const frames = Object.keys(r.manifest.icons.skills.frames);
+    expect(r.manifest.icons.skills.hashed).toBe(true);
+    expect(frames).toContain('a3f09c1d7e42');
+    expect(frames.at(-1)).toBe('skill_generic');
+    expect(r.createdHashes.map(([id]) => id)).toEqual(['guard']);
+    const manifest = outText('manifest.json').toString();
+    expect(manifest.includes('fireball') || manifest.includes('guard')).toBe(false);
+    // a hash chosen once stays the same
+    const again = runImport(opts({ skillIcons: table }));
+    expect(again.manifest.icons.skills.frames).toEqual(r.manifest.icons.skills.frames);
+  });
+  it('skips missing originals and errors on too-small originals and unknown ids', () => {
+    put('ui', 'icon_gold.png', solid(4, 4, [1, 2, 3, 255]));
+    put('ui', 'mystery.png', solid(8, 8, [1, 2, 3, 255]));
     const r = runImport(opts());
     expect(r.errors).toBe(2);
-    expect(existsSync(join(root, 'out/icons/ui/icon_gold.png'))).toBe(false);
+    expect(r.manifest.icons).toEqual({});
   });
 });
