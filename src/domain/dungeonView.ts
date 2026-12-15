@@ -1,7 +1,8 @@
 import type { ActionId } from './actions';
 import type { WorldEvent } from './events';
 import { formatDuration } from './duration';
-import { itemName } from './labels';
+import type { Catalog } from './items';
+import { itemLabel } from './labels';
 import type { DungeonChoice, DungeonEntrance, DungeonRun } from './places';
 import type { WorldSnapshot } from './snapshot';
 
@@ -137,7 +138,10 @@ const RESULT_TEXT: Record<string, string> = {
 };
 
 /** Lines of the current run's room log (entered, resolved, loot), oldest first. */
-export function runLog(events: readonly WorldEvent[]): { seq: number; text: string }[] {
+export function runLog(
+  events: readonly WorldEvent[],
+  catalog?: Catalog,
+): { seq: number; text: string }[] {
   let start = -1;
   events.forEach((e, i) => {
     if (e.kind === 'dungeon_entered') start = i;
@@ -149,7 +153,10 @@ export function runLog(events: readonly WorldEvent[]): { seq: number; text: stri
     else if (e.kind === 'dungeon_room_resolved')
       out.push({ seq: e.seq, text: e.text || RESULT_TEXT[e.payload.result] || '' });
     else if (e.kind === 'item_gained' && e.payload.source === 'dungeon_room')
-      out.push({ seq: e.seq, text: `${itemName(e.payload.item)} ×${e.payload.count} 획득` });
+      out.push({
+        seq: e.seq,
+        text: `${itemLabel(catalog, e.payload.item)} ×${e.payload.count} 획득`,
+      });
   }
   return out.filter((l) => l.text);
 }
