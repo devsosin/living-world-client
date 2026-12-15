@@ -2,13 +2,8 @@ import type { ActionId } from './actions';
 import type { WorldEvent } from './events';
 import { formatDuration } from './duration';
 import type { Catalog } from './items';
-<<<<<<< HEAD
 import { itemLabel, skillName } from './labels';
 import type { DungeonChoice, DungeonEntrance, DungeonRun, DungeonSummary } from './places';
-=======
-import { itemLabel } from './labels';
-import type { DungeonChoice, DungeonEntrance, DungeonRun } from './places';
->>>>>>> origin/develop
 import type { WorldSnapshot } from './snapshot';
 
 const KIND_LABEL: Record<string, string> = {
