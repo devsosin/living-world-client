@@ -64,3 +64,24 @@ describe('codex view', () => {
     expect(lines).toContain('· 피해 증가');
   });
 });
+
+describe('codex skill that is only seen (CLT-110)', () => {
+  const seen: CodexEntry = {
+    id: 'shadow_claw',
+    name: '그림자 발톱',
+    discovered_rev: 2,
+    table: 'skill',
+    def: {
+      id: 'shadow_claw',
+      name: '그림자 발톱',
+      kind: 'active',
+      learned: false,
+      hint: '어둠 속에서 몸을 낮춰 보면 감이 올지도 모른다.',
+    },
+  };
+
+  it('says it is not learned and shows only the vague hint', () => {
+    expect(codexSummary(seen)).toContain('아직 익히지 못함');
+    expect(codexDetails(seen)).toContain('단서: 어둠 속에서 몸을 낮춰 보면 감이 올지도 모른다.');
+  });
+});

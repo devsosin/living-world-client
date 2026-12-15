@@ -137,6 +137,9 @@ export type EventBody =
     }
   | { kind: 'item_used'; payload: { item: string; hp?: number; mp?: number } }
   | { kind: 'skill_discovered'; payload: { skill: string } }
+  // Skill discovery and learning (D-068, D-080): seen on an enemy, then learned once a hidden condition is met.
+  | { kind: 'skill_seen'; payload: { skill: string; source: 'enemy' | string } }
+  | { kind: 'skill_learned'; payload: { skill: string } }
   | { kind: 'skill_mastery_up'; payload: { skill: string; level: number } }
   | { kind: 'weapon_proficiency_up'; payload: { weapon_type: WeaponType; level: number } }
   | { kind: 'starting_weapon_chosen'; payload: { weapon: string } }

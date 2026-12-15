@@ -31,6 +31,8 @@ import {
   claimLoot,
   discardItem,
   discoverSkill,
+  learnSkill,
+  seeSkill,
   grantItem,
   effectiveStats,
   equipItem,
@@ -154,6 +156,16 @@ export class MockWorld {
   /** Dev/test shortcut: the world reveals a skill the player has not known (`skill_discovered`). */
   discoverSkill(id: string): boolean {
     return discoverSkill(this.ctx.state, id);
+  }
+
+  /** Dev/test shortcut: an enemy used a skill on the player (`skill_seen`, not yet usable). */
+  seeSkill(id: string): boolean {
+    return seeSkill(this.ctx.state, id);
+  }
+
+  /** Dev/test shortcut: a seen skill is learned (`skill_learned`). */
+  learnSkill(id: string): boolean {
+    return learnSkill(this.ctx.state, id);
   }
 
   /** Dev/test shortcut: one visible step of a discovered skill's mastery bar. */

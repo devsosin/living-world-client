@@ -298,3 +298,38 @@ export function trainWeapon(
   refreshClassOptions(state);
   return true;
 }
+
+/** Test/dev shortcut: an enemy used a skill on the player (`skill_seen`). Named and usable-never until learned (D-068). */
+export function seeSkill(state: WorldState, id: string): boolean {
+  const def = DISCOVERABLE[id];
+  if (!def || state.p2.discoveredSkills.some((s) => s.id === id)) return false;
+  state.p2.discoveredSkills.push({
+    id: def.id,
+    name: def.name,
+    kind: def.kind,
+    description: def.description,
+    learned: false,
+    hint: '몸으로 겪어 본 뒤, 비슷한 동작을 따라 해 보면 감이 올지도 모른다.',
+  });
+  confirm(
+    state,
+    { kind: 'skill_seen', payload: { skill: id, source: 'enemy' } },
+    `${def.name}이라는 기술을 목격했다.`,
+  );
+  return true;
+}
+
+/** Test/dev shortcut: a seen skill's hidden condition is met (`skill_learned`); it becomes usable at mastery 1. */
+export function learnSkill(state: WorldState, id: string): boolean {
+  const def = state.p2.discoveredSkills.find((s) => s.id === id);
+  if (!def || def.learned !== false) return false;
+  const full = DISCOVERABLE[id];
+  Object.assign(def, { ...full, learned: true });
+  delete def.hint;
+  const c = state.character;
+  c.skills.push(id);
+  (c.skill_progress ??= []).push({ skill: id, mastery: 1, fill: 0 });
+  confirm(state, { kind: 'skill_learned', payload: { skill: id } }, `${def.name}을(를) 익혔다.`);
+  refreshClassOptions(state);
+  return true;
+}

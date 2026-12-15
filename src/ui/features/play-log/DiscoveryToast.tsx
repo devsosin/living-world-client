@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
+import { skillEventText } from '@/domain/skillFeedback';
 import type { EventKind, WorldEvent } from '@/domain/events';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 
 /** Growth ticks worth a small pop-up on top of the log line; big moments get a highlight card (SpecialEventBanner). */
-const TOAST_KINDS: readonly EventKind[] = ['skill_mastery_up', 'weapon_proficiency_up'];
+const TOAST_KINDS: readonly EventKind[] = [
+  'skill_seen',
+  'skill_mastery_up',
+  'weapon_proficiency_up',
+];
 
 /** Seconds a toast stays up. */
 const SHOW_MS = 6000;
@@ -34,7 +39,7 @@ export function DiscoveryToast() {
       role="status"
       className="pointer-events-auto absolute top-2 right-2 left-2 z-10 flex items-start justify-between gap-2 rounded border border-amber-300 bg-neutral-900 px-3 py-2 text-sm shadow-lg lg:left-auto lg:max-w-sm"
     >
-      <span>{latest.text}</span>
+      <span>{skillEventText(latest, data?.catalog?.skills) ?? latest.text}</span>
       <button
         type="button"
         aria-label="알림 닫기"

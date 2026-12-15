@@ -1,6 +1,8 @@
 import { eventTag } from '@/domain/eventLog';
 import type { WorldEvent } from '@/domain/events';
+import { skillEventText } from '@/domain/skillFeedback';
 import { specialIcon } from '@/domain/specialEvents';
+import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import type { SpecialPhase } from './useSpecialEvents';
 
 interface Props {
@@ -15,6 +17,7 @@ interface Props {
  * under `prefers-reduced-motion`, which leaves the accent only.
  */
 export function SpecialEventBanner({ event, phase, onDismiss }: Props) {
+  const text = skillEventText(event, useSnapshot().data?.catalog?.skills) ?? event.text;
   return (
     <div
       role="status"
@@ -24,7 +27,7 @@ export function SpecialEventBanner({ event, phase, onDismiss }: Props) {
       <button
         type="button"
         onClick={onDismiss}
-        aria-label={`${eventTag(event)}: ${event.text} (탭하면 닫힘)`}
+        aria-label={`${eventTag(event)}: ${text} (탭하면 닫힘)`}
         className="special-glow pointer-events-auto flex min-h-14 w-full items-center gap-3 rounded-lg border-2 border-amber-300 bg-neutral-900 px-4 py-3 text-left shadow-xl"
       >
         <span aria-hidden="true" className="special-icon shrink-0 text-3xl">
@@ -32,7 +35,7 @@ export function SpecialEventBanner({ event, phase, onDismiss }: Props) {
         </span>
         <span className="min-w-0">
           <span className="block text-xs font-semibold text-amber-300">{eventTag(event)}</span>
-          <span className="block text-base font-bold text-white sm:text-lg">{event.text}</span>
+          <span className="block text-base font-bold text-white sm:text-lg">{text}</span>
         </span>
       </button>
     </div>
