@@ -5,8 +5,98 @@
   },
   "sprites": {
     "monsters": {
+      "wolf": {
+        "src": "sprites/monsters/wolf.png",
+        "frame": [
+          32,
+          32
+        ],
+        "anchor": [
+          16,
+          28
+        ],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          }
+        }
+      },
       "forest_boar": {
         "src": "sprites/monsters/forest_boar.png",
+        "frame": [
+          32,
+          32
+        ],
+        "anchor": [
+          16,
+          28
+        ],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          }
+        }
+      },
+      "orc_scout": {
+        "src": "sprites/monsters/orc_scout.png",
         "frame": [
           32,
           32
@@ -69,6 +159,51 @@
     }
   },
   "icons": {
+    "items": {
+      "atlas": "icons/items.png",
+      "atlas_size": [
+        512,
+        32
+      ],
+      "frame": [
+        32,
+        32
+      ],
+      "frames": {
+        "apprentice_staff": [
+          0,
+          0
+        ],
+        "boar_tusk": [
+          32,
+          0
+        ],
+        "dagger": [
+          64,
+          0
+        ],
+        "healing_herb": [
+          96,
+          0
+        ],
+        "health_potion": [
+          128,
+          0
+        ],
+        "mana_potion": [
+          160,
+          0
+        ],
+        "orc_fang": [
+          192,
+          0
+        ],
+        "worn_sword": [
+          224,
+          0
+        ]
+      }
+    },
     "ui": {
       "atlas": "icons/ui.png",
       "atlas_size": [
