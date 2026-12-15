@@ -163,6 +163,10 @@ export function runLog(
 
 export type DungeonOutcome = Extract<WorldEvent, { kind: 'dungeon_cleared' | 'dungeon_failed' }>;
 
+/** Identity of one run end: a world reset that reuses `seq` numbers still differs by kind and dungeon. */
+export const outcomeKey = (o: DungeonOutcome): string =>
+  `${o.seq}:${o.kind}:${o.payload.dungeon_id}`;
+
 /** The newest clear/fail event not followed by another entry, or null. */
 export function lastOutcome(events: readonly WorldEvent[]): DungeonOutcome | null {
   for (let i = events.length - 1; i >= 0; i--) {

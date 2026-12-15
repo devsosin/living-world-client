@@ -1,4 +1,4 @@
-import { dungeonOf, lastOutcome, type DungeonOutcome } from '@/domain/dungeonView';
+import { dungeonOf, lastOutcome, outcomeKey, type DungeonOutcome } from '@/domain/dungeonView';
 import type { DungeonRun } from '@/domain/places';
 import { useBattleStore } from './useBattleStore';
 import { useEventLog } from './useEventLog';
@@ -24,6 +24,6 @@ export function useDungeonScreen(): DungeonScreenState {
   const run = dungeonOf(data);
   if (run) return { screen: 'run', run };
   const outcome = lastOutcome(log);
-  if (outcome && outcome.seq > dismissed) return { screen: 'summary', outcome };
+  if (outcome && outcomeKey(outcome) !== dismissed) return { screen: 'summary', outcome };
   return { screen: null };
 }
