@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import type { BattleFrame, BattleStartInfo } from '@/domain/battle';
-import { appendLog, describeFrame, type LogLine } from './logLines';
+import type { BattleFrame, BattleStartInfo, LogLine } from '@/domain/battle';
+import { appendLog, describeFrame } from './logLines';
 
 /**
  * Text log of the frame events seen so far. Adjusts state while rendering (the documented

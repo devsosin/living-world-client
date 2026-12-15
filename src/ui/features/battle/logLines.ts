@@ -1,12 +1,7 @@
-import type { BattleFrame, BattleStartInfo, FrameEvent } from '@/domain/battle';
+import type { BattleFrame, BattleStartInfo, FrameEvent, LogLine } from '@/domain/battle';
 import { skillName } from '@/domain/labels';
 import type { EntityId } from '@/domain/types';
 import { unitLabels } from './fieldView';
-
-export interface LogLine {
-  tick: number;
-  text: string;
-}
 
 /** Text log lines kept on screen. */
 export const LOG_LIMIT = 40;
