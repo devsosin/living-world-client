@@ -1,6 +1,8 @@
 import { attitudeLabel, nearbyKindLabel, trendLabel, type NearbyEntry } from '@/domain/nearby';
 import { attitudeTone, directionText, entryTitle, trendArrow } from '@/domain/nearbyView';
+import { isNotable, NOTABLE_LABEL } from '@/domain/variant';
 import { kindIcon, TONE_CLASS } from './tone';
+import { NotableChip } from './NotableChip';
 
 /** One list row: kind icon, name and size, attitude chip; direction, distance and trend below. */
 export function NearbyItem({ entry, onOpen }: { entry: NearbyEntry; onOpen: () => void }) {
@@ -9,19 +11,23 @@ export function NearbyItem({ entry, onOpen }: { entry: NearbyEntry; onOpen: () =
   const attitude = attitudeLabel(entry.attitude);
   const trend = entry.trend ? trendLabel(entry.trend) : null;
   const arrow = trendArrow(entry.trend);
+  const notable = isNotable(entry);
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${nearbyKindLabel(entry.kind)} ${title}, ${direction}, ${attitude}${trend ? `, ${trend}` : ''}. 자세히`}
+        aria-label={`${nearbyKindLabel(entry.kind)} ${title}, ${direction}, ${attitude}${trend ? `, ${trend}` : ''}${notable ? `, ${NOTABLE_LABEL}` : ''}. 자세히`}
         className="flex min-h-11 w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-neutral-800"
       >
         <span aria-hidden className="w-6 shrink-0 text-center text-lg">
           {kindIcon(entry.kind)}
         </span>
         <span aria-hidden className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm">{title}</span>
+          <span className="flex min-w-0 items-center gap-1.5 text-sm">
+            <span className="truncate">{title}</span>
+            {notable && <NotableChip />}
+          </span>
           <span className="truncate text-xs text-neutral-400">
             {direction}
             {trend && ` · ${arrow} ${trend}`}

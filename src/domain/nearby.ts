@@ -41,6 +41,8 @@ export interface NearbyEntry {
   trend?: NearbyTrend;
   /** Landmarks only. */
   location_id?: LocationId;
+  /** Near monster groups only (D-045 B): the group holds a notable individual. Never on far entries or signs. */
+  notable?: boolean;
 }
 
 export interface Nearby {

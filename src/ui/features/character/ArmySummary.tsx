@@ -4,6 +4,8 @@ import { StatMeter } from './StatMeter';
 import { UnitGrowth } from './UnitGrowth';
 import { UnitActions } from './UnitActions';
 import { UnitMorale } from './UnitMorale';
+import { VariantInfo } from '@/ui/common/VariantInfo';
+import type { UnitTraitDef } from '@/domain/variant';
 import { UpkeepPreview } from './UpkeepPreview';
 import type { ActionId } from '@/domain/actions';
 import type { UnitSkillDef } from '@/domain/skills';
@@ -24,6 +26,7 @@ function unitKindLabel(unit: Unit): string {
 export function ArmySummary({
   army,
   unitSkills,
+  unitTraits,
   rest,
   snapshotSeconds = 0,
   now = 0,
@@ -38,6 +41,8 @@ export function ArmySummary({
   offered?: readonly ActionId[];
   /** `catalog.unit_skills`: names of the unlocked signature skills. */
   unitSkills?: UnitSkillDef[];
+  /** `catalog.unit_traits`: fallback text when a trait carries none. */
+  unitTraits?: UnitTraitDef[];
 }) {
   const sum = summarizeArmy(army);
   return (
@@ -73,6 +78,12 @@ export function ArmySummary({
                 value={shownUnitHp(u, rest, snapshotSeconds, now)}
                 max={u.stats.max_hp}
                 barClass="bg-red-500"
+              />
+              <VariantInfo
+                unitName={u.name}
+                variant={u.variant}
+                traitDefs={unitTraits}
+                deviations
               />
               <UnitMorale unit={u} />
               <UnitGrowth unit={u} unitSkills={unitSkills} />

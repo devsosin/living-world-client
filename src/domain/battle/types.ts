@@ -1,5 +1,6 @@
 import type { EntityId, SpeciesId } from '../types';
 import type { BattleActionCandidate } from './candidates';
+import type { Variant } from '../variant';
 
 /**
  * Battle contract, mirroring the server's `protocol::battle` crate (server PR #24/#25,
@@ -26,6 +27,8 @@ export interface BattleUnitInfo {
   level?: number;
   /** Tamed ally's unlocked signature skills. */
   skills?: { id: string }[];
+  /** Individual variant (D-045 B), enemies included; frames never carry it, so keep it from the start info. */
+  variant?: Variant | null;
 }
 
 /** What a unit looks like: monster species, player job/weapon, or a mercenary flag. */
@@ -86,6 +89,8 @@ export type FrameEvent =
       target: EntityId;
       hit: boolean;
       damage: number;
+      /** A critical hit (D-045 B trait effect); omitted when not. */
+      critical?: boolean;
       target_hp: number;
     }
   | { type: 'defeated'; unit: EntityId }
@@ -128,6 +133,8 @@ export interface TamedInfo {
   /** HP at capture. */
   hp: number;
   max_hp: number;
+  /** The captured individual's variant; absent for an ordinary one. */
+  variant?: Variant | null;
 }
 
 /** `battle_ended` event payload. */
