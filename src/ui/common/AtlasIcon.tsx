@@ -21,13 +21,13 @@ export function AtlasIcon({
   group: string;
   name: string | undefined;
   fallback: ReactNode;
-  /** Integer multiplier of the frame size. */
+  /** Whole multiplier of the frame size, or exactly 1/2 (2:1 reduction keeps square pixels). */
   scale?: number;
   className?: string;
 }) {
   const f = iconFrame(useAssetManifest(), group, name);
   if (!f) return <>{fallback}</>;
-  const k = Math.max(1, Math.round(scale));
+  const k = scale < 1 ? 0.5 : Math.max(1, Math.round(scale));
   return (
     <span
       aria-hidden="true"
