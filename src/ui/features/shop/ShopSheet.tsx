@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import type { WorldEvent } from '@/domain/events';
 import type { ActionDraft } from '@/domain/actions';
 import { itemName } from '@/domain/labels';
+import { tradeSummaryText } from '@/domain/logGroups';
 import { bulkPreview, buyRows, ratePercent, sellRows } from '@/domain/shopView';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
@@ -24,6 +26,27 @@ const btn =
   'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-3 text-sm hover:bg-neutral-700 disabled:opacity-50';
 const MAX_COUNT = 99;
 const BULK = '#bulk';
+const TOAST_MS = 3000;
+
+/** Toast for the trade the server just confirmed; it fades after a few seconds, the history keeps it. */
+function TradeToast({ event }: { event: Extract<WorldEvent, { kind: 'shop_traded' }> }) {
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    const id = setTimeout(() => setShown(false), TOAST_MS);
+    return () => clearTimeout(id);
+  }, []);
+  if (!shown) return null;
+  const gold = event.payload.gold_change;
+  return (
+    <p
+      role="status"
+      className="pointer-events-none fixed top-3 left-1/2 z-40 max-w-[calc(100vw-1.5rem)] -translate-x-1/2 rounded border border-emerald-400 bg-neutral-900 px-3 py-2 text-sm text-emerald-300 shadow-lg"
+    >
+      {event.text} ({gold > 0 ? '+' : ''}
+      {gold} G)
+    </p>
+  );
+}
 
 /**
  * Inline sell confirm (CLT-105): the normal button, or 취소 + 확인 in the same cell. The cell keeps one
@@ -99,7 +122,11 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
   const { character, available_actions: offered } = data;
   const rate = ratePercent(shop.sell_rate);
   const bulk = bulkPreview(data);
-  const lastTrade = log.findLast((e) => e.kind === 'shop_traded' && e.seq > openedAt);
+  const trades = log.filter(
+    (e): e is Extract<WorldEvent, { kind: 'shop_traded' }> =>
+      e.kind === 'shop_traded' && e.seq > openedAt,
+  );
+  const lastTrade = trades.at(-1);
   const close = () => setOpen(false);
   const sellNow = (draft: ActionDraft) => submit(draft, () => setSellAsk(null));
   const send = () => {
@@ -110,6 +137,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
   return (
     <>
       <div aria-hidden className="fixed inset-0 z-20 bg-black/50" onClick={close} />
+      {lastTrade && <TradeToast key={lastTrade.seq} event={lastTrade} />}
       <div
         role="dialog"
         aria-modal="true"
@@ -148,6 +176,31 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
             </button>
           ))}
         </div>
+        {trades.length > 0 && (
+          <details className="rounded border border-neutral-700 text-sm">
+            <summary className="min-h-11 cursor-pointer px-2 py-2.5">
+              이번 방문 거래 {trades.length}건 ·{' '}
+              <span className="tabular-nums">
+                {tradeSummaryText(trades).replace('상점 거래: ', '')}
+              </span>
+            </summary>
+            <ul aria-label="이번 방문 거래 내역" className="max-h-40 overflow-y-auto px-2 pb-2">
+              {trades
+                .map((e) => (
+                  <li key={e.seq} className="flex justify-between gap-2 py-0.5 text-xs">
+                    <span>{e.text}</span>
+                    <span
+                      className={`shrink-0 tabular-nums ${e.payload.gold_change > 0 ? 'text-emerald-300' : 'text-amber-200'}`}
+                    >
+                      {e.payload.gold_change > 0 ? '+' : ''}
+                      {e.payload.gold_change} G
+                    </span>
+                  </li>
+                ))
+                .reverse()}
+            </ul>
+          </details>
+        )}
         <label className="flex items-center gap-2 text-sm">
           수량
           <input
@@ -280,12 +333,6 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
         {rejection && (
           <p role="alert" className="text-sm text-red-400">
             {rejection}
-          </p>
-        )}
-        {lastTrade?.kind === 'shop_traded' && (
-          <p role="status" className="text-sm text-emerald-300">
-            {lastTrade.text} ({lastTrade.payload.gold_change > 0 ? '+' : ''}
-            {lastTrade.payload.gold_change} G)
           </p>
         )}
       </div>

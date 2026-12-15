@@ -1,5 +1,11 @@
 import type { WorldEvent } from './events';
-import { battleSummaryText, groupLog, growthSummaryText, type LogRow } from './logGroups';
+import {
+  battleSummaryText,
+  tradeSummaryText,
+  groupLog,
+  growthSummaryText,
+  type LogRow,
+} from './logGroups';
 
 let seq = 0;
 const ev = (kind: string, payload: unknown = {}, text = kind): WorldEvent =>
@@ -115,5 +121,22 @@ describe('growth runs', () => {
     seq = 0;
     const rows = groupLog([xp(2), ev('move_started'), xp(2), xp(3)]);
     expect(rows.map((r) => r.type)).toEqual(['event', 'event', 'growth']);
+  });
+});
+
+describe('trade rows (CLT-109)', () => {
+  const trade = (kind: string, gold: number) =>
+    ev('shop_traded', { kind, gold_change: gold }, `${kind} ${gold}`);
+  it('folds consecutive trades into one row and summarizes them', () => {
+    const a = trade('buy', -30);
+    const b = trade('sell', 12);
+    const c = trade('sell_bulk', 40);
+    const rows = groupLog([ev('moved'), a, b, ev('moved'), c]);
+    const trades = rows.filter((r) => r.type === 'trade');
+    expect(trades).toHaveLength(2);
+    const first = trades[0]!;
+    expect(first.type === 'trade' && first.events).toEqual([a, b]);
+    expect(tradeSummaryText([a, b] as never)).toBe('상점 거래: 구매 1 · 판매 1 · 골드 -18 G');
+    expect(rows.some((r) => r.type === 'event' && r.event.kind === 'shop_traded')).toBe(false);
   });
 });
