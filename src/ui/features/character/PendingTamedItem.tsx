@@ -49,6 +49,11 @@ export function PendingTamedItem({ unit, army, offered, busy, onSubmit }: Props)
           HP {unit.hp}/{unit.stats.max_hp}
         </span>
       </div>
+      {unit.level !== undefined && (
+        <p className="text-xs text-neutral-400">
+          Lv {unit.level} · 성장은 부대에 있을 때만 진행됩니다.
+        </p>
+      )}
       <div className="flex flex-wrap gap-2">
         {act('enlist_unit')}
         {act('replace_unit')}
