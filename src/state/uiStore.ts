@@ -1,6 +1,7 @@
 import { createStore } from 'zustand/vanilla';
 import type { MobileTabId, PlayTabId, RefTabId, SheetTabId } from '@/domain/tabs';
 import type { ConnectionStatus } from '@/domain/types';
+import { loadDismissedOutcome, saveDismissedOutcome } from './dismissedOutcome';
 
 export interface MapLayers {
   territory: boolean;
@@ -29,9 +30,9 @@ export interface UiState {
   /** Shop sheet open (the server offers it only at a shop). */
   shopOpen: boolean;
   setShopOpen(open: boolean): void;
-  /** `seq` of the newest dungeon clear/fail the player closed (its summary stays hidden). */
-  dismissedDungeonOutcome: number;
-  dismissDungeonOutcome(seq: number): void;
+  /** Key (`outcomeKey`) of the dungeon clear/fail the player closed; its summary stays hidden, also after a reload. */
+  dismissedDungeonOutcome: string;
+  dismissDungeonOutcome(key: string): void;
   /** 주변 panel expanded (default open). */
   nearbyOpen: boolean;
   setNearbyOpen(open: boolean): void;
@@ -70,9 +71,11 @@ export const uiStore = createStore<UiState>()((set) => ({
   setPlaceCardFolded: (placeCardFolded) => set({ placeCardFolded }),
   shopOpen: false,
   setShopOpen: (shopOpen) => set({ shopOpen }),
-  dismissedDungeonOutcome: 0,
-  dismissDungeonOutcome: (seq) =>
-    set((s) => ({ dismissedDungeonOutcome: Math.max(s.dismissedDungeonOutcome, seq) })),
+  dismissedDungeonOutcome: loadDismissedOutcome(),
+  dismissDungeonOutcome: (key) => {
+    saveDismissedOutcome(key);
+    set({ dismissedDungeonOutcome: key });
+  },
   nearbyOpen: true,
   setNearbyOpen: (nearbyOpen) => set({ nearbyOpen }),
   newsOpen: false,

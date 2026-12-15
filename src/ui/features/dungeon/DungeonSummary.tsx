@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { summaryView, type DungeonOutcome } from '@/domain/dungeonView';
+import { outcomeKey, summaryView, type DungeonOutcome } from '@/domain/dungeonView';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
@@ -80,7 +80,7 @@ export function DungeonSummary({
         <button
           ref={button}
           type="button"
-          onClick={() => dismiss(outcome.seq)}
+          onClick={() => dismiss(outcomeKey(outcome))}
           className="min-h-11 rounded border border-neutral-400 bg-neutral-800 px-4 hover:bg-neutral-700"
         >
           확인

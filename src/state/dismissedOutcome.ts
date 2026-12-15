@@ -1,9 +1,9 @@
-const STORAGE_KEY = 'living-world:dismissed-dungeon-outcome';
+const KEY = 'lw.dismissedDungeonOutcome';
 
-/** The key of the dungeon summary the player closed, kept across reloads. Storage may be blocked or full: then it lives in memory only. */
+/** Key of the last dungeon summary the player closed; '' when none or storage is unavailable. */
 export function loadDismissedOutcome(): string {
   try {
-    return globalThis.localStorage?.getItem(STORAGE_KEY) ?? '';
+    return globalThis.localStorage?.getItem(KEY) ?? '';
   } catch {
     return '';
   }
@@ -11,8 +11,8 @@ export function loadDismissedOutcome(): string {
 
 export function saveDismissedOutcome(key: string): void {
   try {
-    globalThis.localStorage?.setItem(STORAGE_KEY, key);
+    globalThis.localStorage?.setItem(KEY, key);
   } catch {
-    /* in-memory state still hides it for this session */
+    // Storage may be blocked (private mode); the in-memory flag still applies.
   }
 }
