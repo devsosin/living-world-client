@@ -9,3 +9,5 @@ export * from './rewards';
 export * from './timeline';
 export * from './growthSummary';
 export * from './names';
+export * from './sprites';
+export * from './animation';
