@@ -129,7 +129,11 @@ describe('CharacterPanel', () => {
   it('has no command button except the tactic entry of the army panel', async () => {
     setup();
     await screen.findByRole('heading', { name: '레온' });
-    const names = screen.queryAllByRole('button').map((b) => b.textContent);
+    // The 진형 editor only edits a local draft until 저장 (CLT-79), so it is not a command entry point here.
+    const names = screen
+      .queryAllByRole('button')
+      .filter((b) => !b.closest('section[aria-label="진형"]'))
+      .map((b) => b.textContent);
     // Equipment slots (상태 tab) are buttons that only open a detail; no server command here.
     expect(names.filter((n) => n !== '전술 설정' && !/^(무기|방어구|장신구)/.test(n!))).toEqual([]);
   });

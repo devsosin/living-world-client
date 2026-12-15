@@ -45,6 +45,7 @@ import {
 } from './phase2/itemActions';
 import { atShop, MOCK_SHOP, buyItem, sellBulk, sellItem } from './phase2/shopActions';
 import type { Scenario } from './phase2/state';
+import { formationView, setFormation } from './formationActions';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
@@ -258,6 +259,7 @@ export class MockWorld {
       },
       pending_tamed: { units: structuredClone(s.pending) },
       tactic: s.tactic,
+      formation: formationView(s),
       movement: withProgress(s, this.ctx.gameSeconds()),
       encounter: s.encounter,
       ...(s.rest ? { rest: { ...s.rest } } : {}),
@@ -289,6 +291,7 @@ export class MockWorld {
       req.count ?? null,
       req.choice ?? null,
       req.filter ?? null,
+      req.formation ?? null,
       req.expected_state_version,
     ]);
     const replay = s.idempotency.check(req.idempotency_key, fingerprint);
@@ -352,6 +355,8 @@ export class MockWorld {
         return replaceUnit(this.ctx, req.target_id, req.replace_target_id);
       case 'feed_unit':
         return feedUnit(this.ctx, req.target_id);
+      case 'set_formation':
+        return setFormation(this.ctx, req.formation);
       case 'set_tactic':
         return setTactic(this.ctx, req.target_id);
       case 'rest':
