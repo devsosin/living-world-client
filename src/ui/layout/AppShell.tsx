@@ -8,6 +8,8 @@ import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { StatusBar } from '@/ui/features/character/StatusBar';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
+import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
+import { TacticPanel } from '@/ui/features/character/TacticPanel';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
@@ -32,6 +34,7 @@ export function AppShell() {
   const selected = useUiStore((s) => s.mobileTab);
   const setTab = useUiStore((s) => s.setMobileTab);
   const refTab = useUiStore((s) => s.refTab);
+  const playTab = useUiStore((s) => s.playTab);
   const battleId = useBattleStore((s) => s.start?.battle_id ?? null);
   const inBattle = useBattleStore((s) => s.phase !== 'idle');
   const active = shownTab(selected, inBattle);
@@ -43,7 +46,9 @@ export function AppShell() {
   return (
     <div className="flex h-dvh flex-col lg:block">
       <StatusBar className="lg:hidden" />
-      <main className="min-h-0 flex-1 lg:grid lg:h-full lg:grid-cols-[var(--split-game)_var(--split-reference)]">
+      <main
+        className={`min-h-0 flex-1 lg:grid lg:h-full lg:grid-cols-[var(--split-game)_var(--split-reference)]`}
+      >
         <div
           className={`${gameShown ? 'flex' : 'hidden'} h-full min-h-0 flex-col lg:flex border border-neutral-700`}
         >
@@ -64,15 +69,27 @@ export function AppShell() {
                 <WorldNews compact />
               </div>
             }
-            nearby={
-              <Pane tab="play" active={active} className="lg:shrink-0">
-                <NearbyPanel />
-              </Pane>
-            }
             log={
               <Pane tab="play" active={active} className="flex-1">
-                <PlayLog className="flex-1" />
-                <DiscoveryToast />
+                <PlayTabs />
+                {/* Both stay mounted: the log keeps its scroll position while 전술 is open. */}
+                <div
+                  id="play-panel-log"
+                  role="tabpanel"
+                  aria-labelledby="play-tab-log"
+                  className={`${playTab === 'log' ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
+                >
+                  <PlayLog className="flex-1" />
+                  <DiscoveryToast />
+                </div>
+                <div
+                  id="play-panel-tactics"
+                  role="tabpanel"
+                  aria-labelledby="play-tab-tactics"
+                  className={`${playTab === 'tactics' ? 'block' : 'hidden'} min-h-0 flex-1 overflow-y-auto`}
+                >
+                  <TacticPanel />
+                </div>
               </Pane>
             }
             rail={<RailSlot active={active} />}
@@ -89,7 +106,7 @@ export function AppShell() {
             <WorldNews className="flex-1" />
           </RefPane>
           <RefPane id="map" tab="map" active={active} refTab={refTab}>
-            <WorldMap className="flex-1" />
+            <WorldMap className="flex-1" nearby={<NearbyPanel />} />
           </RefPane>
           <RefPane id="bestiary" tab="bestiary" active={active} refTab={refTab}>
             <Bestiary className="flex-1" />

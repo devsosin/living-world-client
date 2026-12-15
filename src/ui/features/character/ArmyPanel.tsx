@@ -2,7 +2,6 @@ import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { ArmySummary } from './ArmySummary';
 import { PendingTamedList } from './PendingTamedList';
-import { TacticSetting } from './TacticSetting';
 
 /** Army view from the server snapshot: units, then captures waiting for a decision. */
 export function ArmyPanel() {
@@ -22,7 +21,6 @@ export function ArmyPanel() {
         snapshotSeconds={data.clock.game_time_seconds}
         now={now}
       />
-      <TacticSetting snapshot={data} />
       <PendingTamedList
         pending={data.pending_tamed}
         army={data.army.units}

@@ -1,4 +1,4 @@
-import { frameProgress, interpolateUnits, lerpPos } from './interpolation';
+import { interpolateUnits, lerpPos } from './interpolation';
 import type { BattleFrame } from './types';
 
 const frame = (tick: number, ...units: [number, [number, number]][]): BattleFrame => ({
@@ -23,11 +23,5 @@ describe('battle interpolation', () => {
       [9, 9],
     ]);
     expect(interpolateUnits(null, cur, 0.5)).toBe(cur.units);
-  });
-
-  it('progress runs from receipt to the next tick', () => {
-    expect(frameProgress(1100, 1000, 200)).toBe(0.5);
-    expect(frameProgress(5000, 1000, 200)).toBe(1);
-    expect(frameProgress(900, 1000, 200)).toBe(0);
   });
 });

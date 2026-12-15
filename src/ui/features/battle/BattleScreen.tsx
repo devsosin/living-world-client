@@ -12,7 +12,7 @@ import { useBattleControls } from './useBattleControls';
 import { BattleResult } from './BattleResult';
 import { buildBattleView } from './fieldView';
 import { useBattleLog } from './useBattleLog';
-import { useFrameProgress } from './useFrameProgress';
+import { useBattleSample } from './useBattleSample';
 
 /**
  * The battle screen: field with interpolated units, HUD, text log, and the result once the
@@ -26,13 +26,15 @@ export function BattleScreen({ className }: { className?: string }) {
 }
 
 function Battle({ start, className }: { start: BattleStartInfo; className?: string }) {
-  const { phase, previous, current, receivedAt, end, tameAttempts, clear } = useBattleStore(
-    (s) => s,
-  );
-  const t = useFrameProgress(receivedAt, start.tick_ms);
+  const { phase, current, frames, end, tameAttempts, clear } = useBattleStore((s) => s);
+  // The picture trails the newest frame by a small delay and is blended by server tick (no arrival jitter).
+  const sample = useBattleSample(frames, start.tick_ms);
   const view = useMemo(
-    () => (current ? buildBattleView(start, previous, current, t, tameAttempts) : null),
-    [start, previous, current, t, tameAttempts],
+    () =>
+      sample
+        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts)
+        : null,
+    [start, sample, tameAttempts],
   );
   const log = useBattleLog(start, current);
   // Remember whether an enemy fled: it may leave the frame before the result arrives.
@@ -75,7 +77,12 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
           </div>
         )}
       </div>
-      <BattleHud start={start} frame={current} player={player} ended={phase === 'ended'} />
+      <BattleHud
+        start={start}
+        frame={sample?.current ?? null}
+        player={player}
+        ended={phase === 'ended'}
+      />
       {active && (
         <SkillBar
           buttons={buttons}

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { act } from 'react';
 import { BattleStream } from '@/infrastructure/mocks/battle/BattleStream';
@@ -90,7 +90,10 @@ describe('battle controls', () => {
     tick();
     expect(button(/화염구/)).toBeDisabled();
     expect(button(/화염구/)).toHaveTextContent('⏱');
-    expect(screen.getByRole('meter', { name: 'MP' })).toHaveAttribute('aria-valuenow', '8');
+    // The field and meters trail the newest frame by a small render delay (smooth motion).
+    await waitFor(() =>
+      expect(screen.getByRole('meter', { name: 'MP' })).toHaveAttribute('aria-valuenow', '8'),
+    );
   });
 
   it('locks the buttons while a request is pending (no double submit)', async () => {

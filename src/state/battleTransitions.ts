@@ -5,7 +5,7 @@ import type {
   BattleStartInfo,
   TameAttempt,
 } from '@/domain/battle';
-import { tameAttemptsOf } from '@/domain/battle';
+import { FRAME_BUFFER_SIZE, tameAttemptsOf, type TimedFrame } from '@/domain/battle';
 
 /** `idle` no battle; `active` frames are flowing; `ended` result shown until `clear()`. */
 export type BattlePhase = 'idle' | 'active' | 'ended';
@@ -19,6 +19,8 @@ export interface BattleData {
   current: BattleFrame | null;
   /** Monotonic ms when `current` arrived (view animates `previous → current` from here). */
   receivedAt: number | null;
+  /** Recent frames with arrival times (oldest first), for the render-delayed timeline. */
+  frames: TimedFrame[];
   end: BattleEnd | null;
   /**
    * Tame attempts seen in frames, in tick order, with the server's verdict. Frames are not
@@ -33,6 +35,7 @@ export const IDLE: BattleData = {
   previous: null,
   current: null,
   receivedAt: null,
+  frames: [],
   end: null,
   tameAttempts: [],
 };
@@ -57,6 +60,7 @@ export function applyFrame(data: BattleData, frame: BattleFrame, now: number): B
     previous: data.current,
     current: frame,
     receivedAt: now,
+    frames: [...data.frames, { frame, at: now }].slice(-FRAME_BUFFER_SIZE),
     tameAttempts: attempts.length ? [...data.tameAttempts, ...attempts] : data.tameAttempts,
   };
 }
@@ -81,6 +85,7 @@ export function applySnapshot(
     start,
     current: frame,
     receivedAt: now,
+    frames: [{ frame, at: now }],
     tameAttempts: tameAttemptsOf(frame),
   };
 }
