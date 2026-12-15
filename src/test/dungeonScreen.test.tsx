@@ -1,3 +1,4 @@
+import { loadDismissedOutcome } from '@/state/dismissedOutcome';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
@@ -49,7 +50,7 @@ function Screens() {
 
 function setup() {
   const { Wrapper } = createWrapper();
-  render(
+  return render(
     <>
       <Feed />
       <Screens />
@@ -60,8 +61,9 @@ function setup() {
 
 describe('dungeon screens (CLT-63, CLT-64)', () => {
   beforeEach(() => {
+    localStorage.clear();
     mockWorld.reset();
-    uiStore.setState({ dismissedDungeonOutcome: 0, placeCardFolded: false });
+    uiStore.setState({ dismissedDungeonOutcome: '', placeCardFolded: false });
   });
 
   it('asks before entering, says a fight starts, and enters only on confirm', async () => {
@@ -78,8 +80,12 @@ describe('dungeon screens (CLT-63, CLT-64)', () => {
 
   it('shows the cooldown in the confirm and blocks entering while closed', async () => {
     clearRun();
-    uiStore.setState({ dismissedDungeonOutcome: 9999 });
     setup();
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: '던전 정복' })).getByRole('button', {
+        name: '확인',
+      }),
+    );
     await userEvent.click(await screen.findByRole('button', { name: /던전 입장/ }));
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('재입장까지 게임 2일');
@@ -134,6 +140,22 @@ describe('dungeon screens (CLT-63, CLT-64)', () => {
     expect(dialog).toHaveTextContent('재입장까지 게임 2일');
     await userEvent.click(within(dialog).getByRole('button', { name: '확인' }));
     await screen.findByRole('region', { name: '장소' });
+  });
+
+  it('keeps the summary closed after a reload', async () => {
+    clearRun();
+    const first = setup();
+    await userEvent.click(
+      within(await screen.findByRole('dialog', { name: '던전 정복' })).getByRole('button', {
+        name: '확인',
+      }),
+    );
+    first.unmount();
+    // A reload rebuilds the store from storage; the same clear event comes back from the log.
+    uiStore.setState({ dismissedDungeonOutcome: loadDismissedOutcome() });
+    setup();
+    await screen.findByRole('region', { name: '장소' });
+    expect(screen.queryByRole('dialog', { name: '던전 정복' })).toBeNull();
   });
 });
 
