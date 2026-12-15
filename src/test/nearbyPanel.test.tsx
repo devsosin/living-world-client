@@ -142,7 +142,7 @@ describe('placement', () => {
 });
 
 describe('play column tabs', () => {
-  it('shows 플레이 로그 first and the tactic section under the 전술 tab', async () => {
+  it('shows 플레이 로그 first and the tactic and army under the 부대/전술 tab', async () => {
     const user = userEvent.setup();
     const { Wrapper } = createWrapper();
     render(<AppShell />, { wrapper: Wrapper });
@@ -151,13 +151,15 @@ describe('play column tabs', () => {
       'aria-selected',
       'true',
     );
-    await user.click(within(tabs).getByRole('tab', { name: '전술' }));
-    expect(within(tabs).getByRole('tab', { name: '전술' })).toHaveAttribute(
+    await user.click(within(tabs).getByRole('tab', { name: '부대/전술' }));
+    expect(within(tabs).getByRole('tab', { name: '부대/전술' })).toHaveAttribute(
       'aria-selected',
       'true',
     );
-    const panel = document.getElementById('play-panel-tactics')!;
+    const panel = document.getElementById('play-panel-army')!;
     expect(await within(panel).findByRole('region', { name: '전술' })).toBeInTheDocument();
-    expect(document.getElementById('panel-army')!.textContent).not.toMatch(/전술/);
+    expect(await within(panel).findByRole('region', { name: '부대' })).toBeInTheDocument();
+    // Desktop mounts the army content once: the phone 부대 pane stays empty.
+    expect(document.getElementById('panel-army')!.textContent).toBe('');
   });
 });

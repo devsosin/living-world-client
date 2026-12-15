@@ -9,6 +9,7 @@ import { CharacterSheetTabs } from './CharacterSheetTabs';
 import { MoveModeToggle } from './MoveModeToggle';
 import { RestStatus } from './RestStatus';
 import { SkillsPanel } from './SkillsPanel';
+import { StatusSheet } from './StatusSheet';
 import { StartingWeaponChoice } from './StartingWeaponChoice';
 import { StatMeter } from './StatMeter';
 
@@ -80,7 +81,12 @@ export function CharacterPanel() {
         <dd>{positionLabel(c.position, map)}</dd>
       </dl>
       <CharacterSheetTabs
-        panels={{ bag: <BagPanel />, skills: <SkillsPanel />, class: <ClassSheet /> }}
+        panels={{
+          status: <StatusSheet />,
+          bag: <BagPanel />,
+          skills: <SkillsPanel />,
+          class: <ClassSheet />,
+        }}
       />
     </section>
   );

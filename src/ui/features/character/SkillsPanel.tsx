@@ -3,6 +3,7 @@ import { skillCards, type SkillCard } from '@/domain/skillView';
 import { SkillIcon } from '@/ui/common/SkillIcon';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { MasteryBar } from './MasteryBar';
+import { WeaponProficiency } from './WeaponProficiency';
 
 const KIND_LABEL: Record<string, string> = {
   active: '액티브',
@@ -64,14 +65,17 @@ export function SkillsPanel() {
   const { data } = useSnapshot();
   if (!data) return null;
   const cards = skillCards(data.character, data.catalog);
+  const proficiency = data.character.weapon_proficiency;
+  const empty = cards.length === 0 && !proficiency?.length;
   return (
     <section aria-label="스킬" className="flex flex-col gap-2">
-      {cards.length === 0 ? (
+      {empty ? (
         <p className="text-sm text-neutral-400">
           아직 익힌 기술이 없다. 모험하다 보면 문득 깨닫게 될 것이다.
         </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul aria-label="스킬 목록" className="flex flex-col gap-2">
+          <WeaponProficiency list={proficiency} />
           {cards.map((c) => (
             <Card key={c.def.id} card={c} />
           ))}

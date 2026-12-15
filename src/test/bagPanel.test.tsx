@@ -5,11 +5,18 @@ import { MockWorld } from '@/infrastructure/mocks/mockWorld';
 import { server } from '@/infrastructure/mocks/server';
 import { createWrapper } from '@/test/queryWrapper';
 import { BagPanel } from '@/ui/features/character/bag/BagPanel';
+import { StatusSheet } from '@/ui/features/character/StatusSheet';
 
 function setup(world = new MockWorld()) {
   server.use(...createHandlers(world));
   const { Wrapper } = createWrapper();
-  render(<BagPanel />, { wrapper: Wrapper });
+  render(
+    <>
+      <StatusSheet />
+      <BagPanel />
+    </>,
+    { wrapper: Wrapper },
+  );
   return world;
 }
 
@@ -17,7 +24,7 @@ const slots = () => screen.findByRole('list', { name: '장비 칸' });
 const bagItem = (name: RegExp) => screen.findByRole('button', { name });
 
 describe('bag and equipment screen', () => {
-  it('shows the 4 equipment slots, 24 bag cells and weapon proficiency', async () => {
+  it('shows the 4 equipment slots (status) and the 24 bag cells (bag)', async () => {
     setup();
     const equipment = within(await slots());
     expect(equipment.getAllByRole('listitem')).toHaveLength(4);
@@ -26,10 +33,9 @@ describe('bag and equipment screen', () => {
     expect(
       within(screen.getByRole('list', { name: '가방 칸' })).getAllByRole('listitem'),
     ).toHaveLength(24);
-    expect(screen.getByRole('meter', { name: '검 숙련 진행' })).toBeInTheDocument();
   });
 
-  it('previews the change, equips on the server and the stats follow the confirmed snapshot', async () => {
+  it('previews the change, equips on the server and the combat stats follow the confirmed snapshot', async () => {
     const user = userEvent.setup();
     setup();
     expect(await screen.findByText('(+2)')).toBeInTheDocument();
