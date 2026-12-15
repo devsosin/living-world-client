@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { actionLabel } from '@/domain/actionView';
 import type { ActionId } from '@/domain/actions';
 import type { Unit } from '@/domain/army';
@@ -13,31 +13,39 @@ const buttonClass =
  * screen until the next snapshot confirms it.
  */
 export function UnitActions({ unit, offered }: { unit: Unit; offered: readonly ActionId[] }) {
-  const canFeed = offered.includes('feed_unit') && unit.kind.type === 'captured_monster';
+  // `can_feed` (server) decides whether the button works; servers without it fall back to the offered action.
+  const showFeed =
+    unit.kind.type === 'captured_monster' &&
+    (unit.can_feed !== undefined || offered.includes('feed_unit'));
+  const canFeed = showFeed && (unit.can_feed ?? true);
   const canRelease = offered.includes('release_unit');
-  if (!canFeed && !canRelease) return null;
-  return <UnitButtons unit={unit} canFeed={canFeed} canRelease={canRelease} />;
+  if (!showFeed && !canRelease) return null;
+  return <UnitButtons unit={unit} showFeed={showFeed} canFeed={canFeed} canRelease={canRelease} />;
 }
 
 function UnitButtons({
   unit,
+  showFeed,
   canFeed,
   canRelease,
 }: {
   unit: Unit;
+  showFeed: boolean;
   canFeed: boolean;
   canRelease: boolean;
 }) {
   const { submit, pending, rejection } = useGuardedSubmit();
   const [confirming, setConfirming] = useState(false);
   const target_id = String(unit.id);
+  const reasonId = useId();
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap items-center gap-2">
-        {canFeed && (
+        {showFeed && (
           <button
             type="button"
-            disabled={pending}
+            disabled={pending || !canFeed}
+            aria-describedby={canFeed ? undefined : reasonId}
             onClick={() => submit({ action_id: 'feed_unit', target_id })}
             className={buttonClass}
           >
@@ -82,6 +90,14 @@ function UnitButtons({
               확인
             </button>
           </div>
+        )}
+        {showFeed && !canFeed && (
+          <p id={reasonId} className="text-xs text-neutral-400">
+            지금은 급식할 수 없습니다: 식량이 없거나, 부상 중이거나, 오늘 이미 먹였습니다.
+          </p>
+        )}
+        {showFeed && canFeed && (
+          <p className="text-xs text-neutral-400">식량 1 소모 · 유대감 상승</p>
         )}
       </div>
       {rejection && (

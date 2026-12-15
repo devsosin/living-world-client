@@ -238,8 +238,10 @@ export class MockWorld {
           : {}),
       },
       army: {
-        units: structuredClone(s.units).map((u) =>
-          u.kind.type === 'captured_monster' ? { ...u, can_feed: canFeed(s, u) } : u,
+        units: s.units.map((u) =>
+          structuredClone(
+            u.kind.type === 'captured_monster' ? { ...u, can_feed: canFeed(s, u) } : u,
+          ),
         ),
         slots_cap: s.slotLimit,
         ...(upkeepPreview(s) ? { upkeep_preview: upkeepPreview(s) } : {}),
