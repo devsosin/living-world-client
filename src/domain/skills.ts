@@ -9,6 +9,11 @@ export interface SkillDef {
   name: string;
   kind: SkillKind;
   description?: string;
+  /**
+   * Learned (usable) vs only discovered, e.g. seen on an enemy (D-068). Absent = learned: today's servers
+   * send learned skills only. A discovered-only skill is never usable until learned (owner, 2026-12-15).
+   */
+  learned?: boolean;
   /** Hashed icon file name, sent only for discovered skills (design/25). */
   icon?: string;
   /** Stat requirements, shown once the skill is discovered (D-039). */

@@ -105,3 +105,38 @@ describe('weapon proficiency in the skills list (D-038)', () => {
     expect(within(entry).getByText(/\+3%/)).toBeInTheDocument();
   });
 });
+
+describe('skills screen: discovered-only skills (D-068)', () => {
+  it('lists a discovered-only skill apart as not usable, with no mastery bar or requirements', async () => {
+    const user = userEvent.setup();
+    const world = new MockWorld();
+    const real = world.snapshot.bind(world);
+    world.snapshot = () => {
+      const snap = real();
+      snap.catalog = {
+        ...snap.catalog!,
+        skills: [
+          { id: 'guard', name: '방어', kind: 'active', requirements: { defense: 5 } },
+          {
+            id: 'bite',
+            name: '물어뜯기',
+            kind: 'active',
+            learned: false,
+            requirements: { attack: 3 },
+          },
+        ],
+      };
+      return snap;
+    };
+    setup(world);
+    await user.click(await screen.findByRole('tab', { name: '스킬' }));
+    const usable = await screen.findByRole('list', { name: '스킬 목록' });
+    expect(within(usable).getByText('방어')).toBeInTheDocument();
+    expect(within(usable).queryByText('물어뜯기')).not.toBeInTheDocument();
+    const seen = screen.getByRole('list', { name: '본 적 있는 기술 목록' });
+    expect(within(seen).getByText('물어뜯기')).toBeInTheDocument();
+    expect(within(seen).getByText(/익혀야 쓸 수 있다/)).toBeInTheDocument();
+    expect(within(seen).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(seen).queryByText(/요건/)).not.toBeInTheDocument();
+  });
+});
