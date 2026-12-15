@@ -1,0 +1,150 @@
+import type { AssetManifest, SpriteSheet } from '../assets';
+import { parseManifest } from '../assets';
+import {
+  animationFrame,
+  findUnitSheet,
+  fxFrame,
+  integerZoom,
+  pickCell,
+  sheetSize,
+  stateAnim,
+} from './sprites';
+
+const sheet: SpriteSheet = {
+  src: 'sprites/monsters/forest_boar.png',
+  frame: [32, 32],
+  anchor: [16, 28],
+  facing: 'right',
+  animations: {
+    idle: { row: 0, frames: 4, fps: 6, loop: true },
+    move: { row: 1, frames: 4, fps: 8, loop: true },
+    attack: { row: 2, frames: 4, fps: 10, loop: false },
+    hit: { row: 3, frames: 2, fps: 8, loop: false },
+    death: { row: 4, frames: 4, fps: 6, loop: false, holdLast: true },
+  },
+};
+const manifest: AssetManifest = {
+  version: 1,
+  icons: {},
+  sprites: { monsters: { forest_boar: sheet }, characters: { adventurer: sheet } },
+};
+
+describe('findUnitSheet', () => {
+  it('finds monsters by species and the adventurer for the player, else null (glyph)', () => {
+    expect(findUnitSheet(manifest, { species: 'forest_boar' }, false)).toBe(sheet);
+    expect(findUnitSheet(manifest, { species: 'unknown_beast' }, false)).toBeNull();
+    expect(findUnitSheet(manifest, undefined, true)).toBe(sheet);
+    expect(findUnitSheet(manifest, undefined, false)).toBeNull();
+    expect(findUnitSheet(null, { species: 'forest_boar' }, false)).toBeNull();
+  });
+});
+
+describe('animation frames', () => {
+  it('loops idle and move, plays one-shots once and holds only when asked', () => {
+    expect(animationFrame(sheet.animations.idle!, 0)).toBe(0);
+    expect(animationFrame(sheet.animations.idle!, 1000)).toBe(2); // 6 fps: frame 6 -> 6 % 4
+    expect(animationFrame(sheet.animations.attack!, 150)).toBe(1);
+    expect(animationFrame(sheet.animations.attack!, 400)).toBeNull(); // 4 frames at 10 fps = 400 ms
+    expect(animationFrame(sheet.animations.death!, 99999)).toBe(3);
+    expect(animationFrame(sheet.animations.death!, Infinity)).toBe(3);
+  });
+  it('maps server states to rows', () => {
+    expect(
+      ['idle', 'moving', 'attacking', 'casting', 'defeated', 'fleeing'].map((s) =>
+        stateAnim(s as never),
+      ),
+    ).toEqual(['idle', 'move', 'attack', 'attack', 'death', 'move']);
+  });
+  it('sizes the sheet from its rows (cols x rows of frames)', () =>
+    expect(sheetSize(sheet)).toEqual([128, 160]));
+});
+
+describe('pickCell', () => {
+  it('uses the row of the state', () => {
+    expect(pickCell(sheet, { state: 'moving', sinceMs: 0 })).toEqual({
+      name: 'move',
+      col: 0,
+      row: 1,
+    });
+    expect(pickCell(sheet, { state: 'attacking', sinceMs: 120 })).toEqual({
+      name: 'attack',
+      col: 1,
+      row: 2,
+    });
+  });
+  it('returns to idle when a one-shot attack is over, and holds the last death frame', () => {
+    expect(pickCell(sheet, { state: 'attacking', sinceMs: 1000 })?.name).toBe('idle');
+    expect(pickCell(sheet, { state: 'defeated', sinceMs: Infinity })).toEqual({
+      name: 'death',
+      col: 3,
+      row: 4,
+    });
+  });
+  it('plays hit over the state while it lasts, but never over death', () => {
+    expect(pickCell(sheet, { state: 'idle', sinceMs: 0, hitSinceMs: 130 })).toEqual({
+      name: 'hit',
+      col: 1,
+      row: 3,
+    });
+    expect(pickCell(sheet, { state: 'idle', sinceMs: 0, hitSinceMs: 300 })?.name).toBe('idle'); // 2 frames at 8 fps = 250 ms
+    expect(pickCell(sheet, { state: 'defeated', sinceMs: 0, hitSinceMs: 10 })?.name).toBe('death');
+  });
+  it('falls back to idle for rows the sheet lacks', () => {
+    const idleOnly: SpriteSheet = { ...sheet, animations: { idle: sheet.animations.idle! } };
+    expect(pickCell(idleOnly, { state: 'attacking', sinceMs: 0 })?.name).toBe('idle');
+    expect(pickCell(idleOnly, { state: 'idle', sinceMs: 0, hitSinceMs: 0 })?.name).toBe('idle');
+    expect(pickCell({ ...sheet, animations: {} }, { state: 'idle', sinceMs: 0 })).toBeNull();
+  });
+});
+
+describe('fx and zoom', () => {
+  const fx = { src: 'fx/fx_hit.png', frame: [32, 32] as [number, number], frames: 4, fps: 12 };
+  it('plays an effect once', () => {
+    expect(fxFrame(fx, 0)).toBe(0);
+    expect(fxFrame(fx, 200)).toBe(2);
+    expect(fxFrame(fx, 334)).toBeNull();
+    expect(fxFrame(fx, -5)).toBeNull();
+  });
+  it('zooms by whole numbers, at least 1', () => {
+    expect(integerZoom(0)).toBe(1);
+    expect(integerZoom(7.2)).toBe(1);
+    expect(integerZoom(24)).toBe(2); // 1.5 rounds up
+    expect(integerZoom(35)).toBe(2);
+    expect(integerZoom(48)).toBe(3);
+  });
+});
+
+describe('parseManifest sprites and fx', () => {
+  it('reads sheets and effects, drops malformed ones, keeps the scale', () => {
+    const m = parseManifest({
+      version: 1,
+      scale: { art_px_per_map_unit: 16 },
+      icons: {},
+      sprites: {
+        monsters: {
+          forest_boar: {
+            src: 'sprites/monsters/forest_boar.png',
+            frame: [32, 32],
+            anchor: [16, 28],
+            facing: 'right',
+            animations: {
+              idle: { row: 0, frames: 4, fps: 6, loop: true },
+              death: { row: 4, frames: 4, fps: 6, loop: false, hold_last: true },
+              bad: { row: -1, frames: 4, fps: 6 },
+            },
+          },
+          broken: { src: 3 },
+        },
+      },
+      fx: { fx_hit: { src: 'fx/fx_hit.png', frame: [32, 32], frames: 4, fps: 12 }, nope: {} },
+    });
+    expect(m?.artPxPerUnit).toBe(16);
+    expect(Object.keys(m?.sprites?.monsters ?? {})).toEqual(['forest_boar']);
+    expect(m?.sprites?.monsters?.forest_boar?.animations.death?.holdLast).toBe(true);
+    expect(Object.keys(m?.sprites?.monsters?.forest_boar?.animations ?? {})).toEqual([
+      'idle',
+      'death',
+    ]);
+    expect(Object.keys(m?.fx ?? {})).toEqual(['fx_hit']);
+  });
+});

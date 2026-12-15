@@ -1,5 +1,11 @@
 import {
   FLEE_ZONE_WIDTH,
+  hitEffects,
+  renderTickOf,
+  unitAnimation,
+  type HitEffect,
+  type UnitAnimation,
+  type UnitAppearance,
   interpolateUnits,
   type BattleFrame,
   type BattleSide,
@@ -36,6 +42,10 @@ export interface UnitMarker {
   cooldowns: Cooldown[];
   /** Text for assistive tech. */
   description: string;
+  /** What the unit looks like; picks its sprite sheet. */
+  appearance?: UnitAppearance;
+  /** State timing for sprite animation; absent when the caller gave no frame history. */
+  animation?: UnitAnimation;
 }
 
 /** Feedback for a recent tame attempt, drawn at the target. */
@@ -51,6 +61,15 @@ export interface BattleFieldView {
   fleeZoneWidth: number;
   units: UnitMarker[];
   flash: TameFlash | null;
+  /** Hit effects still playing, drawn over the units. */
+  effects: HitEffect[];
+}
+
+/** Frame history and tick period, for animation clocks (`start.tick_ms`). */
+export interface AnimationTiming {
+  /** Buffered server frames, oldest first. */
+  history: readonly BattleFrame[];
+  tickMs: number;
 }
 
 export const STATE_LABEL: Record<UnitState, string> = {
@@ -119,7 +138,9 @@ export function buildBattleView(
   t: number,
   attempts: TameAttempt[],
   names?: ReadonlyMap<EntityId, string>,
+  timing?: AnimationTiming,
 ): BattleFieldView {
+  const renderTick = renderTickOf(previous, current, t);
   const labels = unitLabels(start, names);
   const info = new Map(start.units.map((u) => [u.id, u]));
   const units = interpolateUnits(previous, current, t).flatMap<UnitMarker>((u) => {
@@ -146,6 +167,10 @@ export function buildBattleView(
         fleeing: !defeated && u.state === 'fleeing',
         cooldowns: u.cd,
         description: `${SIDE_LABEL[meta.side]} ${label}: HP ${u.hp}/${meta.max_hp}, ${STATE_LABEL[u.state]}`,
+        appearance: meta.appearance,
+        animation:
+          (timing && unitAnimation(u.id, timing.history, current, renderTick, timing.tickMs)) ||
+          undefined,
       },
     ];
   });
@@ -155,5 +180,6 @@ export function buildBattleView(
     fleeZoneWidth: FLEE_ZONE_WIDTH,
     units: units.sort(drawOrder),
     flash: tameFlash(attempts, previous, current, labels),
+    effects: timing ? hitEffects(timing.history, current, renderTick, timing.tickMs) : [],
   };
 }

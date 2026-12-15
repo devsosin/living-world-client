@@ -10,9 +10,43 @@ export interface IconAtlas {
   hashed?: boolean;
 }
 
+/** One animation row of a unit sheet. Rows are `idle` `move` `attack` `hit` `death` (design/25). */
+export interface AnimationDef {
+  row: number;
+  frames: number;
+  fps: number;
+  loop: boolean;
+  /** Stay on the last frame when a non-looping animation ends (death). */
+  holdLast?: boolean;
+}
+
+/** Unit sprite sheet: `frame`-sized cells, one animation per row, drawn facing `facing`. */
+export interface SpriteSheet {
+  /** Path under `/assets/`. */
+  src: string;
+  frame: [number, number];
+  /** Pixel inside a frame that sits on the unit position (feet, centre). */
+  anchor: [number, number];
+  facing: 'left' | 'right';
+  animations: Record<string, AnimationDef>;
+}
+
+/** Effect sheet: `frames` cells of `frame` size in one row, played once. */
+export interface FxSheet {
+  src: string;
+  frame: [number, number];
+  frames: number;
+  fps: number;
+}
+
 export interface AssetManifest {
   version: number;
   icons: Record<string, IconAtlas>;
+  /** Unit sheets by group (`monsters`, `bosses`, `characters`, `mercenaries`) then id. */
+  sprites?: Record<string, Record<string, SpriteSheet>>;
+  fx?: Record<string, FxSheet>;
+  /** Art pixels per battle-map unit (design/25 `scale`). */
+  artPxPerUnit?: number;
 }
 
 export interface IconFrame {
@@ -45,6 +79,44 @@ export function iconFrame(
 const isPair = (v: unknown): v is [number, number] =>
   Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n >= 0);
 
+const isSize = (v: unknown): v is [number, number] =>
+  Array.isArray(v) && v.length === 2 && v.every((n) => Number.isInteger(n) && n > 0);
+const num = (v: unknown, min: number): v is number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min;
+
+function parseSheet(v: unknown): SpriteSheet | null {
+  const r = v as Partial<Record<keyof SpriteSheet, unknown>> | null;
+  if (!r || typeof r.src !== 'string' || !isSize(r.frame) || !isPair(r.anchor)) return null;
+  if (typeof r.animations !== 'object' || r.animations === null) return null;
+  const animations: Record<string, AnimationDef> = {};
+  for (const [name, a] of Object.entries(r.animations)) {
+    const d = a as Record<string, unknown> | null;
+    if (!d || !Number.isInteger(d.row) || (d.row as number) < 0) continue;
+    if (!Number.isInteger(d.frames) || (d.frames as number) < 1 || !num(d.fps, 0.1)) continue;
+    animations[name] = {
+      row: d.row as number,
+      frames: d.frames as number,
+      fps: d.fps as number,
+      loop: d.loop === true,
+      ...(d.hold_last === true ? { holdLast: true } : {}),
+    };
+  }
+  return {
+    src: r.src,
+    frame: r.frame,
+    anchor: r.anchor,
+    facing: r.facing === 'left' ? 'left' : 'right',
+    animations,
+  };
+}
+
+function parseFx(v: unknown): FxSheet | null {
+  const r = v as Record<string, unknown> | null;
+  if (!r || typeof r.src !== 'string' || !isSize(r.frame)) return null;
+  if (!Number.isInteger(r.frames) || (r.frames as number) < 1 || !num(r.fps, 0.1)) return null;
+  return { src: r.src, frame: r.frame, frames: r.frames as number, fps: r.fps as number };
+}
+
 /** Lenient decode of `manifest.json`: keeps only well-formed icon atlases, drops anything else. */
 export function parseManifest(raw: unknown): AssetManifest | null {
   if (typeof raw !== 'object' || raw === null) return null;
@@ -60,5 +132,31 @@ export function parseManifest(raw: unknown): AssetManifest | null {
     icons[group] = { atlas: v.atlas, atlas_size: v.atlas_size, frame: v.frame, frames };
     if (v.hashed) icons[group].hashed = true;
   }
-  return { version: r.version, icons };
+  const out: AssetManifest = { version: r.version, icons };
+  const full = raw as {
+    sprites?: unknown;
+    fx?: unknown;
+    scale?: { art_px_per_map_unit?: unknown };
+  };
+  if (typeof full.sprites === 'object' && full.sprites !== null) {
+    out.sprites = {};
+    for (const [group, byId] of Object.entries(full.sprites)) {
+      if (typeof byId !== 'object' || byId === null) continue;
+      const sheets: Record<string, SpriteSheet> = {};
+      for (const [id, v] of Object.entries(byId)) {
+        const sheet = parseSheet(v);
+        if (sheet) sheets[id] = sheet;
+      }
+      out.sprites[group] = sheets;
+    }
+  }
+  if (typeof full.fx === 'object' && full.fx !== null) {
+    out.fx = {};
+    for (const [id, v] of Object.entries(full.fx)) {
+      const fx = parseFx(v);
+      if (fx) out.fx[id] = fx;
+    }
+  }
+  if (num(full.scale?.art_px_per_map_unit, 1)) out.artPxPerUnit = full.scale.art_px_per_map_unit;
+  return out;
 }

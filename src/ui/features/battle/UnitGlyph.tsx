@@ -1,4 +1,6 @@
 import type { UnitMarker } from './fieldView';
+import { spriteTop, type SpriteDraw } from './spriteDraw';
+import { UnitSprite } from './UnitSprite';
 
 const R = 0.65;
 const BAR_W = 2.2;
@@ -26,9 +28,11 @@ interface GlyphProps {
   /** Label baseline offset and size in map units, from `layoutLabels`. */
   label: { dx: number; dy: number; fontSize: number; scale: number; visible: boolean };
   onHover?: (id: number | null) => void;
+  /** Sprite sheet of this unit; without it the glyph shape is drawn. */
+  sprite?: SpriteDraw | null;
 }
 
-export function UnitGlyph({ unit, label, onHover }: GlyphProps) {
+export function UnitGlyph({ unit, label, onHover, sprite }: GlyphProps) {
   const [x, y] = unit.pos;
   const onCooldown = unit.cooldowns.length > 0;
   return (
@@ -44,6 +48,7 @@ export function UnitGlyph({ unit, label, onHover }: GlyphProps) {
       onPointerLeave={() => onHover?.(null)}
     >
       <title>{unit.description}</title>
+      {sprite && <UnitSprite unit={unit} draw={sprite} />}
       <g transform={`scale(${label.scale})`}>
         {unit.isPlayer && (
           <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
@@ -57,7 +62,7 @@ export function UnitGlyph({ unit, label, onHover }: GlyphProps) {
             className="stroke-amber-300 motion-safe:animate-pulse"
           />
         )}
-        <Body unit={unit} />
+        {!sprite && <Body unit={unit} />}
         {unit.fleeing && (
           <circle
             r={R * 1.35}
@@ -67,13 +72,15 @@ export function UnitGlyph({ unit, label, onHover }: GlyphProps) {
             className="stroke-orange-300"
           />
         )}
-        {unit.defeated && (
+        {!sprite && unit.defeated && (
           <text textAnchor="middle" y={0.25} fontSize={0.9} className="fill-white">
             ✕
           </text>
         )}
         {!unit.defeated && (
-          <g transform={`translate(${-BAR_W / 2} ${-R * 1.7 - 0.55})`}>
+          <g
+            transform={`translate(${-BAR_W / 2} ${(sprite ? -spriteTop(sprite) / label.scale : -R * 1.7) - 0.55})`}
+          >
             <rect width={BAR_W} height={BAR_H} className="fill-neutral-800" />
             <rect
               width={BAR_W * unit.hpRatio}
