@@ -2,7 +2,7 @@ import type { LineSource } from './dialogue';
 import type { WorldSnapshot } from './snapshot';
 
 /**
- * AI status and staged narration (design/15 "PHASE 3 계약", server SRV-166 #297).
+ * AI status and staged text (design/15 "PHASE 3 계약", server SRV-166 #297).
  * Every field is optional on the wire: a server without them means "no AI" (`off`, nothing degraded).
  * The AI only phrases things; facts (`kind`, `payload`) stay the server's.
  */
@@ -16,13 +16,27 @@ export interface AiState {
   degraded: boolean;
 }
 
-/** `narration` field on an event: a staged text next to the plain `text`. */
-export interface EventNarration {
+/** `staging` field on an event: a staged text next to the plain `text`. */
+export interface EventStaging {
   text: string;
   source: LineSource;
 }
 
 export type AiLayer = 'world' | 'chief' | 'individual';
+
+/** `today` / `month` usage of a layer (server #333; D-118). */
+export interface AiUsageTotals {
+  calls: number;
+  errors: number;
+  fallbacks: number;
+  tokens_in: number;
+  tokens_out: number;
+  cost_micro_usd: number;
+  unpriced_calls: number;
+  simulated_calls: number;
+  latency_ms_sum: number;
+  latency_ms_max: number;
+}
 
 export interface AiLayerStats {
   calls: number;
@@ -30,6 +44,8 @@ export interface AiLayerStats {
   tokens_out: number;
   fallbacks: number;
   p95_ms: number;
+  today?: AiUsageTotals;
+  month?: AiUsageTotals;
 }
 
 /** `GET /api/ai/status` (read-only, ops/dev). Never carries keys or provider names. */
@@ -53,8 +69,28 @@ export function aiActive(snapshot: Pick<WorldSnapshot, 'ai'>): boolean {
   return s.mode !== 'off' && !s.degraded;
 }
 
-/** Text to show for an event: the staged narration when the server sent one, else its `text`. */
-export function eventDisplayText(e: { text: string; narration?: EventNarration }): string {
-  const n = e.narration?.text?.trim();
+/** Text to show for an event: the staged text when the server sent one, else its `text`. */
+export function eventDisplayText(e: { text: string; staging?: EventStaging }): string {
+  const n = e.staging?.text?.trim();
   return n ? n : e.text;
+}
+
+/** Why the server turned a proposal down (stable codes; unknown values possible). */
+export type ProposalRejectReason = string;
+
+/**
+ * One row of `GET /api/ai/proposals` (admin-only read, server #334; fixture ai/proposal_decided.json).
+ * Types only: the admin UI is PHASE 4. `source: policy` = the rule-based fallback decided instead.
+ */
+export interface ProposalDecided {
+  layer: AiLayer;
+  proposer: string;
+  accepted: boolean;
+  reject_reason?: ProposalRejectReason;
+  source: 'ai' | 'policy' | (string & Record<never, never>);
+}
+
+export interface AiProposals {
+  /** Oldest first. */
+  recent: ProposalDecided[];
 }

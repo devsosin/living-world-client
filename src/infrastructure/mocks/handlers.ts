@@ -29,6 +29,7 @@ export function createHandlers(world: MockWorld, battles: BattleRegistry = mockB
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
     http.get('/api/ai/status', () => HttpResponse.json(world.aiStatus())),
+    http.get('/api/ai/proposals', () => HttpResponse.json({ recent: [] })),
     http.get('/api/characters/:characterId/battles', () =>
       HttpResponse.json({ battles: mockBattleRecords(), current_rule_version: 1 }),
     ),

@@ -1,6 +1,6 @@
 import type { BattleInputAccepted } from '@/domain/battle';
 import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
-import type { AiStatus } from '@/domain/ai';
+import type { AiProposals, AiStatus } from '@/domain/ai';
 import type { ClassOffer, NpcHere } from '@/domain/dialogue';
 import type { Nearby, NearbyEntry } from '@/domain/nearby';
 import type { PathPreview, PathView } from '@/domain/path';
@@ -36,6 +36,20 @@ export function decodeAiStatus(body: unknown): AiStatus {
     'ai.budget',
   );
   return { ...body, by_layer: isObject(body.by_layer) ? body.by_layer : {} } as unknown as AiStatus;
+}
+
+export function decodeAiProposals(body: unknown): AiProposals {
+  need(isObject(body) && Array.isArray(body.recent), 'ai proposals.recent');
+  for (const r of body.recent) {
+    need(
+      isObject(r) &&
+        typeof r.layer === 'string' &&
+        typeof r.accepted === 'boolean' &&
+        typeof r.source === 'string',
+      'ai proposals.recent[]',
+    );
+  }
+  return body as unknown as AiProposals;
 }
 
 export function decodeSnapshot(body: unknown): WorldSnapshot {

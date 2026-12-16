@@ -43,7 +43,7 @@ describe('mock NPC dialogue (server contract, design/15)', () => {
     if (line.kind !== 'dialogue_line') throw new Error('line expected');
     expect(line.payload.dialogue_id).toBe('dlg_1');
     expect(line.payload.line.source).toBe('template');
-    expect(line.text).toBe('교관 하이델이 말을 건다.');
+    expect(line.text).toBe('교관 하이델: 모험가인가. 무엇이 궁금한가?');
     expect(world.snapshot().available_actions).toEqual(
       expect.arrayContaining(['dialogue_choose', 'dialogue_end']),
     );
