@@ -2,7 +2,7 @@
 /* global window */
 // Battle render benchmark: Playwright drives /bench.html (dev server) and prints fps statistics.
 //   node scripts/bench/battle-bench.mjs [--sizes 12v20,200v200,1000v1000] [--profiles desktop,mobile]
-//        [--mode frame|delta] [--renderer svg|canvas] [--vsync] [--seconds 15] [--url http://localhost:4174] [--out bench.json]
+//        [--speed 1|4 (replay mode)] [--mode frame|delta] [--renderer svg|canvas] [--vsync] [--seconds 15] [--url http://localhost:4174] [--out bench.json]
 // Builds bench.html (production mode) and serves it with `vite preview` unless --url is given. Mobile = Pixel 7 viewport + 4x CPU throttling.
 import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -74,7 +74,7 @@ try {
       const cdp = await context.newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: p.cpu });
       await page.goto(
-        `${url}/bench.html?size=${size}&mode=${mode}${renderer ? `&renderer=${renderer}` : ''}`,
+        `${url}/bench.html?size=${size}&mode=${mode}&speed=${arg('speed', '1')}${renderer ? `&renderer=${renderer}` : ''}`,
       );
       await page.waitForFunction(() => window.__bench?.ready);
       await page.waitForTimeout(4000); // assets, first frames, JIT warm-up

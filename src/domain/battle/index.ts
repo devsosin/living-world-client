@@ -14,3 +14,5 @@ export * from './animation';
 export * from './logText';
 export * from './crowd';
 export * from './delta';
+export * from './replay';
+export * from './replayView';

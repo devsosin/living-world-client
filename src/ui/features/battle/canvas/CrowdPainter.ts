@@ -76,7 +76,7 @@ export class CrowdPainter {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
   private readonly start: BattleStartInfo;
-  private readonly tl: CrowdTimeline;
+  private tl: CrowdTimeline;
   private manifest: AssetManifest | null;
   private readonly slots: Slot[];
   private readonly images = new Map<string, HTMLImageElement>();
@@ -99,6 +99,11 @@ export class CrowdPainter {
     this.manifest = manifest;
     this.scale = fieldScale(0, start.units.length, manifest?.artPxPerUnit ?? 16, this.maxZoom());
     this.slots = this.buildSlots();
+  }
+
+  /** Draw from another timeline (a replay seek builds a new one). */
+  setTimeline(timeline: CrowdTimeline) {
+    this.tl = timeline;
   }
 
   setManifest(manifest: AssetManifest | null) {

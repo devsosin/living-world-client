@@ -188,6 +188,8 @@ export interface BattleEnd {
    */
   tamed: TamedInfo[];
   place?: BattlePlace;
+  /** The server stored a replay record for this battle (design/31); only present when true. */
+  replay_available?: true;
 }
 
 /** One readable line of a battle's text log (built from frame events on the client). */

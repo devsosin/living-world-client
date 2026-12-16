@@ -1,6 +1,12 @@
 import type { AiStatus } from '@/domain/ai';
 import type { AssetManifest } from '@/domain/assets';
-import type { BattleInputAccepted, BattleInputDraft, BattleMessage } from '@/domain/battle';
+import type {
+  BattleInputAccepted,
+  BattleInputDraft,
+  BattleMessage,
+  BattleRecordList,
+  ReplayResult,
+} from '@/domain/battle';
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
 import type { CodexIndex, CodexTable, CodexTableId } from '@/domain/codex';
 import type { MapPoint } from '@/domain/map';
@@ -46,6 +52,13 @@ export interface ApiPort {
   getCodexTable(table: CodexTableId): Promise<CodexTable>;
   /** Read-only AI health (design/15); old servers answer 404 → `ApiError`. */
   getAiStatus(): Promise<AiStatus>;
+  /** Read-only: the character's stored battle records, newest first (design/31). `before` = `next_before` of the previous page. */
+  getBattleRecords(
+    characterId: number | string,
+    params?: { limit?: number; before?: number },
+  ): Promise<BattleRecordList>;
+  /** Read-only: one record, decompressed and checked; a format this client does not know is `{ kind: 'unsupported' }`. */
+  getBattleReplay(battleId: number): Promise<ReplayResult>;
   submitBattleInput(
     battleId: number,
     input: BattleInputDraft,
