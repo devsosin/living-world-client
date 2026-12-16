@@ -1,6 +1,7 @@
 import endedTamed from './fixtures/battle_ended_tamed_event.json';
 import ended from './fixtures/battle_ended_event.json';
 import frame from './fixtures/battle_frame.json';
+import delta from './fixtures/battle_delta.json';
 import snapshot from './fixtures/battle_snapshot.json';
 import started from './fixtures/battle_started_event.json';
 import moveUnit from './fixtures/input_move_unit.json';
@@ -18,6 +19,7 @@ import rejected from './fixtures/response_rejected.json';
 export const battleFixtures = {
   started,
   frame,
+  delta,
   snapshot,
   ended,
   endedTamed,

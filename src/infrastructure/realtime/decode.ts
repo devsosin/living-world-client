@@ -73,7 +73,7 @@ const EVENT_KINDS = new Set([
   'bond_changed',
 ]);
 const NEARBY_FRAME_KIND = 'nearby_updated';
-const BATTLE_KINDS = new Set(['battle_frame', 'battle_snapshot']);
+const BATTLE_KINDS = new Set(['battle_frame', 'battle_delta', 'battle_snapshot']);
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);

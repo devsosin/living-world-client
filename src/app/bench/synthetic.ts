@@ -135,7 +135,10 @@ export class SyntheticBattle {
 
   /** The next `battle_frame` as the wire carries it. */
   nextFrame(): string {
-    const events = this.step();
+    return JSON.stringify({ kind: 'battle_frame', ...this.frameBody(this.step()) });
+  }
+
+  private frameBody(events: Record<string, unknown>[]) {
     const units = [];
     for (let i = 0; i < this.n; i++) {
       units.push({
@@ -146,13 +149,33 @@ export class SyntheticBattle {
         state: STATE_NAME[this.state[i]!],
       });
     }
-    return JSON.stringify({
-      kind: 'battle_frame',
+    return {
       battle_id: this.battleId,
       tick: this.tick,
       units,
       ...(events.length ? { events } : {}),
+    };
+  }
+
+  /** A `battle_snapshot` of the next tick: the baseline a delta stream builds on (the server sends one on connect). */
+  nextSnapshot(): string {
+    const events = this.step();
+    this.remember();
+    return JSON.stringify({
+      kind: 'battle_snapshot',
+      start: this.start,
+      frame: this.frameBody(events),
     });
+  }
+
+  private remember() {
+    for (let i = 0; i < this.n; i++) {
+      const o = i * 4;
+      this.sent[o] = Math.round(this.x[i]! * 100);
+      this.sent[o + 1] = Math.round(this.y[i]! * 100);
+      this.sent[o + 2] = this.hp[i]!;
+      this.sent[o + 3] = this.state[i]!;
+    }
   }
 
   /** The next `battle_delta`: only the units that changed since the last one (events keep entity ids, as in `battle_frame`). */

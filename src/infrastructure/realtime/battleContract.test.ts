@@ -105,3 +105,53 @@ describe('unit states', () => {
     expect(m.units[0]!.state).toBe('idle');
   });
 });
+
+describe('battle_delta (protocol/fixtures/battle/battle_delta.json)', () => {
+  type Msg = { message: BattleMessage };
+
+  it('decodes the fixture: units as tuples, cooldowns by slot, events like a frame', () => {
+    const m = (decode(fx.delta) as Msg).message;
+    if (m.kind !== 'battle_delta') throw new Error('kind');
+    expect(m.battle_id).toBe(7);
+    expect(m.tick).toBe(13);
+    expect(m.units).toEqual([
+      [0, 850, 800, 52, 10, 2],
+      [1, 990, 800, 22, 0, 0],
+    ]);
+    expect(m.cd).toEqual([[1, [{ skill: 'bite', ticks: 2 }]]]);
+    expect(m.events[0]).toMatchObject({ type: 'attacked', damage: 9, target_hp: 22 });
+  });
+
+  it('fills omitted units/cd/events with empty lists', () => {
+    const m = (decode({ kind: 'battle_delta', battle_id: 7, tick: 14 }) as Msg).message;
+    expect(m).toEqual({
+      kind: 'battle_delta',
+      battle_id: 7,
+      tick: 14,
+      units: [],
+      cd: [],
+      events: [],
+    });
+  });
+
+  it('rejects a malformed delta whole instead of applying half of it', () => {
+    const bad = [
+      { ...fx.delta, units: [[0, 1, 2, 3, 4]] },
+      { ...fx.delta, units: [[0, 1, 2, 3, 4, 'x']] },
+      { ...fx.delta, cd: [[1]] },
+      { ...fx.delta, tick: 'x' },
+      { ...fx.delta, units: 'nope' },
+    ];
+    for (const b of bad) expect(decode(b).type).toBe('ignored');
+  });
+
+  it('a frame with state "withdrawn" keeps it', () => {
+    const m = decode({
+      ...fx.frame,
+      units: [{ id: 1, pos: [1, 2], hp: 5, mp: 0, state: 'withdrawn' }],
+    });
+    expect(
+      (m as unknown as { message: { units: { state: string }[] } }).message.units[0]!.state,
+    ).toBe('withdrawn');
+  });
+});

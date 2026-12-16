@@ -13,3 +13,4 @@ export * from './sprites';
 export * from './animation';
 export * from './logText';
 export * from './crowd';
+export * from './delta';

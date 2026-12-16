@@ -137,3 +137,56 @@ describe('battleStore', () => {
     expect(s().phase).toBe('active');
   });
 });
+
+describe('battle_delta in the store', () => {
+  const twoUnits: BattleStartInfo = {
+    ...start,
+    units: [...start.units, { id: 2, side: 'hostile', is_player: false, max_hp: 30, max_mp: 0 }],
+  };
+  const full = (tick: number): BattleFrame => ({
+    battle_id: 7,
+    tick,
+    units: [
+      { id: 1, pos: [1, 1], hp: 10, mp: 0, cd: [], state: 'idle' },
+      { id: 2, pos: [5, 5], hp: 30, mp: 0, cd: [], state: 'idle' },
+    ],
+    events: [],
+  });
+  const delta = (tick: number, units: [number, number, number, number, number, number][] = []) => ({
+    kind: 'battle_delta' as const,
+    battle_id: 7,
+    tick,
+    units,
+    cd: [],
+    events: [],
+  });
+  const withSnapshot = () => {
+    const ctx = setup();
+    ctx.s().receive({ kind: 'battle_snapshot', start: twoUnits, frame: full(12) });
+    return ctx;
+  };
+
+  it('applies on the snapshot frame, keeping the buffer and interpolation pair', () => {
+    const { s, at } = withSnapshot();
+    at(1200);
+    s().receive(delta(13, [[1, 600, 500, 25, 0, 1]]));
+    expect(s().current?.tick).toBe(13);
+    expect(s().current?.units[1]).toMatchObject({ pos: [6, 5], hp: 25, state: 'moving' });
+    expect(s().previous?.tick).toBe(12);
+    expect(s().frames).toHaveLength(2);
+    s().receive(delta(14));
+    expect(s().current?.units[1]).toMatchObject({ pos: [6, 5], hp: 25 }); // unchanged units carry over
+  });
+
+  it('drops a delta with no baseline, an old tick, or another battle', () => {
+    const { store, s } = setup();
+    s().startBattle(twoUnits);
+    s().receive(delta(3)); // no frame yet
+    expect(s().current).toBeNull();
+    store.getState().receive({ kind: 'battle_snapshot', start: twoUnits, frame: full(12) });
+    s().receive(delta(12, [[1, 0, 0, 1, 0, 0]]));
+    s().receive({ ...delta(13), battle_id: 9 });
+    expect(s().current?.tick).toBe(12);
+    expect(s().current?.units[1]!.hp).toBe(30);
+  });
+});

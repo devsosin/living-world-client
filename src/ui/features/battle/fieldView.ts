@@ -88,6 +88,7 @@ export const STATE_LABEL: Record<UnitState, string> = {
   casting: '시전 중',
   defeated: '쓰러짐',
   fleeing: '도주 중',
+  withdrawn: '이탈',
 };
 
 export const SIDE_LABEL: Record<BattleSide, string> = { allied: '아군', hostile: '적' };
