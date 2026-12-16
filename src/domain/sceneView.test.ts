@@ -1,6 +1,7 @@
 import type { GameMap } from './map';
 import type { NearbyEntry } from './nearby';
 import {
+  kingdomRegionIds,
   layoutMarkers,
   outskirtsSceneId,
   placeMarker,
@@ -167,6 +168,23 @@ describe('outskirtsSceneId (D-119 B: 10 km, D-120 A: by heading)', () => {
     expect(outskirtsSceneId(m, { x: 30, y: 62 }, N)).toBeNull();
     expect(outskirtsSceneId(m, { x: 38, y: 70 }, E)).toBeNull();
     expect(outskirtsSceneId(m, { x: 38, y: 62 }, 135 + 0)).toBeNull();
+  });
+
+  it('reads the kingdom flag of regions: a flagged region replaces the fallback', () => {
+    const flagged: GameMap = {
+      ...m,
+      regions: [
+        { id: 'arden_kingdom', name: 'a', danger: 1, contested: false, kingdom: false },
+        { id: 'gray_borderlands', name: 'g', danger: 4, contested: true, kingdom: true },
+      ],
+    };
+    expect(kingdomRegionIds(flagged)).toEqual(['gray_borderlands']);
+    expect(outskirtsSceneId(flagged, { x: 30, y: 62 }, S)).toBeNull();
+    expect(outskirtsSceneId(flagged, { x: 60, y: 62 }, S)).toBe('scene_kingdom_outskirts_01');
+  });
+
+  it('without the field anywhere (older server) the fallback region still counts', () => {
+    expect(kingdomRegionIds(m)).toEqual(['arden_kingdom']);
   });
 
   it('only within 10 km, and only for kingdom settlements', () => {

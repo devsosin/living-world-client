@@ -17,6 +17,7 @@ export const MOCK_MAP: GameMap = {
       name: '아르덴 왕국',
       danger: 1,
       contested: false,
+      kingdom: true,
       area: [{ x: [0, 30], y: [64, 99] }],
     },
     {
