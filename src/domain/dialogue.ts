@@ -85,3 +85,38 @@ export function talkableNpcs(
 export function classOffers(snapshot: Pick<WorldSnapshot, 'class_offers'>): ClassOffer[] {
   return snapshot.class_offers ?? [];
 }
+
+/** What a class offer says about where it came from (the server's `source`; unknown = plain "제안"). */
+export function offerSourceLabel(source: ClassOfferSource): string {
+  switch (source) {
+    case 'npc':
+      return '직업 NPC의 제안';
+    case 'realization':
+      return '스스로 깨달음';
+    case 'event':
+      return '사건으로 열림';
+    default:
+      return '제안';
+  }
+}
+
+/** One row of the class sheet: a class that can be taken (`class_options`) and/or is on offer. */
+export interface ClassCandidate {
+  job: string;
+  /** Present when the server has an open offer for this class. */
+  offer?: ClassOffer;
+}
+
+/**
+ * Classes to list on the job sheet: the server's `class_options` plus every open offer, one row
+ * per class (the offer wins, it carries the source). Order: options first, then offers only.
+ */
+export function classCandidates(
+  options: readonly { job: string }[] | undefined,
+  offers: readonly ClassOffer[],
+): ClassCandidate[] {
+  const rows = new Map<string, ClassCandidate>();
+  for (const o of options ?? []) rows.set(o.job, { job: o.job });
+  for (const offer of offers) rows.set(offer.class_id, { job: offer.class_id, offer });
+  return [...rows.values()];
+}
