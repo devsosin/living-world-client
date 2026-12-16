@@ -98,6 +98,8 @@ export type FrameEvent =
       target_hp: number;
     }
   | { type: 'defeated'; unit: EntityId }
+  /** Healing the server confirmed: `amount` is the HP actually gained (capped at max), `target_hp` the HP after. */
+  | { type: 'healed'; unit: EntityId; target: EntityId; amount: number; target_hp: number }
   | { type: 'skill_used'; unit: EntityId; skill: string; target?: EntityId }
   /** A tamed monster's signature skill fired by itself (D-044 B); not a player command. */
   | { type: 'unit_skill_used'; unit: EntityId; skill: string; target?: EntityId; tick: Tick }

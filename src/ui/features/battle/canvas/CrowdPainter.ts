@@ -54,6 +54,7 @@ const POP_STYLE = {
   hit: { size: 0.8, bold: true, color: '#fda4af' },
   crit: { size: 1, bold: true, color: AMBER },
   miss: { size: 0.7, bold: false, color: '#d4d4d4' },
+  heal: { size: 0.8, bold: true, color: '#6ee7b7' },
 } as const;
 
 interface Slot {

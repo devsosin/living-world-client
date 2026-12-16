@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-/* global window, document, performance, requestAnimationFrame */
+/* global window, document, requestAnimationFrame */
 // Long-run battle check: feeds the live battle screen (bench.html, 5 ticks/s) for a while and prints, per
 // window, the fps, the slowest frames, the DOM node count and the JS heap, so growth over ticks shows.
-//   node scripts/bench/battle-long.mjs --size 12v20 --profile mobile --seconds 120 --window 10 --url http://localhost:4174
+//   node scripts/bench/battle-long.mjs [--period 210 (ms between frames)] --size 12v20 --profile mobile --seconds 120 --window 10 --url http://localhost:4174
 // Without --url it builds bench.html and serves it with `vite preview` (same as battle-bench.mjs).
 import { execFileSync, spawn } from 'node:child_process';
 import { chromium, devices } from '@playwright/test';
@@ -52,7 +52,7 @@ try {
   const page = await context.newPage();
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: p.cpu });
-  await page.goto(`${url}/bench.html?size=${size}&mode=frame`);
+  await page.goto(`${url}/bench.html?size=${size}&mode=frame&period=${arg('period', '200')}`);
   await page.waitForFunction(() => window.__bench?.ready);
   await page.evaluate(() => {
     const w = (window.__long = { times: [], last: performance.now() });

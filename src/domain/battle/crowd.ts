@@ -198,19 +198,20 @@ export class CrowdTimeline {
           this.skills.push({ slot: user, startTick: tick - 1, skill: e.skill });
         continue;
       }
-      if (e.type !== 'attacked') continue;
+      if (e.type !== 'attacked' && e.type !== 'healed') continue;
       const slot = this.slotOf.get(e.target);
       if (slot === undefined) continue;
-      if (e.hit) {
+      if (e.type === 'attacked' && e.hit) {
         this.hitStart[slot] = tick - 1;
         this.hits.push({ slot, startTick: tick - 1 });
       }
-      const kind: PopKind = !e.hit ? 'miss' : e.critical ? 'crit' : 'hit';
+      const kind: PopKind =
+        e.type === 'healed' ? 'heal' : !e.hit ? 'miss' : e.critical ? 'crit' : 'hit';
       this.pops.push({
         slot,
         startTick: tick - 1,
         kind,
-        text: popText(kind, e.damage),
+        text: popText(kind, e.type === 'healed' ? e.amount : e.damage),
         dx: popOffset(n++),
       });
     }

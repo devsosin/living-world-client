@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import {
   battleNames,
   damagePops,
+  hitEffects,
   MAX_POPS,
   type BattleEnd,
   type BattleFrame,
@@ -98,6 +99,18 @@ describe('floating combat text', () => {
       ['miss', '빗나감'],
     ]);
     expect(damagePops([], frame, frame.tick + 10, 200)).toEqual([]);
+  });
+
+  it('a confirmed heal floats a green 힐 text and plays fx_heal; the log stays quiet', () => {
+    const healed = {
+      ...frame,
+      events: [{ type: 'healed', unit: 22, target: 1000001, amount: 3, target_hp: 40 }],
+    } as BattleFrame;
+    expect(damagePops([], healed, healed.tick, 200).map((p) => [p.kind, p.text])).toEqual([
+      ['heal', '힐 +3'],
+    ]);
+    expect(hitEffects([], healed, healed.tick, 200).map((e) => e.id)).toEqual(['fx_heal']);
+    expect(describeFrame(start, healed, names)).toEqual([]);
   });
 
   it('a plain hit prints just the damage and never more than the cap at once', () => {

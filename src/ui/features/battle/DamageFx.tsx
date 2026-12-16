@@ -7,6 +7,7 @@ const STYLE: Record<PopKind, { size: number; weight: 'normal' | 'bold'; classNam
   hit: { size: 0.8, weight: 'bold', className: 'fill-rose-300' },
   crit: { size: 1, weight: 'bold', className: 'fill-amber-300' },
   miss: { size: 0.7, weight: 'normal', className: 'fill-neutral-300' },
+  heal: { size: 0.8, weight: 'bold', className: 'fill-emerald-300' },
 };
 
 /**

@@ -36,7 +36,8 @@ function describe(
   const plain = (text: string): LogLine => ({ tick, text });
   switch (event.type) {
     case 'attacked':
-      // Per-hit damage floats over the unit instead (DamageFx); a line per hit buries the lines that matter.
+    case 'healed':
+      // Per-hit damage and healing float over the unit instead (DamageFx); a line per hit buries the lines that matter.
       return null;
     case 'defeated':
       return plain(`${name(event.unit)} 쓰러짐`);
@@ -71,7 +72,7 @@ export function describeFrame(
   const noted = new Set(alreadyNoted);
   // Only the newest lines can stay on screen; a big fight reports hundreds of events per tick.
   return frame.events
-    .filter((e) => e.type !== 'attacked')
+    .filter((e) => e.type !== 'attacked' && e.type !== 'healed')
     .slice(-LOG_LIMIT)
     .flatMap((e) => describe(frame.tick, e, name, skills, hostile, noted) ?? []);
 }

@@ -76,7 +76,7 @@ export interface HitEffect {
   /** Stable across renders so the effect keeps its place while it plays. */
   key: string;
   /** Effect sheet id. */
-  id: 'fx_hit';
+  id: 'fx_hit' | 'fx_heal';
   target: EntityId;
   /** Where the target stood in the frame of the hit. */
   pos: Vec2;
@@ -95,12 +95,12 @@ export function hitEffects(
     const ms = sinceMs(renderTick, f.tick - 1, tickMs);
     if (ms >= EFFECT_WINDOW_MS) continue;
     f.events.forEach((e, i) => {
-      if (e.type !== 'attacked' || !e.hit) return;
+      if (!(e.type === 'attacked' && e.hit) && e.type !== 'healed') return;
       const pos = f.units.find((u) => u.id === e.target)?.pos;
       if (pos)
         out.push({
           key: `${f.tick}:${i}:${e.target}`,
-          id: 'fx_hit',
+          id: e.type === 'healed' ? 'fx_heal' : 'fx_hit',
           target: e.target,
           pos,
           elapsedMs: ms,
@@ -111,11 +111,12 @@ export function hitEffects(
 }
 
 /** Which floating number a hit shows: a plain hit, a critical hit, or a miss. */
-export type PopKind = 'hit' | 'crit' | 'miss';
+export type PopKind = 'hit' | 'crit' | 'miss' | 'heal';
 
 /** The text floated over a target for one `attacked` event (never decides anything, only words the server's numbers). */
 export function popText(kind: PopKind, damage: number): string {
   if (kind === 'miss') return '빗나감';
+  if (kind === 'heal') return `힐 +${damage}`;
   return kind === 'crit' ? `치명타 -${damage}` : `-${damage}`;
 }
 
@@ -151,16 +152,18 @@ export function damagePops(
     if (ms >= EFFECT_WINDOW_MS) continue;
     let n = 0;
     f.events.forEach((e, i) => {
-      if (e.type !== 'attacked') return;
+      if (e.type !== 'attacked' && e.type !== 'healed') return;
       const pos = f.units.find((u) => u.id === e.target)?.pos;
       if (!pos) return;
-      const kind: PopKind = !e.hit ? 'miss' : e.critical ? 'crit' : 'hit';
+      const kind: PopKind =
+        e.type === 'healed' ? 'heal' : !e.hit ? 'miss' : e.critical ? 'crit' : 'hit';
+      const amount = e.type === 'healed' ? e.amount : e.damage;
       out.push({
         key: `${f.tick}:${i}:${e.target}`,
         target: e.target,
         pos,
         kind,
-        text: popText(kind, e.damage),
+        text: popText(kind, amount),
         dx: popOffset(n++),
         elapsedMs: ms,
       });

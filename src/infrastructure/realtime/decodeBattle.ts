@@ -37,6 +37,7 @@ function decodeUnit(u: unknown): FrameUnit | null {
 const FRAME_EVENT_TYPES = new Set([
   'attacked',
   'defeated',
+  'healed',
   'skill_used',
   'unit_skill_used',
   'tame_attempted',
