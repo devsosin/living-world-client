@@ -4,6 +4,7 @@ import type { BattleFieldView, UnitMarker } from './fieldView';
 import { UnitGlyph } from './UnitGlyph';
 import { HitFx } from './HitFx';
 import { CritFx } from './CritFx';
+import { SkillBubbleFx } from './SkillBubbleFx';
 import { findUnitSheet } from '@/domain/battle';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
 import { layoutLabels } from './labelLayout';
@@ -191,6 +192,13 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
       })}
       {view.crits.map((c) => (
         <CritFx key={c.key} pop={c} at={view.units.find((u) => u.id === c.target)?.pos ?? c.pos} />
+      ))}
+      {view.skills.map((b) => (
+        <SkillBubbleFx
+          key={b.key}
+          bubble={b}
+          at={view.units.find((u) => u.id === b.unit)?.pos ?? b.pos}
+        />
       ))}
       {view.flash && (
         <text

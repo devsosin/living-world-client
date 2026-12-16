@@ -128,7 +128,7 @@ function UnitGlyphView({ unit, nudge, label, onHover, sprite }: GlyphProps) {
           {unit.level !== undefined ? `Lv${unit.level} ` : ''}
           {unit.label}
           {unit.casting ? ' ✦' : ''}
-          {onCooldown && !unit.casting ? ' ⏱' : ''}
+          {onCooldown && !unit.casting ? ` ⏱${unit.cooldownTicks}` : ''}
           {unit.fleeing ? ' 도주 중 ➜' : ''}
         </text>
       )}
@@ -157,7 +157,7 @@ function sameGlyph(a: GlyphProps, b: GlyphProps): boolean {
     u.fleeing === v.fleeing &&
     u.defeated === v.defeated &&
     u.isPlayer === v.isPlayer &&
-    u.cooldowns.length > 0 === v.cooldowns.length > 0 &&
+    u.cooldownTicks === v.cooldownTicks &&
     u.variant?.rarity === v.variant?.rarity &&
     u.description === v.description &&
     a.onHover === b.onHover &&
