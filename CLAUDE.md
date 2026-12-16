@@ -66,6 +66,8 @@ scripts/verify.sh # typecheck, lint, unit test, build (local CI, no GitHub Actio
 scripts/verify.sh --e2e   # also Playwright (first: pnpm exec playwright install chromium; e2e not run in this task)
 ```
 
+Battle render benchmark (dev only, `bench.html`): `pnpm bench:battle -- --sizes 1000v1000 --profiles mobile` (Playwright; mobile = 4x CPU throttle).
+
 Individual: `pnpm typecheck | lint | test | build | e2e | format`. Clean `node_modules/`, `dist/`, `test-results/` after task runs.
 
 ## Workflow
