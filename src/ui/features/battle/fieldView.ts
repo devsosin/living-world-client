@@ -1,5 +1,9 @@
 import {
+  BattleFocus,
   FLEE_ZONE_WIDTH,
+  MAX_CROWD_POPS,
+  MAX_SKILL_BUBBLES,
+  pickTop,
   damagePops,
   skillBubbles,
   type SkillBubble,
@@ -194,6 +198,9 @@ export function buildBattleView(
       },
     ];
   });
+  const focus = new BattleFocus(start);
+  const posOf = (id: EntityId) => units.find((u) => u.id === id)?.pos;
+  const playerPos = focus.playerId === undefined ? undefined : posOf(focus.playerId);
   return {
     width: start.map.width,
     height: start.map.height,
@@ -202,7 +209,19 @@ export function buildBattleView(
     units: units.sort(drawOrder),
     flash: tameFlash(attempts, previous, current, labels),
     effects: timing ? hitEffects(timing.history, current, renderTick, timing.tickMs) : [],
-    pops: timing ? damagePops(timing.history, current, renderTick, timing.tickMs) : [],
-    skills: timing ? skillBubbles(timing.history, current, renderTick, timing.tickMs) : [],
+    pops: timing
+      ? pickTop(
+          damagePops(timing.history, current, renderTick, timing.tickMs),
+          (p) => focus.popRank(p.target, p.kind),
+          focus.crowd ? MAX_CROWD_POPS : Number.POSITIVE_INFINITY,
+        )
+      : [],
+    skills: timing
+      ? pickTop(
+          skillBubbles(timing.history, current, renderTick, timing.tickMs),
+          (b) => focus.bubbleRank(b.unit, posOf(b.unit) ?? b.pos, playerPos),
+          MAX_SKILL_BUBBLES,
+        )
+      : [],
   };
 }

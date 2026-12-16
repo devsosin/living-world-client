@@ -3,6 +3,7 @@ import { CrowdTimeline, type BattleStartInfo, type Vec2 } from '@/domain/battle'
 import type { EntityId } from '@/domain/types';
 import { battleStore } from '@/state/battleStore';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
+import { useSkillLabel } from '@/ui/hooks/skillLabelContext';
 import { CrowdPainter } from './canvas/CrowdPainter';
 import { LOD_UNITS, PAD } from './fieldMetrics';
 import { tameFlash, unitLabels } from './fieldView';
@@ -27,14 +28,15 @@ export function CanvasField({
   className?: string;
 }) {
   const manifest = useAssetManifest();
+  const skillLabel = useSkillLabel();
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const painter = useRef<CrowdPainter | null>(null);
   const labels = useMemo(() => unitLabels(start, names), [start, names]);
   const playerId = start.units.find((u) => u.is_player)?.id;
-  const latest = useRef({ moveTarget, labels, playerId });
+  const latest = useRef({ moveTarget, labels, playerId, skillLabel });
   useEffect(() => {
-    latest.current = { moveTarget, labels, playerId };
+    latest.current = { moveTarget, labels, playerId, skillLabel };
   });
 
   useEffect(() => {
@@ -58,7 +60,8 @@ export function CanvasField({
       id = requestAnimationFrame(loop);
       const { frames, tameAttempts } = battleStore.getState();
       for (const f of frames) timeline.ingest(f.frame, f.at); // older ticks are ignored
-      const { moveTarget: target, labels: names, playerId: me } = latest.current;
+      const { moveTarget: target, labels: names, playerId: me, skillLabel: label } = latest.current;
+      p.skillLabel = label;
       p.moveTarget = target ?? null;
       p.playerLabel = (me !== undefined && names.get(me)) || '나';
       const last = frames.at(-1);
