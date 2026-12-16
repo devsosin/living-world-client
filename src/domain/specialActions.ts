@@ -61,3 +61,11 @@ export function specialActions(
 export function unseenSpecialIds(actions: readonly SpecialAction[], seen: readonly string[]) {
   return actions.map((a) => a.id).filter((id) => !seen.includes(id));
 }
+
+/** Unit vector on the screen (x right, y down) for a bearing; north is up. Unknown bearings give null. */
+export function bearingVector(bearing: Bearing): { x: number; y: number } | null {
+  const i = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'].indexOf(bearing);
+  if (i < 0) return null;
+  const rad = (i * Math.PI) / 4;
+  return { x: Math.sin(rad), y: -Math.cos(rad) };
+}

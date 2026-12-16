@@ -8,7 +8,7 @@ import type { Encounter, Movement } from '@/domain/movement';
 import type { SpecialAction } from '@/domain/specialActions';
 import type { PausedMove, Rest } from '@/domain/rest';
 import { canApproach } from './nearbyWorld';
-import { specialActionIds } from './discovery';
+import { newDiscovery, specialActionIds, type DiscoveryState } from './discovery';
 import { phase2Actions } from './phase2/available';
 import { createP2, withPhase2, type P2State, type Scenario } from './phase2/state';
 import { Idempotency, type MockResponse } from './idempotency';
@@ -66,6 +66,8 @@ export interface WorldState {
   events: WorldEvent[];
   /** Special actions the server marked (design/29). */
   specials: SpecialAction[];
+  /** Automatic discovery progress (hint, revealed trace, clues). */
+  discovery: DiscoveryState;
   /** PHASE 2: bag loot, discovered skills, dungeon run (the rest is in `character`). */
   p2: P2State;
 }
@@ -119,6 +121,7 @@ export function createState(
     warPhase: 0,
     events: [],
     specials: [],
+    discovery: newDiscovery(),
     p2: createP2(scenario),
   };
 }

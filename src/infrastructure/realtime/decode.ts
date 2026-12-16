@@ -53,6 +53,7 @@ const EVENT_KINDS = new Set([
   'trail_progressed',
   'place_discovered',
   'special_action_offered',
+  'exploration_hint',
   'dungeon_entered',
   'dungeon_room_entered',
   'dungeon_room_resolved',

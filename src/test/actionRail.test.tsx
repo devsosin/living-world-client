@@ -111,9 +111,8 @@ describe('ActionRail: special actions only (CLT-101)', () => {
       action_id: 'investigate_sign',
       target_id: 'tr_mine_1',
     });
-    await waitFor(() =>
-      expect(screen.queryByRole('region', { name: '행동' })).not.toBeInTheDocument(),
-    );
+    // The mock's first clue re-offers the item (3 clues in all), so the closed panel is not the proof here:
+    await waitFor(() => expect(mockWorld.snapshot().state_version).toBeGreaterThan(1));
   });
 
   it('sends one request when an item is clicked twice quickly, and shows the server reason on rejection', async () => {

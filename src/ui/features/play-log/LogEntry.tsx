@@ -4,6 +4,19 @@ import { specialIcon } from '@/domain/specialEvents';
 
 /** One confirmed event: kind chip + the server's template text. Narration is a quiet ambient line. */
 export function LogEntry({ event, special = false }: { event: WorldEvent; special?: boolean }) {
+  if (event.kind === 'narration' && event.payload.variant === 'discovered') {
+    // The reveal of a new trace has no event of its own: the server tags this line `discovered`.
+    return (
+      <li
+        data-narration
+        data-discovered
+        className="my-0.5 flex items-baseline gap-2 rounded-r border-l-2 border-amber-400 bg-amber-400/10 py-1 pl-2"
+      >
+        <span aria-hidden="true">✦</span>
+        <span className="font-semibold">{event.text}</span>
+      </li>
+    );
+  }
   if (isNarration(event)) {
     // Ambient line: muted italic with a glyph; the sr-only prefix keeps it identifiable without color.
     return (

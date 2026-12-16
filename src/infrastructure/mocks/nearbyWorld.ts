@@ -2,6 +2,7 @@ import type { MapPoint } from '@/domain/map';
 import { placePlayer } from '@/domain/mapPosition';
 import { sampleAt } from '@/domain/path';
 import type { Bearing, Nearby, NearbyEntry } from '@/domain/nearby';
+import { MOCK_SIGN_ENTRY } from './discovery';
 import { MOCK_MAP } from './seed';
 import type { Ctx } from './worldState';
 
@@ -150,9 +151,13 @@ export function nearbyAt({ state, gameSeconds }: Ctx): Nearby {
         bearing: bearingOf(me, p),
         distance_km: roundTo(d, tier === 'near' ? 0.5 : 1),
         ...(isSign ? {} : { trend: trendOf(r, me, t) }),
+        ...(!isSign && r.attitude === 'hostile' && tier === 'near' && d <= 0.5
+          ? { engageable: true }
+          : {}),
         ...(r.notable && tier === 'near' && r.kind === 'monster_group' ? { notable: true } : {}),
       });
     }
+    if (state.discovery.signRevealed) entries.push({ ...MOCK_SIGN_ENTRY });
     for (const l of MOCK_MAP.locations) {
       const d = dist(me, l.point);
       if (d < 0.5 || d > NEARBY_RADIUS_KM) continue;

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { hintCopy, unseenSignIds } from '@/domain/explorationView';
 import { canApproach, groupNearby, nearbySummary } from '@/domain/nearbyView';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -21,6 +22,10 @@ export function NearbyPanel({ className }: { className?: string }) {
     far: false,
     sign: false,
   });
+  // Traces already listed when the panel first got data are not news (a reload must not flag them).
+  const [baseline, setBaseline] = useState<readonly string[] | null>(null);
+  const seenSigns = useUiStore((s) => s.seenSignIds);
+  const markSeen = useUiStore((s) => s.markSignsSeen);
   const { submit, pending, rejection } = useGuardedSubmit();
 
   const nearby = data?.nearby;
@@ -28,7 +33,21 @@ export function NearbyPanel({ className }: { className?: string }) {
   const groups = groupNearby(nearby);
   const selected = nearby.entries.find((e) => e.id === selectedId) ?? null;
   const summary = nearbySummary(nearby);
-  const toggle = (key: 'far' | 'sign') => setFolded((f) => ({ ...f, [key]: !f[key] }));
+  const signIds = nearby.entries.filter((e) => e.tier === 'sign').map((e) => e.id);
+  if (baseline === null) setBaseline(signIds);
+  const fresh = unseenSignIds(nearby, [...seenSigns, ...(baseline ?? signIds)]);
+  const hint = data.exploration?.hint;
+  // Seeing a trace (unfolding the group or opening it) clears its mark; ids that left the list are forgotten.
+  const seeSigns = () => markSeen(groups.sign.map((e) => e.id));
+  const toggle = (key: 'far' | 'sign') => {
+    if (key === 'sign' && fresh.length > 0) {
+      // Shown open because of the new trace: the first tap acknowledges it and keeps the list open.
+      seeSigns();
+      setFolded((f) => ({ ...f, sign: true }));
+      return;
+    }
+    setFolded((f) => ({ ...f, [key]: !f[key] }));
+  };
 
   return (
     <section
@@ -43,12 +62,29 @@ export function NearbyPanel({ className }: { className?: string }) {
           onClick={() => setOpen(!open)}
           className="flex min-h-11 w-full items-center justify-between px-3 text-left text-sm font-semibold hover:bg-neutral-800"
         >
-          <span>{summary}</span>
+          <span>
+            {summary}
+            {fresh.length > 0 && (
+              <span data-testid="nearby-dot" className="ml-1.5 text-amber-300">
+                <span aria-hidden>●</span>
+                <span className="sr-only"> 새 흔적</span>
+              </span>
+            )}
+          </span>
           <span aria-hidden>{open ? '▾' : '▴'}</span>
         </button>
       </h2>
       {open && (
         <div id="nearby-body" className="flex flex-col gap-1 px-1 pb-2">
+          {hint && (
+            <p
+              data-testid="exploration-hint"
+              className="flex items-center gap-2 px-2 py-1 text-sm text-amber-200"
+            >
+              <span aria-hidden>{hint.step >= 2 ? '┅▸' : '…'}</span>
+              <span>{hintCopy(hint)}</span>
+            </p>
+          )}
           {nearby.entries.length === 0 && (
             <p className="px-2 py-2 text-sm text-neutral-400">근처에 눈에 띄는 것이 없다</p>
           )}
@@ -72,7 +108,7 @@ export function NearbyPanel({ className }: { className?: string }) {
               <div key={key} className="flex flex-col">
                 <button
                   type="button"
-                  aria-expanded={folded[key]}
+                  aria-expanded={folded[key] || (key === 'sign' && fresh.length > 0)}
                   onClick={() => toggle(key)}
                   className="flex min-h-11 items-center justify-between rounded px-2 text-left text-sm text-neutral-300 hover:bg-neutral-800"
                 >
@@ -81,10 +117,18 @@ export function NearbyPanel({ className }: { className?: string }) {
                   </span>
                   <span aria-hidden>{folded[key] ? '▾' : '▸'}</span>
                 </button>
-                {folded[key] && (
+                {(folded[key] || (key === 'sign' && fresh.length > 0)) && (
                   <ul className="flex flex-col">
                     {list.map((e) => (
-                      <NearbyItem key={e.id} entry={e} onOpen={() => setSelectedId(e.id)} />
+                      <NearbyItem
+                        key={e.id}
+                        entry={e}
+                        fresh={key === 'sign' && fresh.includes(e.id)}
+                        onOpen={() => {
+                          if (key === 'sign') seeSigns();
+                          setSelectedId(e.id);
+                        }}
+                      />
                     ))}
                   </ul>
                 )}
