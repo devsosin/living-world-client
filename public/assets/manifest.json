@@ -172,8 +172,6 @@
         }
       }
     },
-    "weapons": {},
-    "mercenaries": {},
     "characters_back": {
       "adventurer_back": {
         "src": "sprites/characters_back/adventurer_back.png",
@@ -195,7 +193,55 @@
           }
         }
       }
-    }
+    },
+    "weapons": {
+      "dagger": {
+        "src": "sprites/weapons/dagger.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          },
+          "cast": {
+            "row": 5,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          }
+        }
+      }
+    },
+    "mercenaries": {}
   },
   "map": {
     "world_base": {
@@ -210,6 +256,12 @@
       "frame": [32, 32],
       "frames": 4,
       "fps": 12
+    },
+    "fx_heal": {
+      "src": "fx/fx_heal.png",
+      "frame": [32, 32],
+      "frames": 4,
+      "fps": 12
     }
   },
   "icons": {
@@ -220,21 +272,47 @@
       "frames": {
         "apprentice_staff": [0, 0],
         "boar_tusk": [32, 0],
-        "dagger": [64, 0],
-        "food_pack": [96, 0],
-        "healing_herb": [128, 0],
-        "health_potion": [160, 0],
-        "hunting_bow": [192, 0],
-        "item_generic_accessory": [224, 0],
-        "item_generic_armor": [256, 0],
-        "item_generic_consumable": [288, 0],
-        "item_generic_material": [320, 0],
-        "item_generic_weapon": [352, 0],
-        "leather_armor": [384, 0],
-        "mana_potion": [416, 0],
-        "orc_fang": [448, 0],
-        "wolf_pelt": [480, 0],
-        "worn_sword": [0, 32]
+        "bone": [64, 0],
+        "bone_charm": [96, 0],
+        "dagger": [128, 0],
+        "focus_ring": [160, 0],
+        "food_pack": [192, 0],
+        "healing_herb": [224, 0],
+        "health_potion": [256, 0],
+        "hunting_bow": [288, 0],
+        "iron_ore": [320, 0],
+        "iron_sword": [352, 0],
+        "item_generic_accessory": [384, 0],
+        "item_generic_armor": [416, 0],
+        "item_generic_consumable": [448, 0],
+        "item_generic_material": [480, 0],
+        "item_generic_weapon": [0, 32],
+        "leather_armor": [32, 32],
+        "longbow": [64, 32],
+        "mage_robe": [96, 32],
+        "mana_potion": [128, 32],
+        "oak_staff": [160, 32],
+        "orc_fang": [192, 32],
+        "power_band": [224, 32],
+        "scout_cloak": [256, 32],
+        "spider_silk": [288, 32],
+        "steel_dagger": [320, 32],
+        "watcher_bow": [352, 32],
+        "wind_pendant": [384, 32],
+        "wolf_pelt": [416, 32],
+        "worn_sword": [448, 32]
+      }
+    },
+    "jobs": {
+      "atlas": "icons/jobs.png",
+      "atlas_size": [512, 32],
+      "frame": [32, 32],
+      "frames": {
+        "adventurer": [0, 0],
+        "mage": [32, 0],
+        "ranger": [64, 0],
+        "scout": [96, 0],
+        "warrior": [128, 0]
       }
     },
     "map": {
@@ -251,16 +329,45 @@
         "node_wilderness": [144, 0]
       }
     },
+    "nearby": {
+      "atlas": "icons/nearby.png",
+      "atlas_size": [512, 32],
+      "frame": [32, 32],
+      "frames": {
+        "nearby_caravan": [0, 0],
+        "nearby_monster_group": [32, 0],
+        "nearby_patrol": [64, 0]
+      }
+    },
+    "rooms": {
+      "atlas": "icons/rooms.png",
+      "atlas_size": [384, 24],
+      "frame": [24, 24],
+      "frames": {
+        "room_boss": [0, 0],
+        "room_combat": [24, 0],
+        "room_rest": [48, 0],
+        "room_unknown": [72, 0]
+      }
+    },
     "skills": {
       "atlas": "icons/skills.png",
       "atlas_size": [512, 32],
       "frame": [32, 32],
       "frames": {
         "079d8d1682f7": [0, 0],
-        "55238e32b3c3": [32, 0],
-        "9ea8a352c27f": [64, 0],
-        "ebb25cbd878d": [96, 0],
-        "skill_generic": [128, 0]
+        "1e5b87e84fb1": [32, 0],
+        "55238e32b3c3": [64, 0],
+        "581c9307e9a4": [96, 0],
+        "61e994d9d3f7": [128, 0],
+        "90a89d46c856": [160, 0],
+        "9ea8a352c27f": [192, 0],
+        "b74140cee5a9": [224, 0],
+        "bf7002140f37": [256, 0],
+        "d55f9a80a59e": [288, 0],
+        "ebb25cbd878d": [320, 0],
+        "f2261a025224": [352, 0],
+        "skill_generic": [384, 0]
       },
       "hashed": true
     },
@@ -313,16 +420,6 @@
       "size": [768, 512]
     }
   },
-  "fallbacks": {
-    "items": {
-      "consumable": "item_generic_consumable",
-      "material": "item_generic_material",
-      "weapon": "item_generic_weapon",
-      "armor": "item_generic_armor",
-      "accessory": "item_generic_accessory"
-    },
-    "skills": "skill_generic"
-  },
   "scenes": {
     "scene_terrain_forest_01": {
       "src": "scenes/scene_terrain_forest_01.webp",
@@ -364,5 +461,15 @@
       "src": "scenes/scene_kingdom_outskirts_02.webp",
       "size": [1280, 720]
     }
+  },
+  "fallbacks": {
+    "items": {
+      "consumable": "item_generic_consumable",
+      "material": "item_generic_material",
+      "weapon": "item_generic_weapon",
+      "armor": "item_generic_armor",
+      "accessory": "item_generic_accessory"
+    },
+    "skills": "skill_generic"
   }
 }
