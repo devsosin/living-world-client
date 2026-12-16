@@ -11,6 +11,7 @@ export function rewardLines(
   const lines: string[] = [];
   if (result.experience > 0) lines.push(`경험치 +${result.experience}`);
   if (result.gold > 0) lines.push(`골드 +${result.gold}`);
-  if (result.drops.length > 0) lines.push(`드롭: ${result.drops.map((id) => itemLabel(catalog, id)).join(', ')}`);
+  if (result.drops.length > 0)
+    lines.push(`드롭: ${result.drops.map((id) => itemLabel(catalog, id)).join(', ')}`);
   return lines.length > 0 ? lines : ['얻은 것은 없다'];
 }

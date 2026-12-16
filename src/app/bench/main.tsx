@@ -33,8 +33,12 @@ const assets = createHttpAssets();
 const applyTimes: number[] = [];
 const battle = new SyntheticBattle(size);
 
+let first = true;
 function feed() {
-  const raw = mode === 'delta' ? battle.nextDelta() : battle.nextFrame();
+  // A delta stream starts from a snapshot, as the server's does on connect.
+  const raw =
+    mode === 'delta' ? (first ? battle.nextSnapshot() : battle.nextDelta()) : battle.nextFrame();
+  first = false;
   const t = performance.now();
   const message = decodeBattleMessage(JSON.parse(raw) as Record<string, unknown>);
   if (message) battleStore.getState().receive(message);

@@ -1,11 +1,12 @@
 import type {
+  BattleDelta,
   BattleEnd,
   BattleFrame,
   BattleMessage,
   BattleStartInfo,
   TameAttempt,
 } from '@/domain/battle';
-import { FRAME_BUFFER_SIZE, tameAttemptsOf, type TimedFrame } from '@/domain/battle';
+import { FRAME_BUFFER_SIZE, applyDelta, tameAttemptsOf, type TimedFrame } from '@/domain/battle';
 
 /** `idle` no battle; `active` frames are flowing; `ended` result shown until `clear()`. */
 export type BattlePhase = 'idle' | 'active' | 'ended';
@@ -101,8 +102,26 @@ export function finish(data: BattleData, end: BattleEnd): BattleData {
   return { ...data, phase: 'ended', end };
 }
 
+/**
+ * A compact `battle_delta`, rebuilt into the full frame it stands for and then handled like any
+ * frame. Without a baseline (no frame yet) it is dropped: the server sends a `battle_snapshot` first on
+ * (re)connect, which is what the deltas build on. A skipped tick is not repaired here; the units it
+ * changed show their old values until they change again or the next snapshot.
+ */
+export function applyDeltaMessage(data: BattleData, delta: BattleDelta, now: number): BattleData {
+  if (data.phase !== 'active' || !data.start || data.start.battle_id !== delta.battle_id)
+    return data;
+  if (!data.current || delta.tick <= data.current.tick) return data;
+  return applyFrame(data, applyDelta(data.start, data.current, delta), now);
+}
+
 export function applyMessage(data: BattleData, message: BattleMessage, now: number): BattleData {
-  return message.kind === 'battle_frame'
-    ? applyFrame(data, message, now)
-    : applySnapshot(data, message.start, message.frame, now);
+  switch (message.kind) {
+    case 'battle_frame':
+      return applyFrame(data, message, now);
+    case 'battle_delta':
+      return applyDeltaMessage(data, message, now);
+    case 'battle_snapshot':
+      return applySnapshot(data, message.start, message.frame, now);
+  }
 }

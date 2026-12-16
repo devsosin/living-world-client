@@ -1,9 +1,12 @@
 import type {
   BattleActionCandidate,
+  BattleDelta,
   BattleEnd,
   BattleFrame,
   BattleMessage,
   BattleStartInfo,
+  Cooldown,
+  DeltaUnit,
   FrameEvent,
   FrameUnit,
   TamedInfo,
@@ -69,6 +72,29 @@ export function decodeFrame(body: unknown): BattleFrame | null {
   return actions ? { ...frame, available_actions: actions } : frame;
 }
 
+/** `battle_delta` body: malformed rows reject the whole message (a half-applied tick would leave units wrong). */
+export function decodeDelta(body: Record<string, unknown>): BattleDelta | null {
+  if (!isNum(body.battle_id) || !isNum(body.tick)) return null;
+  const rawUnits = body.units === undefined ? [] : body.units;
+  const rawCd = body.cd === undefined ? [] : body.cd;
+  const rawEvents = body.events === undefined ? [] : body.events;
+  if (!Array.isArray(rawUnits) || !Array.isArray(rawCd) || !Array.isArray(rawEvents)) return null;
+  const units: DeltaUnit[] = [];
+  for (const u of rawUnits) {
+    if (!Array.isArray(u) || u.length !== 6 || !u.every(isNum)) return null;
+    units.push(u as unknown as DeltaUnit);
+  }
+  const cd: BattleDelta['cd'][number][] = [];
+  for (const c of rawCd) {
+    if (!Array.isArray(c) || c.length !== 2 || !isNum(c[0]) || !Array.isArray(c[1])) return null;
+    cd.push([c[0], c[1] as Cooldown[]]);
+  }
+  const events = rawEvents.filter(
+    (e): e is FrameEvent => isObject(e) && FRAME_EVENT_TYPES.has(e.type as string),
+  );
+  return { battle_id: body.battle_id, tick: body.tick, units, cd, events };
+}
+
 export function isBattleStart(v: unknown): v is BattleStartInfo {
   return (
     isObject(v) &&
@@ -84,6 +110,10 @@ export function isBattleStart(v: unknown): v is BattleStartInfo {
 
 /** Validates a `battle_frame` / `battle_snapshot` body and fills the omitted-when-empty fields. */
 export function decodeBattleMessage(body: Record<string, unknown>): BattleMessage | null {
+  if (body.kind === 'battle_delta') {
+    const delta = decodeDelta(body);
+    return delta && { kind: 'battle_delta', ...delta };
+  }
   if (body.kind === 'battle_frame') {
     const frame = decodeFrame(body);
     return frame && { kind: 'battle_frame', ...frame };

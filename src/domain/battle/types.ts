@@ -58,6 +58,8 @@ export const UNIT_STATES = [
   'casting',
   'defeated',
   'fleeing',
+  /** Left the battle through the edge (HP kept); in the compact delta it is code 6. */
+  'withdrawn',
 ] as const;
 export type UnitState = (typeof UNIT_STATES)[number];
 
@@ -109,9 +111,37 @@ export interface BattleFrame {
   available_actions?: BattleActionCandidate[];
 }
 
+/**
+ * One changed unit in a `battle_delta`: `[slot, x*100, y*100, hp, mp, state]`. `slot` is the index in
+ * `battle_started.units`; `state` is the index in `UNIT_STATES`.
+ */
+export type DeltaUnit = readonly [
+  slot: number,
+  x: number,
+  y: number,
+  hp: number,
+  mp: number,
+  state: number,
+];
+
+/**
+ * The compact tick (server `protocol::battle::delta`, SRV-158): only units whose position, HP, MP or
+ * state changed, plus cooldown changes (`[slot, cooldowns]`, empty = ready again) and the same events as
+ * a frame. No `available_actions`. Applied onto the previous frame by `applyDelta`.
+ */
+export interface BattleDelta {
+  battle_id: BattleId;
+  tick: Tick;
+  /** Omitted on the wire when empty; the decoder fills `[]`. */
+  units: DeltaUnit[];
+  cd: (readonly [slot: number, cooldowns: Cooldown[]])[];
+  events: FrameEvent[];
+}
+
 /** WebSocket battle messages, tagged on `kind`. Not replayed after a reconnect. */
 export type BattleMessage =
   | ({ kind: 'battle_frame' } & BattleFrame)
+  | ({ kind: 'battle_delta' } & BattleDelta)
   | { kind: 'battle_snapshot'; start: BattleStartInfo; frame: BattleFrame };
 
 export type BattleResult =

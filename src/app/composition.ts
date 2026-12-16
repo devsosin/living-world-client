@@ -14,7 +14,9 @@ export interface Services {
 
 /** Composition root: the only place that binds adapters to ports. */
 export function createServices(): Services {
-  const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/worlds/${WORLD_ID}/ws`;
+  // Opt-in to the compact `battle_delta` stream (server epic SRV-155, #275); the server sends full `battle_frame`s without it.
+  const battle = import.meta.env.VITE_BATTLE_DELTA === '1' ? '?battle=delta' : '';
+  const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/worlds/${WORLD_ID}/ws${battle}`;
   const api = createHttpApi(WORLD_ID);
   return {
     api,
