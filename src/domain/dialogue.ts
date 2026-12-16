@@ -39,7 +39,7 @@ export type DialogueOutcome =
 
 /**
  * `snapshot.dialogue` (server SRV-173 fixture `snapshot_dialogue.json`): the conversation that is open right now,
- * same shape as `dialogue_line` minus `ends`. Null/absent = none. Not yet used to restore the sheet on reload.
+ * same shape as `dialogue_line` minus `ends`. Null/absent = none. `activeDialogue` uses it to restore the sheet when the event log holds no line of the talk.
  */
 export type OpenDialogue = Omit<DialogueLine, 'ends'>;
 
