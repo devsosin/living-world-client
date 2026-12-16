@@ -1,5 +1,6 @@
 import type { ActionId } from '@/domain/actions';
 import type { WorldState } from '../worldState';
+import { dialogueActions } from './dialogue';
 import { tavernActions } from './tavernActions';
 
 /**
@@ -12,7 +13,9 @@ export function phase2Actions(s: WorldState): ActionId[] {
   // While travelling the mock offers none of them (PHASE 0/1 expectations stay as they were).
   if (s.movement) return out;
   if (!c.starting_weapon_chosen) out.push('choose_starting_weapon');
-  if (c.class_options?.length) out.push(c.job === 'adventurer' ? 'choose_class' : 'advance_class');
+  out.push(...dialogueActions({ state: s, gameSeconds: s.clock }));
+  if (c.class_options?.length || s.p2.offers.length)
+    out.push(c.job === 'adventurer' ? 'choose_class' : 'advance_class');
   if (s.p2.pendingLoot.length) out.push('claim_loot');
   const bag = c.inventory.stacks;
   if (bag.length) out.push('discard_item');

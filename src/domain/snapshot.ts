@@ -6,6 +6,7 @@ import type { Catalog, PendingLootEntry } from './items';
 import type { DungeonEntrance, DungeonRun, Places, Shop, Tavern } from './places';
 import type { WorldClock } from './clock';
 import type { GameMap } from './map';
+import type { ClassOffer, NpcHere } from './dialogue';
 import type { Nearby } from './nearby';
 import type { WorldView } from './world';
 import type { Encounter, Movement } from './movement';
@@ -56,4 +57,8 @@ export interface WorldSnapshot {
   special_actions?: SpecialAction[];
   /** Automatic discovery hint for the current area; omitted when none. */
   exploration?: Exploration;
+  /** NPCs where the character stands (design/15); absent on servers without dialogue. */
+  npcs_here?: NpcHere[];
+  /** Open class offers; no time limit, gone only when the server removes them. Absent = none. */
+  class_offers?: ClassOffer[];
 }

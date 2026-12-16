@@ -1,8 +1,10 @@
 import type { Character } from '@/domain/character';
+import type { ClassOffer } from '@/domain/dialogue';
 import type { PendingLootEntry } from '@/domain/items';
 import type { DungeonRun } from '@/domain/places';
 import type { SkillDef } from '@/domain/skills';
 import { itemDef } from './catalog';
+import type { MockDialogue } from './dialogue';
 
 /** `default`: an adventurer who already carries a sword (PHASE 0/1 flows unchanged). `fresh`: before the starting-weapon choice. */
 export type Scenario = 'default' | 'fresh';
@@ -19,6 +21,13 @@ export interface P2State {
   trapResolved: boolean;
   /** Dungeon id → game second its entrance reopens. */
   cooldowns: Record<string, number>;
+  /** The open NPC conversation, if any (design/15). */
+  dialogue: MockDialogue | null;
+  dialogueSeq: number;
+  /** Ids of conversations already closed (a repeated `dialogue_end` gets the same answer). */
+  closedDialogues: string[];
+  /** Open class offers (no expiry). */
+  offers: ClassOffer[];
 }
 
 export function createP2(scenario: Scenario): P2State {
@@ -29,6 +38,10 @@ export function createP2(scenario: Scenario): P2State {
     dungeon: null,
     trapResolved: false,
     cooldowns: {},
+    dialogue: null,
+    dialogueSeq: 0,
+    closedDialogues: [],
+    offers: [],
   };
 }
 
