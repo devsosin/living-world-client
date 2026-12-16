@@ -2,9 +2,9 @@
 /* global window */
 // Battle render benchmark: Playwright drives /bench.html (dev server) and prints fps statistics.
 //   node scripts/bench/battle-bench.mjs [--sizes 12v20,200v200,1000v1000] [--profiles desktop,mobile]
-//        [--mode frame|delta] [--seconds 15] [--url http://localhost:4174] [--out bench.json]
-// Starts `pnpm dev` itself unless --url is given. Mobile = Pixel 7 viewport + 4x CPU throttling.
-import { spawn } from 'node:child_process';
+//        [--mode frame|delta] [--renderer svg|canvas] [--vsync] [--seconds 15] [--url http://localhost:4174] [--out bench.json]
+// Builds bench.html (production mode) and serves it with `vite preview` unless --url is given. Mobile = Pixel 7 viewport + 4x CPU throttling.
+import { execFileSync, spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { chromium, devices } from '@playwright/test';
 
@@ -15,6 +15,7 @@ const arg = (name, fallback) => {
 const sizes = arg('sizes', '12v20,200v200,1000v1000').split(',');
 const profiles = arg('profiles', 'desktop,mobile').split(',');
 const mode = arg('mode', 'frame');
+const renderer = arg('renderer', '');
 const seconds = Number(arg('seconds', '15'));
 const out = arg('out', '');
 let url = arg('url', '');
@@ -22,7 +23,24 @@ let url = arg('url', '');
 let server = null;
 if (!url) {
   const port = 4174;
-  server = spawn('pnpm', ['dev', '--port', String(port), '--strictPort'], { stdio: 'ignore' });
+  // A production build (no React dev-mode overhead), served by `vite preview`.
+  execFileSync('pnpm', ['exec', 'vite', 'build', '--config', 'vite.bench.config.ts'], {
+    stdio: 'ignore',
+  });
+  server = spawn(
+    'pnpm',
+    [
+      'exec',
+      'vite',
+      'preview',
+      '--config',
+      'vite.bench.config.ts',
+      '--port',
+      String(port),
+      '--strictPort',
+    ],
+    { stdio: 'ignore' },
+  );
   url = `http://localhost:${port}`;
   for (let i = 0; i < 60; i++) {
     try {
@@ -40,7 +58,13 @@ const PROFILES = {
 };
 
 const results = [];
-const browser = await chromium.launch({ args: ['--enable-precise-memory-info'] });
+// Default: the display's vsync/frame-rate limit is off, so a frame's interval is what the page really costs
+// (main-thread work per frame) instead of a multiple of 16.7 ms; headless containers have an erratic vsync
+// (a blank page measures 25 fps there). --vsync keeps the browser's own pacing.
+const pacing = process.argv.includes('--vsync')
+  ? []
+  : ['--disable-gpu-vsync', '--disable-frame-rate-limit'];
+const browser = await chromium.launch({ args: ['--enable-precise-memory-info', ...pacing] });
 try {
   for (const profile of profiles) {
     for (const size of sizes) {
@@ -49,7 +73,9 @@ try {
       const page = await context.newPage();
       const cdp = await context.newCDPSession(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: p.cpu });
-      await page.goto(`${url}/bench.html?size=${size}&mode=${mode}`);
+      await page.goto(
+        `${url}/bench.html?size=${size}&mode=${mode}${renderer ? `&renderer=${renderer}` : ''}`,
+      );
       await page.waitForFunction(() => window.__bench?.ready);
       await page.waitForTimeout(4000); // assets, first frames, JIT warm-up
       const r = await page.evaluate((ms) => window.__bench.run(ms), seconds * 1000);

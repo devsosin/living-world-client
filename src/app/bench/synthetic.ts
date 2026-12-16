@@ -99,7 +99,10 @@ export class SyntheticBattle {
       const dir = this.side[i] === 0 ? 1 : -1;
       if (r < 0.55) {
         this.state[i] = STATE_CODE.moving;
-        this.x[i] = Math.min(this.width - 1, Math.max(1, this.x[i]! + dir * (0.3 + this.rand() * 0.5)));
+        this.x[i] = Math.min(
+          this.width - 1,
+          Math.max(1, this.x[i]! + dir * (0.3 + this.rand() * 0.5)),
+        );
         this.y[i] = Math.min(this.height - 1, Math.max(1, this.y[i]! + (this.rand() - 0.5) * 0.8));
       } else if (r < 0.9) {
         this.state[i] = STATE_CODE.attacking;

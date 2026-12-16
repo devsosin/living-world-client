@@ -7,3 +7,4 @@ blob-report/
 *.local
 .DS_Store
 .asset-import/
+dist-bench/
