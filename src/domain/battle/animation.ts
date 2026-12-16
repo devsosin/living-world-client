@@ -76,7 +76,7 @@ export interface HitEffect {
   /** Stable across renders so the effect keeps its place while it plays. */
   key: string;
   /** Effect sheet id. */
-  id: 'fx_hit';
+  id: 'fx_hit' | 'fx_heal';
   target: EntityId;
   /** Where the target stood in the frame of the hit. */
   pos: Vec2;
@@ -95,12 +95,12 @@ export function hitEffects(
     const ms = sinceMs(renderTick, f.tick - 1, tickMs);
     if (ms >= EFFECT_WINDOW_MS) continue;
     f.events.forEach((e, i) => {
-      if (e.type !== 'attacked' || !e.hit) return;
+      if (!(e.type === 'attacked' && e.hit) && e.type !== 'healed') return;
       const pos = f.units.find((u) => u.id === e.target)?.pos;
       if (pos)
         out.push({
           key: `${f.tick}:${i}:${e.target}`,
-          id: 'fx_hit',
+          id: e.type === 'healed' ? 'fx_heal' : 'fx_hit',
           target: e.target,
           pos,
           elapsedMs: ms,
@@ -110,41 +110,66 @@ export function hitEffects(
   return out;
 }
 
-/** A critical hit's number, floated over its target for a moment. */
-export interface CritPop {
+/** Which floating number a hit shows: a plain hit, a critical hit, or a miss. */
+export type PopKind = 'hit' | 'crit' | 'miss' | 'heal';
+
+/** The text floated over a target for one `attacked` event (never decides anything, only words the server's numbers). */
+export function popText(kind: PopKind, damage: number): string {
+  if (kind === 'miss') return '빗나감';
+  if (kind === 'heal') return `힐 +${damage}`;
+  return kind === 'crit' ? `치명타 -${damage}` : `-${damage}`;
+}
+
+/** Floating combat text: one number over the target of an `attacked` event, rising and fading. */
+export interface DamagePop {
   key: string;
   target: EntityId;
   /** Where the target stood in the frame of the hit. */
   pos: Vec2;
-  damage: number;
+  kind: PopKind;
+  text: string;
+  /** Sideways step in map units, so several hits on one target in a tick do not print on top of each other. */
+  dx: number;
   elapsedMs: number;
 }
 
-/** Critical hits (`attacked` with `critical`) of the recent frames still within the effect window. */
-export function critPops(
+/** Most floating texts drawn at once in the field view (the newest win). */
+export const MAX_POPS = 16;
+
+/** `dx` of the n-th pop of a frame: 0, +0.7, -0.7, 0, ... */
+export const popOffset = (n: number): number => [0, 0.7, -0.7][n % 3]!;
+
+/** Floating texts (hit damage, crit, miss) of the recent frames still within the effect window, newest `MAX_POPS`. */
+export function damagePops(
   history: readonly BattleFrame[],
   current: BattleFrame,
   renderTick: number,
   tickMs: number,
-): CritPop[] {
-  const out: CritPop[] = [];
+): DamagePop[] {
+  const out: DamagePop[] = [];
   for (const f of upTo(history, current)) {
     const ms = sinceMs(renderTick, f.tick - 1, tickMs);
     if (ms >= EFFECT_WINDOW_MS) continue;
+    let n = 0;
     f.events.forEach((e, i) => {
-      if (e.type !== 'attacked' || !e.hit || !e.critical) return;
+      if (e.type !== 'attacked' && e.type !== 'healed') return;
       const pos = f.units.find((u) => u.id === e.target)?.pos;
-      if (pos)
-        out.push({
-          key: `${f.tick}:${i}:${e.target}`,
-          target: e.target,
-          pos,
-          damage: e.damage,
-          elapsedMs: ms,
-        });
+      if (!pos) return;
+      const kind: PopKind =
+        e.type === 'healed' ? 'heal' : !e.hit ? 'miss' : e.critical ? 'crit' : 'hit';
+      const amount = e.type === 'healed' ? e.amount : e.damage;
+      out.push({
+        key: `${f.tick}:${i}:${e.target}`,
+        target: e.target,
+        pos,
+        kind,
+        text: popText(kind, amount),
+        dx: popOffset(n++),
+        elapsedMs: ms,
+      });
     });
   }
-  return out;
+  return out.length > MAX_POPS ? out.slice(-MAX_POPS) : out;
 }
 
 /** The name of a skill a unit just used (`unit_skill_used`), shown as a bubble over the user. */

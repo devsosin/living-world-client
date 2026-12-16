@@ -1,10 +1,10 @@
 import {
   FLEE_ZONE_WIDTH,
-  critPops,
+  damagePops,
   skillBubbles,
   type SkillBubble,
   hitEffects,
-  type CritPop,
+  type DamagePop,
   renderTickOf,
   unitAnimation,
   type HitEffect,
@@ -74,8 +74,8 @@ export interface BattleFieldView {
   flash: TameFlash | null;
   /** Hit effects still playing, drawn over the units. */
   effects: HitEffect[];
-  /** Critical-hit numbers still floating. */
-  crits: CritPop[];
+  /** Floating damage, crit and miss texts still on screen. */
+  pops: DamagePop[];
   /** Skill names a unit just used (`unit_skill_used`), drawn as bubbles over the user. */
   skills: SkillBubble[];
 }
@@ -202,7 +202,7 @@ export function buildBattleView(
     units: units.sort(drawOrder),
     flash: tameFlash(attempts, previous, current, labels),
     effects: timing ? hitEffects(timing.history, current, renderTick, timing.tickMs) : [],
-    crits: timing ? critPops(timing.history, current, renderTick, timing.tickMs) : [],
+    pops: timing ? damagePops(timing.history, current, renderTick, timing.tickMs) : [],
     skills: timing ? skillBubbles(timing.history, current, renderTick, timing.tickMs) : [],
   };
 }

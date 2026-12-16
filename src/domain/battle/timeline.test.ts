@@ -71,6 +71,32 @@ describe('TickClock', () => {
     expect(clock.renderTick(1001)!).toBeGreaterThanOrEqual(a);
   });
 
+  it('keeps its render delay when the server ticks slower than tick_ms', () => {
+    // A real engine sends a frame every ~202 ms for tick_ms 200, a busy one every 210 ms or more. The clock
+    // used to assume 200 ms, so the picture ran ahead of the newest frame and then jumped once per tick.
+    for (const period of [202, 210, 230]) {
+      const clock = new TickClock(TICK_MS);
+      let latest = 0;
+      let starved = 0;
+      let worst = Infinity;
+      for (let now = 0; now < 300 * period; now += 16) {
+        const due = Math.floor(now / period);
+        if (due > latest) {
+          latest = due;
+          clock.push(due, due * period + (due % 5) * 8); // up to 32 ms of jitter
+        }
+        const tick = clock.renderTick(now);
+        if (tick === null || latest < 60) continue; // the old clock broke down after ~60 ticks
+        worst = Math.min(worst, latest - tick);
+        if (tick > latest) starved += 1;
+      }
+      expect(starved, `period ${period}`).toBe(0);
+      expect(worst, `period ${period}`).toBeGreaterThan(0.2);
+      expect(clock.periodMs).toBeGreaterThan(period - 3);
+      expect(clock.periodMs).toBeLessThan(period + 3);
+    }
+  });
+
   it('has no tick before the first frame, and ignores older frames', () => {
     const clock = new TickClock(TICK_MS);
     expect(clock.renderTick(10)).toBeNull();

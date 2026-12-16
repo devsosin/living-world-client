@@ -2,7 +2,9 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   battleNames,
-  critPops,
+  damagePops,
+  hitEffects,
+  MAX_POPS,
   type BattleEnd,
   type BattleFrame,
   type BattleStartInfo,
@@ -85,33 +87,58 @@ function BattleFieldHost({ view }: { view: ReturnType<typeof buildBattleView> })
   return <BattleField view={view} moveTarget={null} />;
 }
 
-describe('critical hits', () => {
-  it('the log marks a crit; a normal hit keeps its wording', () => {
-    const lines = describeFrame(start, frame, names).map((l) => l.text);
-    expect(lines[0]).toBe('외눈 늑대 → 오크 정찰병 치명타! 피해 27 (HP 34)');
-    expect(lines[1]).toContain('빗나감');
-    const normal = describeFrame(start, {
+describe('floating combat text', () => {
+  it('the log no longer carries a line per hit', () => {
+    expect(describeFrame(start, frame, names)).toEqual([]);
+  });
+
+  it('every attack pops one text: damage, crit word, or miss; and it expires', () => {
+    const pops = damagePops([], frame, frame.tick, 200);
+    expect(pops.map((p) => [p.kind, p.text])).toEqual([
+      ['crit', '치명타 -27'],
+      ['miss', '빗나감'],
+    ]);
+    expect(damagePops([], frame, frame.tick + 10, 200)).toEqual([]);
+  });
+
+  it('a confirmed heal floats a green 힐 text and plays fx_heal; the log stays quiet', () => {
+    const healed = {
       ...frame,
-      events: [
-        { type: 'attacked', attacker: 22, target: 1000001, hit: true, damage: 9, target_hp: 50 },
-      ],
-    }).map((l) => l.text);
-    expect(normal[0]).toContain('공격, 피해 9');
+      events: [{ type: 'healed', unit: 22, target: 1000001, amount: 3, target_hp: 40 }],
+    } as BattleFrame;
+    expect(damagePops([], healed, healed.tick, 200).map((p) => [p.kind, p.text])).toEqual([
+      ['heal', '힐 +3'],
+    ]);
+    expect(hitEffects([], healed, healed.tick, 200).map((e) => e.id)).toEqual(['fx_heal']);
+    expect(describeFrame(start, healed, names)).toEqual([]);
   });
 
-  it('a crit pops once per crit hit and expires', () => {
-    expect(critPops([], frame, frame.tick, 200)).toMatchObject([{ target: 1000001, damage: 27 }]);
-    expect(critPops([], frame, frame.tick + 10, 200)).toEqual([]);
+  it('a plain hit prints just the damage and never more than the cap at once', () => {
+    const hit = (damage: number) =>
+      ({
+        type: 'attacked',
+        attacker: 22,
+        target: 1000001,
+        hit: true,
+        damage,
+        target_hp: 50,
+      }) as const;
+    const many = { ...frame, events: Array.from({ length: 100 }, (_, i) => hit(i)) };
+    const pops = damagePops([], many, many.tick, 200);
+    expect(pops).toHaveLength(MAX_POPS);
+    expect(pops.at(-1)).toMatchObject({ kind: 'hit', text: '-99' });
   });
 
-  it('the field draws the crit number', () => {
+  it('the field draws the floating text', () => {
     const view = buildBattleView(start, null, frame, 1, [], names, { history: [], tickMs: 200 });
     render(
       <svg>
         <BattleFieldHost view={view} />
       </svg>,
     );
-    expect(screen.getByTestId('crit-fx')).toHaveTextContent('치명타 27!');
+    const fx = screen.getAllByTestId('damage-fx');
+    expect(fx.map((n) => n.textContent)).toEqual(['치명타 -27', '빗나감']);
+    expect(fx[0]).toHaveAttribute('data-kind', 'crit');
   });
 });
 

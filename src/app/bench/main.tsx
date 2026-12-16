@@ -25,7 +25,8 @@ const size = BENCH_SIZES[params.get('size') ?? '12v20'] ?? BENCH_SIZES['12v20']!
 const modeParam = params.get('mode');
 const replayMode = modeParam === 'replay';
 const mode = modeParam === 'delta' ? 'delta' : 'frame';
-const TICK_MS = 200;
+// `period` = how often frames really arrive (a real engine sends every ~202 ms for tick_ms 200); start.tick_ms stays 200.
+const TICK_MS = Number(params.get('period') ?? 200);
 const renderer = params.get('renderer');
 if (renderer === 'svg' || renderer === 'canvas') forceFieldRenderer(renderer);
 

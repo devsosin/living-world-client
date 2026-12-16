@@ -36,7 +36,8 @@ const BAR_H = 0.3;
 const FULL_BARS_MAX = 150;
 /** Newest hit sparks and critical numbers drawn at most. */
 const MAX_SPARKS = 150;
-const MAX_CRITS = 12;
+/** Newest floating damage/crit/miss texts drawn at most (a 1000 v 1000 fight reports hundreds a tick). */
+const MAX_POPS = 24;
 /** Newest skill-name bubbles drawn at most (a 1000 v 1000 fight fires many). */
 const MAX_BUBBLES = 16;
 const SKY = '#bae6fd';
@@ -49,6 +50,12 @@ const RARITY_COLOR: Record<VariantRarity, string> = {
   legendary: '#fcd34d',
 };
 const AMBER = '#fcd34d';
+const POP_STYLE = {
+  hit: { size: 0.8, bold: true, color: '#fda4af' },
+  crit: { size: 1, bold: true, color: AMBER },
+  miss: { size: 0.7, bold: false, color: '#d4d4d4' },
+  heal: { size: 0.8, bold: true, color: '#6ee7b7' },
+} as const;
 
 interface Slot {
   sheet: SpriteSheet | null;
@@ -456,17 +463,18 @@ export class CrowdPainter {
         );
       }
     }
-    for (const c of tl.crits.slice(-MAX_CRITS)) {
+    for (const c of tl.pops.slice(-MAX_POPS)) {
       if (!tl.cur?.present[c.slot]) continue;
       const k = Math.min(1, ((tl.renderTick - c.startTick) * tl.tickMs) / EFFECT_WINDOW_MS);
+      const st = POP_STYLE[c.kind];
       ctx.globalAlpha = 1 - k * k;
       this.text(
-        `✦ 치명타 ${c.damage}!`,
-        ox + tl.x[c.slot]! * px,
+        c.text,
+        ox + (tl.x[c.slot]! + c.dx) * px,
         oy + (tl.y[c.slot]! - 1.6 - 1.6 * k) * px,
-        0.95 * px,
-        AMBER,
-        true,
+        st.size * px,
+        st.color,
+        st.bold,
       );
     }
     for (const b of tl.skills.slice(-MAX_BUBBLES)) {

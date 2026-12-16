@@ -1,5 +1,5 @@
 import type { EntityId } from '../types';
-import { EFFECT_WINDOW_MS, SKILL_BUBBLE_MS } from './animation';
+import { EFFECT_WINDOW_MS, SKILL_BUBBLE_MS, popOffset, popText, type PopKind } from './animation';
 import { FRAME_BUFFER_SIZE, TickClock } from './timeline';
 import { DELTA_POSITION_SCALE } from './delta';
 import {
@@ -47,9 +47,12 @@ export interface HitRec {
   startTick: number;
 }
 
-/** A critical hit's number to float over its target. */
-export interface CritRec extends HitRec {
-  damage: number;
+/** A floating combat text (damage, crit, miss) over its target. */
+export interface PopRec extends HitRec {
+  kind: PopKind;
+  text: string;
+  /** Sideways step in map units (see `popOffset`). */
+  dx: number;
 }
 
 /** A skill-name bubble to show over its user. */
@@ -99,7 +102,7 @@ export class CrowdTimeline {
   /** Start tick of each slot's latest hit, `NaN` when none. */
   readonly hitStart: Float64Array;
   hits: HitRec[] = [];
-  crits: CritRec[] = [];
+  pops: PopRec[] = [];
   skills: SkillRec[] = [];
 
   /** The blended positions of the last `sample()`, by slot. */
@@ -187,6 +190,7 @@ export class CrowdTimeline {
   }
 
   private recordEvents(events: readonly FrameEvent[], tick: number): void {
+    let n = 0;
     for (const e of events) {
       if (e.type === 'unit_skill_used') {
         const user = this.slotOf.get(e.unit);
@@ -194,15 +198,25 @@ export class CrowdTimeline {
           this.skills.push({ slot: user, startTick: tick - 1, skill: e.skill });
         continue;
       }
-      if (e.type !== 'attacked' || !e.hit) continue;
+      if (e.type !== 'attacked' && e.type !== 'healed') continue;
       const slot = this.slotOf.get(e.target);
       if (slot === undefined) continue;
-      this.hitStart[slot] = tick - 1;
-      this.hits.push({ slot, startTick: tick - 1 });
-      if (e.critical) this.crits.push({ slot, startTick: tick - 1, damage: e.damage });
+      if (e.type === 'attacked' && e.hit) {
+        this.hitStart[slot] = tick - 1;
+        this.hits.push({ slot, startTick: tick - 1 });
+      }
+      const kind: PopKind =
+        e.type === 'healed' ? 'heal' : !e.hit ? 'miss' : e.critical ? 'crit' : 'hit';
+      this.pops.push({
+        slot,
+        startTick: tick - 1,
+        kind,
+        text: popText(kind, e.type === 'healed' ? e.amount : e.damage),
+        dx: popOffset(n++),
+      });
     }
     if (this.hits.length > MAX_RECORDS) this.hits = this.hits.slice(-MAX_RECORDS);
-    if (this.crits.length > MAX_RECORDS) this.crits = this.crits.slice(-MAX_RECORDS);
+    if (this.pops.length > MAX_RECORDS) this.pops = this.pops.slice(-MAX_RECORDS);
     if (this.skills.length > MAX_RECORDS) this.skills = this.skills.slice(-MAX_RECORDS);
   }
 
@@ -244,7 +258,7 @@ export class CrowdTimeline {
     // Forget effects that played out.
     const alive = (r: HitRec) => (tick - r.startTick) * this.tickMs < EFFECT_WINDOW_MS;
     if (this.hits.length && !alive(this.hits[0]!)) this.hits = this.hits.filter(alive);
-    if (this.crits.length && !alive(this.crits[0]!)) this.crits = this.crits.filter(alive);
+    if (this.pops.length && !alive(this.pops[0]!)) this.pops = this.pops.filter(alive);
     const bubbleAlive = (r: HitRec) => (tick - r.startTick) * this.tickMs < SKILL_BUBBLE_MS;
     if (this.skills.length && !bubbleAlive(this.skills[0]!))
       this.skills = this.skills.filter(bubbleAlive);
