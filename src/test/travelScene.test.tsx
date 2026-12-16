@@ -137,9 +137,8 @@ describe('TravelScene', () => {
     setup();
     await user.click(await screen.findByRole('button', { name: /고블린 무리/ }));
     expect(screen.queryByRole('button', { name: '전투 시작' })).not.toBeInTheDocument();
-    // It picks the entry for the 주변 panel (desktop ref tab); the phone has no 주변 tab.
-    expect(uiStore.getState().mobileTab).toBe('play');
-    expect(uiStore.getState().refTab).toBe('surroundings');
+    // It opens the 주변 tab with the entry picked instead.
+    expect(uiStore.getState().mobileTab).toBe('surroundings');
     expect(uiStore.getState().pickedNearbyId).toBe('rm_1');
   });
 

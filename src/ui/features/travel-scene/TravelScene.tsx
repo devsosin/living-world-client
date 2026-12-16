@@ -48,6 +48,7 @@ function Moving({
   const setFolded = useUiStore((s) => s.setTravelSceneFolded);
   const pickedId = useUiStore((s) => s.pickedNearbyId);
   const pick = useUiStore((s) => s.pickNearby);
+  const setTab = useUiStore((s) => s.setMobileTab);
   const setRefTab = useUiStore((s) => s.setRefTab);
   const { submit, pending, rejection } = useGuardedSubmit();
   const place = placePlayer(map, character.position, now, movement, clock.game_time_seconds);
@@ -64,6 +65,7 @@ function Moving({
   const picked = markers.find((m) => m.entry.id === pickedId)?.entry ?? null;
   const showList = (id: string) => {
     pick(id);
+    setTab('surroundings');
     setRefTab('surroundings');
   };
   const onPick = (e: NearbyEntry) => {

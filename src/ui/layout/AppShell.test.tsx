@@ -24,20 +24,20 @@ describe('AppShell', () => {
     resetWithSpecialAction(); // the rail shows only special actions
   });
 
-  it('has the designed mobile tabs: play, character, map, army, bestiary', () => {
+  it('has the designed mobile tabs: play, character, map, 주변, army, bestiary', () => {
     renderShell();
     expect(
       phoneTabs()
         .getAllByRole('tab')
         .map((t) => t.textContent),
-    ).toEqual(['플레이', '캐릭터', '지도', '부대', '도감']);
-    expect(MOBILE_TABS).toHaveLength(5);
+    ).toEqual(['플레이', '캐릭터', '지도', '주변', '부대', '도감']);
+    expect(MOBILE_TABS).toHaveLength(6);
   });
 
   it('starts on the play tab and switches tabs', async () => {
     renderShell();
     expect(selected()).toEqual(['플레이']);
-    for (const name of ['캐릭터', '지도', '부대', '도감']) {
+    for (const name of ['캐릭터', '지도', '주변', '부대', '도감']) {
       await userEvent.click(phoneTabs().getByRole('tab', { name }));
       expect(selected()).toEqual([name]);
     }
