@@ -43,6 +43,10 @@ export const ACTION_IDS = [
   'dismiss_unit',
   'feed_unit',
   'set_formation',
+  // NPC dialogue (design/15, D-106 D)
+  'talk_npc',
+  'dialogue_choose',
+  'dialogue_end',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -60,6 +64,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `enter_dungeon` = dungeon id; `choose_room` = room id; `resolve_trap` = `choice`;
  * `recruit_mercenary` = candidate id; `dismiss_unit` = unit id; `feed_unit` = army unit id (D-043 C).
  * `set_formation` takes `formation` (full replacement; empty `cells` clears; instant, not while in battle).
+ * `talk_npc` = `npcs_here[].npc_id`; `dialogue_choose` = `dialogue_id` + `choice_id`; `dialogue_end` = `dialogue_id`.
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
@@ -86,6 +91,10 @@ export interface ActionDraft {
   filter?: BulkFilter;
   /** `set_formation` (design/28) */
   formation?: FormationRequest;
+  /** `dialogue_choose` / `dialogue_end`: the conversation the server opened (`dialogue_line.dialogue_id`). */
+  dialogue_id?: string;
+  /** `dialogue_choose`: one of the line's `choices[].choice_id`. */
+  choice_id?: string;
 }
 
 /** Wire request body of `POST /worlds/{id}/actions`. */

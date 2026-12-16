@@ -58,6 +58,10 @@ const KIND_LABELS: Record<EventKind, string> = {
   starting_weapon_chosen: '시작 무기',
   class_chosen: '직업',
   class_advanced: '전직',
+  dialogue_line: '대화',
+  dialogue_ended: '대화',
+  class_offer_available: '전직',
+  class_offer_withdrawn: '전직',
   trail_progressed: '단서',
   place_discovered: '발견',
   special_action_offered: '눈에 띔',
@@ -99,6 +103,7 @@ export function isHighlighted(kind: EventKind): boolean {
     kind === 'skill_learned' ||
     kind === 'class_chosen' ||
     kind === 'class_advanced' ||
+    kind === 'class_offer_available' ||
     kind === 'loot_pending' ||
     kind === 'special_action_offered' ||
     kind === 'dungeon_cleared' ||

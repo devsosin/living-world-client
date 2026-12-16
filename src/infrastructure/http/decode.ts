@@ -1,5 +1,6 @@
 import type { BattleInputAccepted } from '@/domain/battle';
 import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
+import type { ClassOffer, NpcHere } from '@/domain/dialogue';
 import type { Nearby, NearbyEntry } from '@/domain/nearby';
 import type { PathPreview, PathView } from '@/domain/path';
 import type { EventsPage } from '@/domain/events';
@@ -124,14 +125,37 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
     'snapshot.special_actions',
   );
   need(body.exploration === undefined || isObject(body.exploration), 'snapshot.exploration');
+  need(body.npcs_here === undefined || Array.isArray(body.npcs_here), 'snapshot.npcs_here');
+  need(
+    body.class_offers === undefined || Array.isArray(body.class_offers),
+    'snapshot.class_offers',
+  );
   const nearby = body.nearby === undefined ? undefined : decodeNearby(body.nearby);
   need(body.nearby === undefined || nearby !== null, 'snapshot.nearby');
   return {
     ...body,
     pending_tamed: body.pending_tamed ?? { units: [] },
     ...(nearby ? { nearby } : {}),
+    // Entries missing a required field are dropped one by one; an absent field stays absent.
+    ...(Array.isArray(body.npcs_here) ? { npcs_here: body.npcs_here.filter(isNpcHere) } : {}),
+    ...(Array.isArray(body.class_offers)
+      ? { class_offers: body.class_offers.filter(isClassOffer) }
+      : {}),
   } as unknown as WorldSnapshot;
 }
+
+const isNpcHere = (n: unknown): n is NpcHere =>
+  isObject(n) &&
+  typeof n.npc_id === 'string' &&
+  typeof n.name === 'string' &&
+  typeof n.role === 'string' &&
+  typeof n.can_talk === 'boolean';
+
+const isClassOffer = (o: unknown): o is ClassOffer =>
+  isObject(o) &&
+  typeof o.offer_id === 'string' &&
+  typeof o.class_id === 'string' &&
+  typeof o.source === 'string';
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 const isCell = (c: unknown): boolean => isObject(c) && isInt(c.col) && isInt(c.row);

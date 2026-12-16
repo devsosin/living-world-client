@@ -17,6 +17,7 @@ import { advanceWorld, contributeEvent } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
 import { activeSpecials, advanceDiscovery, investigate, offerSpecial } from './discovery';
+import type { ClassOffer } from '@/domain/dialogue';
 import type { SpecialAction } from '@/domain/specialActions';
 import { mockCodexRev } from './codex';
 import { growTamed } from './growth';
@@ -46,6 +47,14 @@ import {
   consumeItem,
 } from './phase2/itemActions';
 import { atShop, MOCK_SHOP, buyItem, sellBulk, sellItem } from './phase2/shopActions';
+import {
+  dialogueChoose,
+  dialogueEnd,
+  npcsHere,
+  offerClass,
+  talkNpc,
+  withdrawOffer,
+} from './phase2/dialogue';
 import { atTavern, dismissUnit, recruitMercenary, tavernView } from './phase2/tavernActions';
 import { battleReady } from './upkeep';
 import type { Scenario } from './phase2/state';
@@ -224,6 +233,20 @@ export class MockWorld {
     offerSpecial(this.ctx.state, action);
   }
 
+  /** Dev/test shortcut: the server opens a class offer (`class_offer_available`, no time limit). */
+  offerClass(
+    classId: string,
+    source: ClassOffer['source'] = 'realization',
+    text = '전직이 가능합니다.',
+  ): string {
+    return offerClass(this.ctx.state, classId, source, text).offer_id;
+  }
+
+  /** Dev/test shortcut: the server takes an offer back (`class_offer_withdrawn`). */
+  withdrawClassOffer(offerId: string): boolean {
+    return withdrawOffer(this.ctx.state, offerId);
+  }
+
   /** Dev/test shortcut: one step of the server's automatic discovery (hint → bearing → trace → reached). */
   advanceDiscovery(): boolean {
     return advanceDiscovery(this.ctx.state);
@@ -296,6 +319,8 @@ export class MockWorld {
       dungeon_entrances: entrances(this.ctx),
       shop: atShop(this.ctx) ? structuredClone(MOCK_SHOP) : null,
       ...(atTavern(this.ctx) ? { tavern: tavernView(s) } : {}),
+      ...(npcsHere(this.ctx).length > 0 ? { npcs_here: npcsHere(this.ctx) } : {}),
+      ...(s.p2.offers.length > 0 ? { class_offers: structuredClone(s.p2.offers) } : {}),
       ...(s.discovery.hint ? { exploration: { hint: { ...s.discovery.hint } } } : {}),
       ...(activeSpecials(s).length > 0
         ? { special_actions: structuredClone(activeSpecials(s)) }
@@ -319,6 +344,8 @@ export class MockWorld {
       req.choice ?? null,
       req.filter ?? null,
       req.formation ?? null,
+      req.dialogue_id ?? null,
+      req.choice_id ?? null,
       req.expected_state_version,
     ]);
     const replay = s.idempotency.check(req.idempotency_key, fingerprint);
@@ -428,6 +455,12 @@ export class MockWorld {
         return recruitMercenary(this.ctx, req.target_id);
       case 'dismiss_unit':
         return dismissUnit(this.ctx, req.target_id);
+      case 'talk_npc':
+        return talkNpc(this.ctx, req.target_id);
+      case 'dialogue_choose':
+        return dialogueChoose(this.ctx, req.dialogue_id, req.choice_id);
+      case 'dialogue_end':
+        return dialogueEnd(this.ctx, req.dialogue_id);
       case 'investigate_sign':
         return investigate(this.ctx, req.target_id);
     }
