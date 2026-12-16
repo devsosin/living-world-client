@@ -4,9 +4,12 @@ import {
   ReplayPlayer,
   clockText,
   sideCounts,
+  skillLabeler,
   type BattleReplay,
   type ReplaySpeed,
 } from '@/domain/battle';
+import { SkillLabelContext } from '@/ui/hooks/skillLabelContext';
+import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useBattleReplay } from '@/ui/hooks/useReplay';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { ReplayCanvas } from './ReplayCanvas';
@@ -27,44 +30,48 @@ export function ReplayScreen() {
   useEffect(() => {
     if (battleId !== null) closeRef.current?.focus();
   }, [battleId]);
+  const catalog = useSnapshot().data?.catalog;
+  const skillLabel = useMemo(() => skillLabeler(catalog), [catalog]);
   if (battleId === null) return null;
   const result = query.data;
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="replay-title"
-      onKeyDown={(e) => e.key === 'Escape' && close()}
-      className="fixed inset-0 z-40 flex flex-col gap-2 overflow-y-auto bg-neutral-950 p-3"
-    >
-      <div className="flex items-center gap-2">
-        <h2 id="replay-title" className="flex-1 text-base font-semibold">
-          다시 보기 — 기록된 전투입니다
-        </h2>
-        <button ref={closeRef} type="button" onClick={close} className={btn}>
-          닫기
-        </button>
+    <SkillLabelContext value={skillLabel}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="replay-title"
+        onKeyDown={(e) => e.key === 'Escape' && close()}
+        className="fixed inset-0 z-40 flex flex-col gap-2 overflow-y-auto bg-neutral-950 p-3"
+      >
+        <div className="flex items-center gap-2">
+          <h2 id="replay-title" className="flex-1 text-base font-semibold">
+            다시 보기 — 기록된 전투입니다
+          </h2>
+          <button ref={closeRef} type="button" onClick={close} className={btn}>
+            닫기
+          </button>
+        </div>
+        {query.isPending ? (
+          <p role="status" className="text-neutral-300">
+            전투 기록을 불러오는 중…
+          </p>
+        ) : query.isError || !result ? (
+          <p role="alert" className="text-red-300">
+            전투 기록을 불러오지 못했습니다.
+          </p>
+        ) : result.kind === 'unsupported' ? (
+          <p role="alert" className="text-amber-200">
+            더 이상 재생할 수 없습니다.
+          </p>
+        ) : (
+          <ReplayPlayerView
+            key={battleId}
+            replay={result.replay}
+            ruleOutdated={result.ruleOutdated}
+          />
+        )}
       </div>
-      {query.isPending ? (
-        <p role="status" className="text-neutral-300">
-          전투 기록을 불러오는 중…
-        </p>
-      ) : query.isError || !result ? (
-        <p role="alert" className="text-red-300">
-          전투 기록을 불러오지 못했습니다.
-        </p>
-      ) : result.kind === 'unsupported' ? (
-        <p role="alert" className="text-amber-200">
-          더 이상 재생할 수 없습니다.
-        </p>
-      ) : (
-        <ReplayPlayerView
-          key={battleId}
-          replay={result.replay}
-          ruleOutdated={result.ruleOutdated}
-        />
-      )}
-    </div>
+    </SkillLabelContext>
   );
 }
 

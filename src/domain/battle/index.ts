@@ -16,3 +16,5 @@ export * from './crowd';
 export * from './delta';
 export * from './replay';
 export * from './replayView';
+export * from './focus';
+export * from './skillLabel';
