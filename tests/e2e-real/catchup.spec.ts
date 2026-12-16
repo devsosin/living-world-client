@@ -63,6 +63,7 @@ test('엔진 재시작 뒤 접속하면 자리를 비운 동안 요약 카드가
 
   await page.goto('/');
   await openTab(page, '플레이');
+  await openTab(page, '지도'); // the nearby list lives under the map
   await expect(page.getByRole('region', { name: '주변' })).toBeVisible();
   // Start a long walk and go down mid-way: the restart catch-up finishes it (arrival or an encounter
   // waiting), and only such events make the summary (faction news alone is not a highlight).

@@ -13,6 +13,8 @@ if (!bin) throw new Error('WORLD_ENGINE_BIN is unset; run via scripts/e2e-real.s
 
 const SEED = process.env.WORLD_ENGINE_SEED ?? '7';
 const TIME_SCALE = process.env.WORLD_ENGINE_TIME_SCALE ?? '600';
+// PHASE 2 waits for game-time work (investigations, a settlement day): a faster clock keeps the lane short.
+const PHASE2_TIME_SCALE = process.env.WORLD_ENGINE_TIME_SCALE_PHASE2 ?? '1000';
 const desktop = { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } };
 const phone = { ...devices['Pixel 7'], viewport: { width: 375, height: 812 } };
 
@@ -28,6 +30,8 @@ interface Lane {
   web: number;
   device: typeof desktop;
   spawnsEngine?: boolean;
+  /** Game seconds per real second for this lane's engine (default TIME_SCALE). */
+  timeScale?: string;
 }
 const lanes: Lane[] = [
   { name: 'desktop', testMatch: 'phase0.spec.ts', engine: 18181, web: 4191, device: desktop },
@@ -40,6 +44,22 @@ const lanes: Lane[] = [
     device: desktop,
   },
   { name: 'phase1-mobile', testMatch: 'phase1.spec.ts', engine: 18184, web: 4194, device: phone },
+  {
+    name: 'phase2-desktop',
+    testMatch: 'phase2.spec.ts',
+    engine: 18187,
+    web: 4197,
+    device: desktop,
+    timeScale: PHASE2_TIME_SCALE,
+  },
+  {
+    name: 'phase2-mobile',
+    testMatch: 'phase2.spec.ts',
+    engine: 18188,
+    web: 4198,
+    device: phone,
+    timeScale: PHASE2_TIME_SCALE,
+  },
 ];
 // The restart scenario needs a database: scripts/e2e-real.sh starts a throwaway Postgres and sets this.
 if (process.env.E2E_PG_URL_BASE) {
@@ -103,7 +123,7 @@ export default defineConfig({
             env: {
               WORLD_ENGINE_ADDR: `127.0.0.1:${l.engine}`,
               WORLD_ENGINE_SEED: SEED,
-              WORLD_ENGINE_TIME_SCALE: TIME_SCALE,
+              WORLD_ENGINE_TIME_SCALE: l.timeScale ?? TIME_SCALE,
             },
           },
         ]),

@@ -7,6 +7,12 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export async function openTab(page: Page, name: '플레이' | '캐릭터' | '지도' | '부대' | '도감') {
   const tab = page.getByRole('tab', { name, exact: true }).filter({ visible: true });
   if (await tab.isVisible()) await tab.click();
+  // The play panel has its own sub-tabs: the log and the army/tactics sheet share one column.
+  const sub = { 플레이: '플레이 로그', 부대: '부대/전술' }[name as string];
+  if (sub) {
+    const subTab = page.getByRole('tab', { name: sub, exact: true }).filter({ visible: true });
+    if (await subTab.isVisible()) await subTab.click();
+  }
 }
 
 /** Game seconds from the server snapshot (the source of truth), not from the rendered clock. */
@@ -57,8 +63,8 @@ export const battleRegion = (page: Page) => page.getByRole('region', { name: '�
 export const resultDialog = (page: Page) => page.getByRole('dialog');
 
 export interface FightPlan {
-  /** Use 화염구 once as soon as the server offers it. */
-  skill?: boolean;
+  /** Use 화염구 as soon as the server offers it: once (true) or every time it is offered ('repeat'). */
+  skill?: boolean | 'repeat';
   /** Click the field once (tap-to-move) before anything else. */
   manualMove?: boolean;
   /** Keep trying 포획 whenever the server enables it. */
@@ -96,7 +102,7 @@ export async function fight(page: Page, plan: FightPlan, timeoutMs = 100_000): P
         log.moved = true;
         await expect(page.getByText('직접 이동 중')).toBeVisible();
       }
-      if (plan.skill && !log.usedSkill && (await enabled(fireball))) {
+      if (plan.skill && (plan.skill === 'repeat' || !log.usedSkill) && (await enabled(fireball))) {
         await fireball.first().click();
         log.usedSkill = true;
       }
@@ -121,6 +127,7 @@ export interface SnapshotLite {
     stamina?: { current: number; max: number };
   };
   army: {
+    slots_cap: number;
     units: Array<{
       id: number;
       name: string;
@@ -149,7 +156,7 @@ export async function serverSnapshot(page: Page): Promise<SnapshotLite> {
  * Waits until the current walk ends (arrived, or a battle is on screen). A battle start is a separate
  * server event from the arrival, so a finished walk gets a few seconds to turn into a battle.
  */
-async function waitWalkEnd(page: Page): Promise<'battle' | 'arrived'> {
+export async function waitWalkEnd(page: Page): Promise<'battle' | 'arrived'> {
   const battle = battleRegion(page);
   await expect
     .poll(

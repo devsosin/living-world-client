@@ -7,6 +7,7 @@ import {
   openTab,
   resultDialog,
   serverGameSeconds,
+  serverSnapshot,
 } from './helpers';
 
 const WALKS: Array<[number, number]> = [
@@ -56,7 +57,9 @@ test('PHASE 0: solo → move → encounter → battle → tame → army → batt
   await openTab(page, '캐릭터');
   await expect(page.getByRole('region', { name: '캐릭터' })).toContainText('레온');
   await openTab(page, '부대');
-  await expect(page.getByRole('region', { name: '부대' })).toContainText('지휘 슬롯 0/8');
+  await expect(page.getByRole('region', { name: '부대' })).toContainText(
+    `지휘 슬롯 0/${(await serverSnapshot(page)).army.slots_cap}`,
+  );
   await shot('1-loaded');
 
   // 2. move via the map (preview → confirm); a double click must reach the server once
@@ -100,13 +103,17 @@ test('PHASE 0: solo → move → encounter → battle → tame → army → batt
   await openTab(page, '부대');
   const armyPanel = page.getByRole('region', { name: '부대' });
   await expect(armyPanel).toContainText('포획 몬스터');
-  await expect(armyPanel).toContainText('지휘 슬롯 1/8');
+  await expect(armyPanel).toContainText(
+    `지휘 슬롯 1/${(await serverSnapshot(page)).army.slots_cap}`,
+  );
   await shot('5-army');
 
   // 6. a reload restores the same server-confirmed state
   await page.reload();
   await openTab(page, '부대');
-  await expect(page.getByRole('region', { name: '부대' })).toContainText('지휘 슬롯 1/8');
+  await expect(page.getByRole('region', { name: '부대' })).toContainText(
+    `지휘 슬롯 1/${(await serverSnapshot(page)).army.slots_cap}`,
+  );
   await expect(page.getByRole('region', { name: '부대' })).toContainText('포획 몬스터');
 
   // 7. move again: the army unit fights next to the player and the battle ends without input
