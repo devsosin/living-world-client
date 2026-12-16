@@ -18,7 +18,15 @@ const at = (unit_id: number, col: number, row: number): FormationPlacement => ({
   row,
 });
 const unit = (id: number, over: Partial<Unit> = {}): Unit =>
-  ({ id, name: `u${id}`, kind: { type: 'mercenary' }, hp: 10, status: 'ready', ...over }) as Unit;
+  ({
+    id,
+    name: `u${id}`,
+    kind: { type: 'mercenary' },
+    hp: 10,
+    status: 'ready',
+    battle_ready: true,
+    ...over,
+  }) as Unit;
 
 describe('formation draft rules', () => {
   it('places on a free allowed cell and moves a placed unit', () => {
@@ -47,19 +55,24 @@ describe('formation draft rules', () => {
   it('lists the player first and blocks injured and sitting-out units', () => {
     const roster = formationRoster({ id: 9, name: '나' }, [
       unit(1),
-      unit(2, { morale: 10 }),
-      unit(3, { status: 'injured' }),
+      unit(2, { morale: 10, battle_ready: false }),
+      unit(3, { status: 'injured', battle_ready: false }),
+      unit(4, { battle_ready: undefined }),
     ]);
     expect(roster.map((r) => [r.id, r.blocked])).toEqual([
       [9, undefined],
       [1, undefined],
       [2, 'sitting_out'],
       [3, 'injured'],
+      [4, 'not_ready'],
     ]);
   });
 
   it('drops saved cells of units that left or cannot fight', () => {
-    const roster = formationRoster({ id: 9, name: '나' }, [unit(1), unit(2, { morale: 5 })]);
+    const roster = formationRoster({ id: 9, name: '나' }, [
+      unit(1),
+      unit(2, { morale: 5, battle_ready: false }),
+    ]);
     const formation = { grid, cells: [at(9, 1, 1), at(1, 1, 2), at(2, 2, 1), at(77, 2, 1)] };
     expect(placementsOf(formation, roster)).toEqual([at(9, 1, 1), at(1, 1, 2)]);
   });

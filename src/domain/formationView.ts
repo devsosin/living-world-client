@@ -17,10 +17,10 @@ export interface RosterEntry {
   name: string;
   isPlayer: boolean;
   /** Why it cannot be placed (`battle_ready` is false); absent when it can. */
-  blocked?: 'injured' | 'sitting_out';
+  blocked?: 'injured' | 'sitting_out' | 'not_ready';
 }
 
-/** Player + army units. Units the server will not send into battle (injured, morale < 20) are marked blocked. */
+/** Player + army units. Units without the server's `battle_ready` are blocked; injured / low morale only name the reason. */
 export function formationRoster(
   character: Pick<Character, 'id' | 'name'>,
   units: Unit[],
@@ -28,7 +28,11 @@ export function formationRoster(
   return [
     { id: character.id, name: character.name, isPlayer: true },
     ...units.map((u): RosterEntry => {
-      const r = unitReadiness(u);
+      const r = u.battle_ready
+        ? 'ready'
+        : unitReadiness(u) === 'ready'
+          ? 'not_ready'
+          : unitReadiness(u);
       return {
         id: u.id,
         name: u.name,
@@ -39,7 +43,11 @@ export function formationRoster(
   ];
 }
 
-export const BLOCKED_LABEL = { injured: '부상 · 불참', sitting_out: '사기 낮음 · 불참' } as const;
+export const BLOCKED_LABEL = {
+  injured: '부상 · 불참',
+  sitting_out: '사기 낮음 · 불참',
+  not_ready: '준비 안 됨 · 불참',
+} as const;
 
 /**
  * Cells to edit: the server's (it already hides units outside the army), minus units that cannot

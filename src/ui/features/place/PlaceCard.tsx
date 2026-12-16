@@ -28,10 +28,12 @@ export function PlaceCard({ className }: { className?: string }) {
   const setTab = useUiStore((s) => s.setMobileTab);
   const setRefTab = useUiStore((s) => s.setRefTab);
   const setShopOpen = useUiStore((s) => s.setShopOpen);
+  const setTavernOpen = useUiStore((s) => s.setTavernOpen);
   const view = data ? placeCardView(data) : null;
   if (!view) return null;
   const entrance = view?.dungeons.find((d) => d.dungeon_id === entering);
-  const hasButtons = view.canMove || view.canRest || view.canShop || view.dungeons.length > 0;
+  const hasButtons =
+    view.canMove || view.canRest || view.canShop || view.canTavern || view.dungeons.length > 0;
   return (
     <section
       aria-label="장소"
@@ -82,6 +84,15 @@ export function PlaceCard({ className }: { className?: string }) {
               className={`${button} border-amber-300/70 font-semibold`}
             >
               상점
+            </button>
+          )}
+          {view.canTavern && (
+            <button
+              type="button"
+              onClick={() => setTavernOpen(true)}
+              className={`${button} border-amber-300/70 font-semibold`}
+            >
+              주점
             </button>
           )}
           {view.dungeons.map((d) => (

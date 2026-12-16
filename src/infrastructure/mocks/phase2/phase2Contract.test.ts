@@ -20,7 +20,7 @@ const json = (v: unknown) => JSON.stringify(v);
 describe('PHASE 2 contract (server fixtures)', () => {
   it('has the whole fixture set', () => {
     expect(byPrefix('action_').length).toBe(19);
-    expect(byPrefix('rejected_').length).toBe(14);
+    expect(byPrefix('rejected_').length).toBe(15);
     expect(byPrefix('event_').length).toBeGreaterThanOrEqual(27);
   });
 

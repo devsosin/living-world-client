@@ -11,6 +11,11 @@ export interface PlaceCardView {
   canRest: boolean;
   /** Opens the shop sheet; only where the snapshot carries a shop and the server offers buying. */
   canShop: boolean;
+  /**
+   * Opens the tavern sheet; wherever the snapshot carries a tavern, even when every candidate is blocked
+   * (the sheet then explains why) — the server sends `tavern` only at a settlement with one.
+   */
+  canTavern: boolean;
   /** Entrances the player may try now; `closed` while on cooldown (the server still decides). */
   dungeons: (DungeonEntrance & { closed: boolean })[];
 }
@@ -34,6 +39,7 @@ export function placeCardView(s: WorldSnapshot): PlaceCardView | null {
     canMove: offered.includes('move_to_location') || offered.includes('move_to_point'),
     canRest: offered.includes('rest'),
     canShop: !!s.shop && offered.includes('buy_item'),
+    canTavern: !!s.tavern,
     dungeons,
   };
 }

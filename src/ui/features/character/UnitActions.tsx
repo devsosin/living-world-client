@@ -3,6 +3,7 @@ import { actionLabel } from '@/domain/actionView';
 import type { ActionId } from '@/domain/actions';
 import type { Unit } from '@/domain/army';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
+import { ConfirmToggle } from '@/ui/common/ConfirmToggle';
 
 const buttonClass =
   'min-h-11 rounded border border-neutral-500 px-3 text-sm hover:bg-neutral-700 disabled:opacity-50';
@@ -18,9 +19,20 @@ export function UnitActions({ unit, offered }: { unit: Unit; offered: readonly A
     unit.kind.type === 'captured_monster' &&
     (unit.can_feed !== undefined || offered.includes('feed_unit'));
   const canFeed = showFeed && (unit.can_feed ?? true);
-  const canRelease = offered.includes('release_unit');
-  if (!showFeed && !canRelease) return null;
-  return <UnitButtons unit={unit} showFeed={showFeed} canFeed={canFeed} canRelease={canRelease} />;
+  // Mercenaries are dismissed (해고), never released; release is for captured monsters and soldiers.
+  const isMercenary = unit.kind.type === 'mercenary';
+  const canRelease = !isMercenary && offered.includes('release_unit');
+  const canDismiss = isMercenary && offered.includes('dismiss_unit');
+  if (!showFeed && !canRelease && !canDismiss) return null;
+  return (
+    <UnitButtons
+      unit={unit}
+      showFeed={showFeed}
+      canFeed={canFeed}
+      canRelease={canRelease}
+      canDismiss={canDismiss}
+    />
+  );
 }
 
 function UnitButtons({
@@ -28,14 +40,17 @@ function UnitButtons({
   showFeed,
   canFeed,
   canRelease,
+  canDismiss,
 }: {
   unit: Unit;
   showFeed: boolean;
   canFeed: boolean;
   canRelease: boolean;
+  canDismiss: boolean;
 }) {
   const { submit, pending, rejection } = useGuardedSubmit();
   const [confirming, setConfirming] = useState(false);
+  const [dismissing, setDismissing] = useState(false);
   const target_id = String(unit.id);
   const reasonId = useId();
   return (
@@ -90,6 +105,24 @@ function UnitButtons({
               확인
             </button>
           </div>
+        )}
+        {canDismiss && (
+          <ConfirmToggle
+            label={`${actionLabel('dismiss_unit')} ${unit.name}`}
+            confirmLabel="해고 확인"
+            asking={dismissing}
+            disabled={pending}
+            onAsk={() => setDismissing(true)}
+            onCancel={() => setDismissing(false)}
+            onConfirm={() => {
+              setDismissing(false);
+              submit({ action_id: 'dismiss_unit', target_id });
+            }}
+            className="w-44"
+          />
+        )}
+        {canDismiss && dismissing && (
+          <p className="text-xs text-neutral-400">계약금은 돌려받지 못해요.</p>
         )}
         {showFeed && !canFeed && (
           <p id={reasonId} className="text-xs text-neutral-400">

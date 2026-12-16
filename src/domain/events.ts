@@ -171,7 +171,7 @@ export type EventBody =
       payload: { unit_id: EntityId; morale: number; delta: number; reason: string };
     }
   | { kind: 'unit_deserted'; payload: { unit_id: EntityId; name: string } }
-  | { kind: 'unit_recruited'; payload: { unit: Unit } }
+  | { kind: 'unit_recruited'; payload: { unit: Unit; signing_fee: number } }
   | { kind: 'unit_dismissed'; payload: { unit_id: EntityId } }
   // Tamed-monster growth (server PR #183, design/26).
   | {

@@ -5,6 +5,9 @@ import { confirm, type Ctx, type WorldState } from './worldState';
 /** Food a unit eats per settlement (captured monsters 2, others 1; design/24). */
 const foodOf = (u: Unit) => (u.kind.type === 'captured_monster' ? 2 : 1);
 
+/** Mock stand-in for the server's `battle_ready`: ready, HP above 0, morale 20+. */
+export const battleReady = (u: Unit) => u.status === 'ready' && u.hp > 0 && (u.morale ?? 100) >= 20;
+
 /** `army.upkeep_preview`; omitted (undefined) when the army is empty. Mock stand-in for the server's numbers. */
 export function upkeepPreview(state: WorldState): UpkeepPreview | undefined {
   if (state.units.length === 0) return undefined;
