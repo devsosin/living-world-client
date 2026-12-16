@@ -40,6 +40,16 @@ describe('battle view', () => {
     expect(screen.queryByRole('region', { name: '전투 화면' })).toBeNull();
   });
 
+  it("sizes the field's box by the map's aspect ratio (CLT-120)", async () => {
+    const { stream } = setup();
+    await screen.findByRole('region', { name: '행동' });
+    begin(stream);
+    const { width, height } = battleStore.getState().start!.map;
+    expect(screen.getByTestId('battle-field-box').style.getPropertyValue('--field-ar')).toBe(
+      `${width} / ${height}`,
+    );
+  });
+
   it('switches to the battle screen on start, hides the rail, and waits for frames', async () => {
     const { stream } = setup();
     await screen.findByRole('region', { name: '행동' });
