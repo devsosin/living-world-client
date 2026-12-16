@@ -1,3 +1,4 @@
+import type { AiStatus } from '@/domain/ai';
 import type { AssetManifest } from '@/domain/assets';
 import type { BattleInputAccepted, BattleInputDraft, BattleMessage } from '@/domain/battle';
 import type { ActionAccepted, ActionDraft } from '@/domain/actions';
@@ -43,6 +44,8 @@ export interface ApiPort {
   /** Read-only codex (design/27): discovered entries only. Never changes state. */
   getCodexIndex(): Promise<CodexIndex>;
   getCodexTable(table: CodexTableId): Promise<CodexTable>;
+  /** Read-only AI health (design/15); old servers answer 404 → `ApiError`. */
+  getAiStatus(): Promise<AiStatus>;
   submitBattleInput(
     battleId: number,
     input: BattleInputDraft,

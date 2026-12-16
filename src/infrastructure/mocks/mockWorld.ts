@@ -17,6 +17,7 @@ import { advanceWorld, contributeEvent } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
 import { activeSpecials, advanceDiscovery, investigate, offerSpecial } from './discovery';
+import type { AiState, AiStatus } from '@/domain/ai';
 import type { ClassOffer } from '@/domain/dialogue';
 import type { SpecialAction } from '@/domain/specialActions';
 import { mockCodexRev } from './codex';
@@ -95,6 +96,8 @@ export class MockWorld {
   private readonly slotLimit: number;
   private scenario: Scenario;
   private readonly ctx: Ctx;
+  /** AI health shown in the snapshot; `off` = field omitted (old-server shape). */
+  private ai: AiState = { mode: 'off', degraded: false };
 
   constructor(options: MockWorldOptions = {}) {
     this.now = options.now ?? Date.now;
@@ -111,8 +114,23 @@ export class MockWorld {
     return this.ctx.state.events;
   }
 
+  /** Test/dev switch for the PHASE 3 `ai` field and `GET /api/ai/status` (no AI runs in the mock). */
+  setAi(ai: AiState): void {
+    this.ai = { ...ai };
+  }
+
+  aiStatus(): AiStatus {
+    return {
+      mode: this.ai.mode,
+      breaker: this.ai.degraded ? 'open' : 'closed',
+      budget: { used: 0, limit: 0 },
+      by_layer: {},
+    };
+  }
+
   /** Back to the starting state; a scenario name switches the starting character for the next resets too. */
   reset(scenario?: Scenario): void {
+    this.ai = { mode: 'off', degraded: false };
     if (scenario) this.scenario = scenario;
     this.ctx.state = this.newState();
     this.ctx.state.clock = this.ctx.gameSeconds;
@@ -320,6 +338,7 @@ export class MockWorld {
       shop: atShop(this.ctx) ? structuredClone(MOCK_SHOP) : null,
       ...(atTavern(this.ctx) ? { tavern: tavernView(s) } : {}),
       ...(npcsHere(this.ctx).length > 0 ? { npcs_here: npcsHere(this.ctx) } : {}),
+      ...(this.ai.mode !== 'off' || this.ai.degraded ? { ai: { ...this.ai } } : {}),
       ...(s.p2.offers.length > 0 ? { class_offers: structuredClone(s.p2.offers) } : {}),
       ...(s.discovery.hint ? { exploration: { hint: { ...s.discovery.hint } } } : {}),
       ...(activeSpecials(s).length > 0
