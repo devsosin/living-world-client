@@ -503,14 +503,19 @@ describe('runImport', () => {
 
 describe('scenes group (CLT-121)', () => {
   it('lists only scene webp files that exist under outDir', async () => {
-    const { sceneManifest, SCENE_IDS, SCENE_SIZE } = await import('./import-scenes.mjs');
+    const { sceneManifest, sceneDefOf, unknownScenes } = await import('./import-scenes.mjs');
+    const def = sceneDefOf({
+      groups: { scenes: { size: [1280, 720], entries: [{ id: 'scene_a' }, { id: 'scene_b' }] } },
+    });
     const dir = mkdtempSync(join(tmpdir(), 'scenes-'));
     try {
       mkdirSync(join(dir, 'scenes'), { recursive: true });
-      writeFileSync(join(dir, 'scenes', `${SCENE_IDS[0]}.webp`), 'x');
-      expect(sceneManifest(dir)).toEqual({
-        [SCENE_IDS[0]]: { src: `scenes/${SCENE_IDS[0]}.webp`, size: SCENE_SIZE },
+      writeFileSync(join(dir, 'scenes', `${def.ids[0]}.webp`), 'x');
+      expect(sceneManifest(dir, def)).toEqual({
+        scene_a: { src: 'scenes/scene_a.webp', size: [1280, 720] },
       });
+      expect(() => sceneDefOf({ groups: {} })).toThrow('no "scenes" group');
+      expect(unknownScenes(join(dir, 'none'), def.ids)).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true });
     }

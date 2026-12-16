@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argv, env, exit } from 'node:process';
 import { pathToFileURL } from 'node:url';
-import { sceneManifest } from './import-scenes.mjs';
+import { SCENE_GROUP, sceneDefOf, sceneManifest } from './import-scenes.mjs';
 import { decodePng, encodeIndexedPng, encodePng } from './png.mjs';
 import {
   binarizeAlpha,
@@ -29,15 +29,23 @@ const SPRITE_GROUPS = [
   'weapons',
   'mercenaries',
 ];
-/** Groups imported by import-scenes.mjs (webp, not in assets.json); the PNG importer ignores them. */
-const SCENE_GROUP = 'scenes';
 const FPS = { idle: 6, move: 8, attack: 10, hit: 8, death: 6, cast: 10 };
 const LOOP = new Set(['idle', 'move']);
+
+/** The `scenes` group when the docs checkout has it; an older checkout just lists no scenes here. */
+function sceneDefIfAny(def) {
+  try {
+    return sceneDefOf(def);
+  } catch {
+    return null;
+  }
+}
 
 /** Flattens assets.json into [{group,id,size,out,kind,...}] with the expected output size per file. */
 export function listAssets(def) {
   const list = [];
   for (const [group, g] of Object.entries(def.groups)) {
+    if (group === SCENE_GROUP) continue; // webp backgrounds: import-scenes.mjs
     for (const e of g.entries) {
       const a = { group, id: e.id, kind: g.kind, hashed: false, plain: false };
       if (g.kind === 'sheet' || g.kind === 'overlay') {
@@ -116,7 +124,7 @@ export function packAtlas(frames, [fw, fh]) {
 const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 
 /** Builds manifest.json content from the files that exist under outDir plus the packed icon atlases. */
-export function buildManifest(assets, outDir, hasPalette, atlases = {}) {
+export function buildManifest(assets, outDir, hasPalette, atlases = {}, sceneDef = null) {
   const m = { version: 1, scale: { art_px_per_map_unit: 16 } };
   if (hasPalette) m.palette = 'palette/living-world-32.gpl';
   m.sprites = Object.fromEntries(SPRITE_GROUPS.map((g) => [g, {}]));
@@ -126,7 +134,7 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}) {
   m.tiles = {};
   m.banners = {};
   m.battlefields = {};
-  m.scenes = sceneManifest(outDir);
+  m.scenes = sceneDef ? sceneManifest(outDir, sceneDef) : {};
   m.fallbacks = {
     items: {
       consumable: 'item_generic_consumable',
@@ -383,7 +391,7 @@ export function runImport(opts) {
     for (const [id, h] of created) log(`  ${id} -> ${h}`);
   }
   const hasPalette = existsSync(join(outDir, 'palette/living-world-32.gpl'));
-  const manifest = buildManifest(assets, outDir, hasPalette, atlases);
+  const manifest = buildManifest(assets, outDir, hasPalette, atlases, sceneDefIfAny(def));
   if (!opts.dryRun) {
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
