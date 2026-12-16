@@ -1,7 +1,7 @@
 import type { NearbyEntry } from '@/domain/nearby';
 import { attitudeLabel, nearbyKindLabel } from '@/domain/nearby';
 import { directionText, entryTitle } from '@/domain/nearbyView';
-import { kindIcon } from '@/ui/common/nearbyTone';
+import { NearbyIcon } from '@/ui/common/NearbyIcon';
 
 /**
  * One marker on a scene: kind icon on a round plate, near ones larger. Hostile markers get a red triangle edge and a
@@ -28,7 +28,7 @@ export function SceneMarker({
 }) {
   const near = entry.tier === 'near';
   const hostile = entry.attitude === 'hostile';
-  const size = near ? 'h-9 w-9 text-xl' : 'h-7 w-7 text-base';
+  const size = near ? 'h-11 w-11 text-xl' : 'h-9 w-9 text-base';
   return (
     <button
       type="button"
@@ -51,7 +51,7 @@ export function SceneMarker({
               : 'border-neutral-200/70'
         } ${highlighted ? 'ring-2 ring-amber-300' : ''}`}
       >
-        {kindIcon(entry.kind)}
+        <NearbyIcon kind={entry.kind} />
         {hostile && (
           <span className="absolute -top-1.5 -right-1.5 text-[10px] leading-none text-red-400">
             ▲
