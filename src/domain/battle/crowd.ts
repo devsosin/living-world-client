@@ -1,7 +1,15 @@
 import type { EntityId } from '../types';
 import { EFFECT_WINDOW_MS, SKILL_BUBBLE_MS } from './animation';
 import { FRAME_BUFFER_SIZE, TickClock } from './timeline';
-import { UNIT_STATES, type BattleFrame, type BattleStartInfo, type UnitState } from './types';
+import { DELTA_POSITION_SCALE } from './delta';
+import {
+  UNIT_STATES,
+  type BattleDelta,
+  type BattleFrame,
+  type BattleStartInfo,
+  type FrameEvent,
+  type UnitState,
+} from './types';
 
 /**
  * Typed-array view of a battle for the canvas renderer (big fights: hundreds of units). It holds
@@ -62,6 +70,19 @@ function emptySnap(n: number, tick: number): Snap {
     mp: new Int32Array(n),
     state: new Uint8Array(n),
     cooling: new Uint8Array(n),
+  };
+}
+
+function copySnap(prev: Snap, tick: number): Snap {
+  return {
+    tick,
+    present: prev.present.slice(),
+    x: prev.x.slice(),
+    y: prev.y.slice(),
+    hp: prev.hp.slice(),
+    mp: prev.mp.slice(),
+    state: prev.state.slice(),
+    cooling: prev.cooling.slice(),
   };
 }
 
@@ -127,25 +148,62 @@ export class CrowdTimeline {
         this.stateSince[i] = !prev && code === DEFEATED ? -Infinity : frame.tick - 1;
       }
     }
-    for (const e of frame.events) {
+    this.recordEvents(frame.events, frame.tick);
+    this.snaps.push(snap);
+    if (this.snaps.length > FRAME_BUFFER_SIZE) this.snaps.shift();
+  }
+
+  /**
+   * Take in a compact delta straight into flat arrays: the previous snapshot is copied (a few typed-array
+   * copies) and only the changed rows are written, so a 2000-unit tick costs a memcpy plus the changes
+   * instead of rebuilding frame objects. Same rules as `ingest`; used by the replay player, which has
+   * the whole record in memory. The first delta must list every unit (a keyframe).
+   */
+  ingestDelta(delta: BattleDelta, at: number): void {
+    if (delta.tick <= this.lastTick) return;
+    const prev = this.snaps.at(-1) ?? null;
+    this.lastTick = delta.tick;
+    this.clock.push(delta.tick, at);
+    const snap = prev ? copySnap(prev, delta.tick) : emptySnap(this.size, delta.tick);
+    for (const [slot, x, y, hp, mp, code] of delta.units) {
+      if (slot < 0 || slot >= this.size) continue;
+      snap.present[slot] = 1;
+      snap.x[slot] = x / DELTA_POSITION_SCALE;
+      snap.y[slot] = y / DELTA_POSITION_SCALE;
+      snap.hp[slot] = hp;
+      snap.mp[slot] = mp;
+      // A state code from a newer server is shown as idle, like an unknown state name in a frame.
+      const state = code >= 0 && code < UNIT_STATES.length ? code : 0;
+      snap.state[slot] = state;
+      if (!prev || !prev.present[slot] || prev.state[slot] !== state)
+        this.stateSince[slot] = !prev && state === DEFEATED ? -Infinity : delta.tick - 1;
+    }
+    for (const [slot, cd] of delta.cd) {
+      if (slot >= 0 && slot < this.size) snap.cooling[slot] = cd.length > 0 ? 1 : 0;
+    }
+    this.recordEvents(delta.events, delta.tick);
+    this.snaps.push(snap);
+    if (this.snaps.length > FRAME_BUFFER_SIZE) this.snaps.shift();
+  }
+
+  private recordEvents(events: readonly FrameEvent[], tick: number): void {
+    for (const e of events) {
       if (e.type === 'unit_skill_used') {
         const user = this.slotOf.get(e.unit);
         if (user !== undefined)
-          this.skills.push({ slot: user, startTick: frame.tick - 1, skill: e.skill });
+          this.skills.push({ slot: user, startTick: tick - 1, skill: e.skill });
         continue;
       }
       if (e.type !== 'attacked' || !e.hit) continue;
       const slot = this.slotOf.get(e.target);
       if (slot === undefined) continue;
-      this.hitStart[slot] = frame.tick - 1;
-      this.hits.push({ slot, startTick: frame.tick - 1 });
-      if (e.critical) this.crits.push({ slot, startTick: frame.tick - 1, damage: e.damage });
+      this.hitStart[slot] = tick - 1;
+      this.hits.push({ slot, startTick: tick - 1 });
+      if (e.critical) this.crits.push({ slot, startTick: tick - 1, damage: e.damage });
     }
     if (this.hits.length > MAX_RECORDS) this.hits = this.hits.slice(-MAX_RECORDS);
     if (this.crits.length > MAX_RECORDS) this.crits = this.crits.slice(-MAX_RECORDS);
     if (this.skills.length > MAX_RECORDS) this.skills = this.skills.slice(-MAX_RECORDS);
-    this.snaps.push(snap);
-    if (this.snaps.length > FRAME_BUFFER_SIZE) this.snaps.shift();
   }
 
   /**
