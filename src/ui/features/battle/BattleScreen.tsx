@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
 import { battleNames, type BattleFrame, type BattleStartInfo } from '@/domain/battle';
 import type { EntityId } from '@/domain/types';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
@@ -98,8 +98,16 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
           {boss ? '던전 · 우두머리 전투' : '던전 · 전투'}
         </p>
       )}
-      <div className="relative min-h-0 flex-1 p-2">
-        <LiveField start={start} names={names} moveTarget={controls.target} onMoveTo={onMoveTo} />
+      {/* Phone: the box is as tall as the field's aspect ratio needs, so the controls sit right under
+          it (no empty band). lg and up: the field takes the free height. */}
+      <div className="relative min-h-0 p-2 max-lg:shrink-0 lg:flex-1">
+        <div
+          style={{ '--field-ar': `${start.map.width} / ${start.map.height}` } as CSSProperties}
+          data-testid="battle-field-box"
+          className="relative h-full max-lg:h-auto max-lg:[aspect-ratio:var(--field-ar)]"
+        >
+          <LiveField start={start} names={names} moveTarget={controls.target} onMoveTo={onMoveTo} />
+        </div>
         {phase === 'ended' && end && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
             <BattleResult
