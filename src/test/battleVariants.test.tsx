@@ -206,3 +206,19 @@ describe('nearby hint', () => {
     expect(screen.queryByText('특이한 개체')).not.toBeInTheDocument();
   });
 });
+
+describe('skill damage floats (#283)', () => {
+  it('a skill with damage floats its number over the target', () => {
+    const f = {
+      battle_id: 1,
+      tick: 9,
+      units: [{ id: 1000001, pos: [5, 5], hp: 10, mp: 0, cd: [], state: 'idle' }],
+      events: [
+        { type: 'skill_used', unit: 1, skill: 'fireball', target: 1000001, damage: 21 },
+        { type: 'skill_used', unit: 1, skill: 'guard' },
+      ],
+    } as unknown as BattleFrame;
+    expect(damagePops([], f, f.tick, 200).map((p) => [p.kind, p.text])).toEqual([['skill', '-21']]);
+    expect(describeFrame(start, f, names)).toEqual([]);
+  });
+});

@@ -49,7 +49,7 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
     () => battleNames(start, { playerName: snapshot?.character.name, army: snapshot?.army.units }),
     [start, snapshot?.character.name, snapshot?.army.units],
   );
-  const log = useBattleLog(start, current, names, snapshot?.catalog?.skills);
+  const log = useBattleLog(start, current, names);
   // Keep the text log once the battle ends: the play log's summary line expands to it.
   useEffect(() => {
     if (phase === 'ended') saveBattleLog(start.battle_id, log);
@@ -140,11 +140,7 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
       <VariantLegend start={start} names={names} traitDefs={snapshot?.catalog?.unit_traits} />
       <TameStatus />
       <UnitList start={start} frame={current} names={names} />
-      <TextLog
-        lines={log}
-        skills={snapshot?.catalog?.skills}
-        className="max-h-24 shrink-0 px-2 pb-2 lg:max-h-36"
-      />
+      <TextLog lines={log} className="max-h-24 shrink-0 px-2 pb-2 lg:max-h-36" />
     </section>
   );
 }

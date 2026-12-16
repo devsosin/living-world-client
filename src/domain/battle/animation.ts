@@ -1,6 +1,6 @@
 import type { EntityId } from '../types';
 import type { UnitAnimation } from './sprites';
-import type { BattleFrame, Vec2 } from './types';
+import type { BattleFrame, FrameEvent, Vec2 } from './types';
 
 /**
  * Animation timing from the frames the server sent. Everything here reads confirmed frames
@@ -111,12 +111,13 @@ export function hitEffects(
 }
 
 /** Which floating number a hit shows: a plain hit, a critical hit, or a miss. */
-export type PopKind = 'hit' | 'crit' | 'miss' | 'heal';
+export type PopKind = 'hit' | 'crit' | 'miss' | 'heal' | 'skill';
 
 /** The text floated over a target for one `attacked` event (never decides anything, only words the server's numbers). */
 export function popText(kind: PopKind, damage: number): string {
   if (kind === 'miss') return '빗나감';
   if (kind === 'heal') return `힐 +${damage}`;
+  if (kind === 'skill') return `-${damage}`;
   return kind === 'crit' ? `치명타 -${damage}` : `-${damage}`;
 }
 
@@ -139,6 +140,30 @@ export const MAX_POPS = 16;
 /** `dx` of the n-th pop of a frame: 0, +0.7, -0.7, 0, ... */
 export const popOffset = (n: number): number => [0, 0.7, -0.7][n % 3]!;
 
+/**
+ * The floating number one event earns, or null: a hit, crit, miss or heal, or the damage a skill reports
+ * (`skill_used` / `unit_skill_used` with `damage` and a `target`; a skill that dealt none floats nothing).
+ */
+export function popOf(e: FrameEvent): { target: EntityId; kind: PopKind; amount: number } | null {
+  switch (e.type) {
+    case 'attacked':
+      return {
+        target: e.target,
+        kind: !e.hit ? 'miss' : e.critical ? 'crit' : 'hit',
+        amount: e.damage,
+      };
+    case 'healed':
+      return { target: e.target, kind: 'heal', amount: e.amount };
+    case 'skill_used':
+    case 'unit_skill_used':
+      return e.target !== undefined && (e.damage ?? 0) > 0
+        ? { target: e.target, kind: 'skill', amount: e.damage! }
+        : null;
+    default:
+      return null;
+  }
+}
+
 /** Floating texts (hit damage, crit, miss) of the recent frames still within the effect window, newest `MAX_POPS`. */
 export function damagePops(
   history: readonly BattleFrame[],
@@ -152,15 +177,14 @@ export function damagePops(
     if (ms >= EFFECT_WINDOW_MS) continue;
     let n = 0;
     f.events.forEach((e, i) => {
-      if (e.type !== 'attacked' && e.type !== 'healed') return;
-      const pos = f.units.find((u) => u.id === e.target)?.pos;
+      const pop = popOf(e);
+      if (!pop) return;
+      const pos = f.units.find((u) => u.id === pop.target)?.pos;
       if (!pos) return;
-      const kind: PopKind =
-        e.type === 'healed' ? 'heal' : !e.hit ? 'miss' : e.critical ? 'crit' : 'hit';
-      const amount = e.type === 'healed' ? e.amount : e.damage;
+      const { kind, amount } = pop;
       out.push({
-        key: `${f.tick}:${i}:${e.target}`,
-        target: e.target,
+        key: `${f.tick}:${i}:${pop.target}`,
+        target: pop.target,
         pos,
         kind,
         text: popText(kind, amount),

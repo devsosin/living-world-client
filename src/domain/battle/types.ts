@@ -100,9 +100,17 @@ export type FrameEvent =
   | { type: 'defeated'; unit: EntityId }
   /** Healing the server confirmed: `amount` is the HP actually gained (capped at max), `target_hp` the HP after. */
   | { type: 'healed'; unit: EntityId; target: EntityId; amount: number; target_hp: number }
-  | { type: 'skill_used'; unit: EntityId; skill: string; target?: EntityId }
+  /** `damage`: what the skill dealt to `target` (floating number); absent when it dealt none. */
+  | { type: 'skill_used'; unit: EntityId; skill: string; target?: EntityId; damage?: number }
   /** A tamed monster's signature skill fired by itself (D-044 B); not a player command. */
-  | { type: 'unit_skill_used'; unit: EntityId; skill: string; target?: EntityId; tick: Tick }
+  | {
+      type: 'unit_skill_used';
+      unit: EntityId;
+      skill: string;
+      target?: EntityId;
+      tick: Tick;
+      damage?: number;
+    }
   | { type: 'tame_attempted'; unit: EntityId; target: EntityId; success: boolean };
 
 export interface BattleFrame {
@@ -205,7 +213,5 @@ export interface BattleEnd {
 /** One readable line of a battle's text log (built from frame events on the client). */
 export interface LogLine {
   tick: number;
-  /** Fallback text; a skill line is re-rendered with `lineText` so a late `skill_seen` can name the skill. */
   text: string;
-  skill?: { id: string; head: string; tail: string; first: boolean };
 }

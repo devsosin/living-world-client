@@ -8,6 +8,7 @@ const STYLE: Record<PopKind, { size: number; weight: 'normal' | 'bold'; classNam
   crit: { size: 1, weight: 'bold', className: 'fill-amber-300' },
   miss: { size: 0.7, weight: 'normal', className: 'fill-neutral-300' },
   heal: { size: 0.8, weight: 'bold', className: 'fill-emerald-300' },
+  skill: { size: 0.9, weight: 'bold', className: 'fill-sky-300' },
 };
 
 /**
