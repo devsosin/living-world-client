@@ -1,5 +1,5 @@
 import type { ActionId } from './actions';
-import type { DialogueLine, NpcHere } from './dialogue';
+import type { DialogueLine, NpcHere, OpenDialogue } from './dialogue';
 import type { WorldEvent } from './events';
 
 /** The conversation on screen: every line so far and the newest one (the only one with choices). */
@@ -25,6 +25,12 @@ export interface DialogueViewOptions {
   sessionSeq: number;
   /** Highest `dialogue_ended` seq the player already closed. */
   dismissedSeq: number;
+  /**
+   * `snapshot.dialogue`: the talk the server holds open right now. When the event log has no line of it
+   * (a reload that did not page back far enough), or the log's newest talk is another one, it stands in as the
+   * one visible line, so the panel comes back; the log wins whenever it knows the talk.
+   */
+  open?: OpenDialogue | null;
 }
 
 /**
@@ -38,6 +44,19 @@ export function activeDialogue(
   log: readonly WorldEvent[],
   offered: readonly ActionId[],
   options: DialogueViewOptions = { sessionSeq: Infinity, dismissedSeq: 0 },
+): ActiveDialogue | null {
+  const fromEvents = activeFromLog(log, offered, options);
+  // The snapshot names the talk the server holds open: it takes over when the log shows none, or another one.
+  const open = options.open;
+  if (open && fromEvents?.dialogueId !== open.dialogue_id)
+    return fromSnapshot(log, offered, open) ?? fromEvents;
+  return fromEvents;
+}
+
+function activeFromLog(
+  log: readonly WorldEvent[],
+  offered: readonly ActionId[],
+  options: DialogueViewOptions,
 ): ActiveDialogue | null {
   const lastLine = log.findLast((e) => e.kind === 'dialogue_line');
   if (!lastLine || lastLine.kind !== 'dialogue_line') return null;
@@ -60,6 +79,25 @@ export function activeDialogue(
   }
   if (!offered.includes('dialogue_choose') && !offered.includes('dialogue_end')) return null;
   return { ...base, finished: false };
+}
+
+/** The open talk of the snapshot, for a log that holds no line of it. Only while the server still offers an answer. */
+function fromSnapshot(
+  log: readonly WorldEvent[],
+  offered: readonly ActionId[],
+  open: OpenDialogue | null | undefined,
+): ActiveDialogue | null {
+  if (!open) return null;
+  if (!offered.includes('dialogue_choose') && !offered.includes('dialogue_end')) return null;
+  if (log.some((e) => e.kind === 'dialogue_ended' && e.payload.dialogue_id === open.dialogue_id))
+    return null;
+  return {
+    dialogueId: open.dialogue_id,
+    npcId: open.npc_id,
+    lines: [open],
+    current: open,
+    finished: false,
+  };
 }
 
 /** Name to show for the speaker; an NPC that left the snapshot falls back to a plain word. */

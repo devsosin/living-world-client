@@ -63,6 +63,56 @@ describe('activeDialogue (design/15)', () => {
   });
 });
 
+describe('activeDialogue from the snapshot (CLT-147, #247)', () => {
+  const open = ['dialogue_choose', 'dialogue_end'] as const;
+  const snap = {
+    dialogue_id: 'dlg_7',
+    npc_id: 'class_instructor',
+    line: { text: '모험가인가.', source: 'template' },
+    choices: [{ choice_id: 'bye', label: '그럼 이만.' }],
+  };
+
+  it('brings the open talk back when the log holds no line of it', () => {
+    const d = activeDialogue([], open, { sessionSeq: 5, dismissedSeq: 0, open: snap });
+    expect(d).toMatchObject({ dialogueId: 'dlg_7', finished: false });
+    expect(d?.current.line.text).toBe('모험가인가.');
+  });
+
+  it('stays closed when the server offers no answer, or the log shows the talk ended', () => {
+    expect(
+      activeDialogue([], ['talk_npc'], { sessionSeq: 5, dismissedSeq: 0, open: snap }),
+    ).toBeNull();
+    expect(
+      activeDialogue([ended(3, 'dlg_7', 'left')], open, {
+        sessionSeq: 5,
+        dismissedSeq: 0,
+        open: snap,
+      }),
+    ).toBeNull();
+    expect(activeDialogue([], open, { sessionSeq: 5, dismissedSeq: 0, open: null })).toBeNull();
+  });
+
+  it('takes over from an older, finished talk in the log', () => {
+    const d = activeDialogue([line(1, 'old'), ended(2, 'old', 'left')], open, {
+      sessionSeq: 0,
+      dismissedSeq: 0,
+      open: snap,
+    });
+    expect(d?.dialogueId).toBe('dlg_7');
+  });
+
+  it('the event log wins when it knows the talk', () => {
+    const d = activeDialogue([line(1, 'dlg_7'), line(2, 'dlg_7')], open, {
+      sessionSeq: 0,
+      dismissedSeq: 0,
+      open: snap,
+    });
+    expect(d?.dialogueId).toBe('dlg_7');
+    expect(d?.current.line.text).toBe('line 2');
+    expect(d?.lines).toHaveLength(2);
+  });
+});
+
 describe('NPC dialogue UI (CLT-39)', () => {
   beforeEach(() => mockWorld.reset());
 
