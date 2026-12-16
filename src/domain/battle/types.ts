@@ -147,7 +147,15 @@ export type BattleMessage =
   | { kind: 'battle_snapshot'; start: BattleStartInfo; frame: BattleFrame };
 
 export type BattleResult =
-  | { type: 'victory'; experience: number; gold: number; drops: string[] }
+  | {
+      type: 'victory';
+      /** Total, already including `boss_experience`. */
+      experience: number;
+      /** Part of `experience` from a dungeon boss kill (server omits it when 0). */
+      boss_experience?: number;
+      gold: number;
+      drops: string[];
+    }
   | {
       type: 'defeat';
       hp_recovery_ratio: number;

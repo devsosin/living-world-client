@@ -1,3 +1,4 @@
+import { JobIcon } from '@/ui/common/JobIcon';
 import { characterStatus, positionLabel } from '@/domain/characterView';
 import { jobLabel } from '@/domain/labels';
 import { shownVitals } from '@/domain/rest';
@@ -54,7 +55,7 @@ export function CharacterPanel() {
       <header>
         <h2 className="text-lg font-semibold">{c.name}</h2>
         <p className="text-sm text-neutral-400">
-          Lv.{c.level} {jobLabel(c.job)} · {characterStatus(data)}
+          Lv.{c.level} <JobIcon job={c.job} /> {jobLabel(c.job)} · {characterStatus(data)}
         </p>
       </header>
       <div className="flex flex-col gap-1">
