@@ -4,6 +4,8 @@ import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
 import { battleStore } from '@/state/battleStore';
 import { createWrapper } from '@/test/queryWrapper';
+import userEvent from '@testing-library/user-event';
+import { CANCEL_CONFIRM_MS } from '@/ui/common/CancelMoveButton';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 
 /** jsdom has no layout: an identity screen matrix makes client coordinates = map coordinates. */
@@ -180,6 +182,47 @@ describe('map move flow: select → preview → confirm', () => {
     expect(await screen.findByText('길이 막혔다')).toBeInTheDocument();
     await svg();
   });
+});
+
+describe('cancel move on the map (CLT-119)', () => {
+  const startMove = () =>
+    mockWorld.submit({
+      action_id: 'move_to_location',
+      target_id: 'north_forest',
+      expected_state_version: mockWorld.snapshot().state_version,
+      idempotency_key: `cm-${Math.random()}`,
+    });
+
+  it('is absent while standing, and needs a second tap while moving', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderMap();
+    await svg();
+    expect(screen.queryByRole('button', { name: '이동 취소' })).toBeNull();
+    startMove();
+    await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
+    await user.click(await screen.findByRole('button', { name: '이동 취소' }));
+    expect(mockWorld.snapshot().movement).not.toBeNull();
+    await user.click(await screen.findByRole('button', { name: '정말 취소?' }));
+    await waitFor(() => expect(mockWorld.snapshot().movement).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: '이동 취소' })).toBeNull());
+  });
+
+  it('the armed cancel reverts after 3 s without a second tap', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderMap();
+    await svg();
+    startMove();
+    await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
+    await user.click(await screen.findByRole('button', { name: '이동 취소' }));
+    await screen.findByRole('button', { name: '정말 취소?' });
+    await waitFor(
+      () => expect(screen.getByRole('button', { name: '이동 취소' })).toBeInTheDocument(),
+      {
+        timeout: CANCEL_CONFIRM_MS + 1500,
+      },
+    );
+    expect(mockWorld.snapshot().movement).not.toBeNull();
+  }, 10_000);
 });
 
 describe('map move flow enablement', () => {
