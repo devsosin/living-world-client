@@ -344,7 +344,6 @@ export class MockWorld {
       req.choice ?? null,
       req.filter ?? null,
       req.formation ?? null,
-      req.dialogue_id ?? null,
       req.choice_id ?? null,
       req.expected_state_version,
     ]);
@@ -458,9 +457,9 @@ export class MockWorld {
       case 'talk_npc':
         return talkNpc(this.ctx, req.target_id);
       case 'dialogue_choose':
-        return dialogueChoose(this.ctx, req.dialogue_id, req.choice_id);
+        return dialogueChoose(this.ctx, req.target_id, req.choice_id);
       case 'dialogue_end':
-        return dialogueEnd(this.ctx, req.dialogue_id);
+        return dialogueEnd(this.ctx, req.target_id);
       case 'investigate_sign':
         return investigate(this.ctx, req.target_id);
     }

@@ -13,109 +13,126 @@ function setup() {
       idempotency_key: `k-${(n += 1)}`,
     }).body;
   const last = () => world.events.at(-1)!;
-  return { world, act, last };
+  const kinds = () => world.events.map((e) => e.kind);
+  return { world, act, last, kinds };
 }
 
-describe('mock NPC dialogue (design/15)', () => {
-  it('lists the NPC at the gate and offers talk_npc, nothing else of the dialogue', () => {
+const talk = (act: ReturnType<typeof setup>['act'], npc = 'class_instructor') =>
+  act({ action_id: 'talk_npc', target_id: npc });
+const choose = (act: ReturnType<typeof setup>['act'], id: string, choice: string) =>
+  act({ action_id: 'dialogue_choose', target_id: id, choice_id: choice });
+
+describe('mock NPC dialogue (server contract, design/15)', () => {
+  it('lists the gate NPCs with the server role names and offers talk_npc only', () => {
     const { world } = setup();
     const snap = world.snapshot();
-    expect(snap.npcs_here).toEqual([
-      { npc_id: 'npc_instructor', name: '교관 한', role: 'instructor', can_talk: true },
+    expect(snap.npcs_here?.map((n) => [n.npc_id, n.role])).toEqual([
+      ['class_instructor', 'class_instructor'],
+      ['gate_captain', 'watch'],
     ]);
     expect(snap.available_actions).toContain('talk_npc');
     expect(snap.available_actions).not.toContain('dialogue_choose');
     expect(snap.class_offers).toBeUndefined();
   });
 
-  it('talk → choose → line with choices → end', () => {
-    const { world, act, last } = setup();
-    expect(act({ action_id: 'talk_npc', target_id: 'npc_instructor' }).status).toBe('accepted');
+  it('talk → choose → leaf ends with completed; dialogue events never bump state_version', () => {
+    const { world, act, last, kinds } = setup();
+    const v0 = world.snapshot().state_version;
+    expect(talk(act).status).toBe('accepted');
     const line = last();
-    expect(line.kind).toBe('dialogue_line');
-    if (line.kind !== 'dialogue_line') return;
+    if (line.kind !== 'dialogue_line') throw new Error('line expected');
+    expect(line.payload.dialogue_id).toBe('dlg_1');
     expect(line.payload.line.source).toBe('template');
-    expect(line.payload.choices.length).toBeGreaterThan(0);
-    const actions = world.snapshot().available_actions;
-    expect(actions).toContain('dialogue_choose');
-    expect(actions).not.toContain('talk_npc');
-    expect(
-      act({
-        action_id: 'dialogue_choose',
-        dialogue_id: line.payload.dialogue_id,
-        choice_id: 'ask_class',
-      }).status,
-    ).toBe('accepted');
-    const next = last();
-    expect(next.kind).toBe('dialogue_line');
-    if (next.kind !== 'dialogue_line') return;
-    expect(next.payload.ends).toBe(true);
-    expect(next.payload.choices).toEqual([]);
-    act({ action_id: 'dialogue_end', dialogue_id: line.payload.dialogue_id });
-    expect(last().kind).toBe('dialogue_ended');
-    expect(world.snapshot().available_actions).toContain('talk_npc');
+    expect(line.text).toBe('교관 하이델이 말을 건다.');
+    expect(world.snapshot().available_actions).toEqual(
+      expect.arrayContaining(['dialogue_choose', 'dialogue_end']),
+    );
+    expect(choose(act, 'dlg_1', 'about_classes').status).toBe('accepted');
+    expect(choose(act, 'dlg_1', 'bye').status).toBe('accepted');
+    expect(last()).toMatchObject({ kind: 'dialogue_ended', payload: { outcome: 'completed' } });
+    expect(kinds()).toEqual(['dialogue_line', 'dialogue_line', 'dialogue_ended']);
+    expect(world.snapshot().state_version).toBe(v0);
+    expect(world.snapshot().available_actions).not.toContain('dialogue_choose');
   });
 
-  it('rejects an unknown NPC, a wrong dialogue id and a choice the line did not offer', () => {
-    const { act } = setup();
-    expect(act({ action_id: 'talk_npc', target_id: 'npc_ghost' })).toMatchObject({
-      code: 'TARGET_NOT_FOUND',
-    });
-    act({ action_id: 'talk_npc', target_id: 'npc_instructor' });
-    expect(act({ action_id: 'talk_npc', target_id: 'npc_instructor' })).toMatchObject({
-      code: 'INVALID_ACTION',
-    });
-    expect(
-      act({ action_id: 'dialogue_choose', dialogue_id: 'dlg_999', choice_id: 'bye' }),
-    ).toMatchObject({ code: 'TARGET_NOT_FOUND' });
-    expect(
-      act({ action_id: 'dialogue_choose', dialogue_id: 'dlg_1', choice_id: 'free_text' }),
-    ).toMatchObject({ code: 'INVALID_ACTION' });
-  });
-
-  it('the instructor opens a class offer when a class is selectable', () => {
-    const { world, act, last } = setup();
+  it('a line without choices has ends: true and is followed by dialogue_ended', () => {
+    const { world, act, kinds } = setup();
     world.discoverSkill('scouting');
     world.trainWeapon('sword');
     world.trainWeapon('sword');
-    expect(world.snapshot().character.class_options?.length).toBeGreaterThan(0);
-    act({ action_id: 'talk_npc', target_id: 'npc_instructor' });
-    act({ action_id: 'dialogue_choose', dialogue_id: 'dlg_1', choice_id: 'ask_class' });
-    const offers = world.snapshot().class_offers;
-    expect(offers).toHaveLength(1);
-    expect(offers![0]).toMatchObject({ source: 'npc', from_npc_id: 'npc_instructor' });
-    expect(world.events.some((e) => e.kind === 'class_offer_available')).toBe(true);
-    expect(last().kind).toBe('dialogue_line');
+    talk(act);
+    choose(act, 'dlg_1', 'about_classes');
+    const classes = world.events.at(-1)!;
+    if (classes.kind !== 'dialogue_line') throw new Error('line expected');
+    // A class the character can take now is an action-bound choice, same name as the server fixture.
+    expect(classes.payload.choices.map((c) => c.choice_id)).toContain('pick_warrior');
+    expect(choose(act, 'dlg_1', 'pick_warrior').status).toBe('accepted');
+    expect(world.snapshot().character.job).toBe('warrior');
+    const tail = world.events.slice(-3).map((e) => e.kind);
+    expect(tail).toEqual(['class_chosen', 'dialogue_line', 'dialogue_ended']);
+    const final = world.events.at(-2)!;
+    if (final.kind !== 'dialogue_line') throw new Error('line expected');
+    expect(final.payload).toMatchObject({ ends: true, choices: [] });
+    expect(kinds().filter((k) => k === 'dialogue_ended')).toHaveLength(1);
+  });
+
+  it('dialogue_end closes with left and repeating it adds no event', () => {
+    const { world, act, last } = setup();
+    talk(act);
+    expect(act({ action_id: 'dialogue_end', target_id: 'dlg_1' }).status).toBe('accepted');
+    expect(last()).toMatchObject({ kind: 'dialogue_ended', payload: { outcome: 'left' } });
+    const n = world.events.length;
+    expect(act({ action_id: 'dialogue_end', target_id: 'dlg_1' }).status).toBe('accepted');
+    expect(world.events).toHaveLength(n);
+  });
+
+  it('a new talk closes the open one as interrupted', () => {
+    const { act, world } = setup();
+    talk(act);
+    talk(act, 'gate_captain');
+    expect(world.events.map((e) => e.kind)).toEqual([
+      'dialogue_line',
+      'dialogue_ended',
+      'dialogue_line',
+    ]);
+    expect(world.events[1]).toMatchObject({ payload: { outcome: 'interrupted' } });
+  });
+
+  it('error codes: NOT_AT_NPC, TARGET_NOT_FOUND, INVALID_ACTION', () => {
+    const { act } = setup();
+    expect(talk(act, 'forest_herbalist')).toMatchObject({ code: 'NOT_AT_NPC' });
+    expect(talk(act, 'nobody')).toMatchObject({ code: 'TARGET_NOT_FOUND' });
+    talk(act);
+    expect(choose(act, 'dlg_999', 'bye')).toMatchObject({ code: 'TARGET_NOT_FOUND' });
+    expect(choose(act, 'dlg_1', 'free_text')).toMatchObject({ code: 'INVALID_ACTION' });
+    expect(act({ action_id: 'dialogue_end', target_id: 'dlg_999' })).toMatchObject({
+      code: 'TARGET_NOT_FOUND',
+    });
   });
 });
 
-describe('mock class offers (design/15, D-113)', () => {
-  it('has no expiry: it stays across a long wait and only the server withdraws it', () => {
+describe('mock class offers (contract only, server state logic comes later)', () => {
+  it('has no expiry: it stays until the server withdraws it', () => {
     const { world } = setup();
     const id = world.offerClass('warrior');
-    const ev = world.events.at(-1)!;
-    expect(ev).toMatchObject({
+    expect(id).toBe('offer_realization_warrior');
+    expect(world.events.at(-1)).toMatchObject({
       kind: 'class_offer_available',
       text: '전직이 가능합니다.',
-      payload: {
-        offer_id: id,
-        class_id: 'warrior',
-        source: 'realization',
-        source_kind: 'template',
-      },
+      payload: { class_id: 'warrior', source: 'realization', source_kind: 'template' },
     });
     expect(world.snapshot().class_offers).toHaveLength(1);
-    expect(world.snapshot().available_actions).toContain('choose_class');
     expect(world.withdrawClassOffer(id)).toBe(true);
     expect(world.events.at(-1)).toMatchObject({
       kind: 'class_offer_withdrawn',
+      text: '제안이 사라졌다.',
       payload: { offer_id: id },
     });
     expect(world.snapshot().class_offers).toBeUndefined();
     expect(world.withdrawClassOffer(id)).toBe(false);
   });
 
-  it('choosing the offered class works and withdraws the offers', () => {
+  it('choosing the offered class (assumed: choose_class + class_id) withdraws the offers', () => {
     const { world, act } = setup();
     world.offerClass('warrior');
     expect(act({ action_id: 'choose_class', target_id: 'warrior' }).status).toBe('accepted');
@@ -129,16 +146,15 @@ describe('dialogue wire decoding', () => {
   it('every mock event and the snapshot decode', () => {
     const { world, act } = setup();
     world.offerClass('warrior');
-    act({ action_id: 'talk_npc', target_id: 'npc_instructor' });
-    act({ action_id: 'dialogue_end', dialogue_id: 'dlg_1' });
-    world.withdrawClassOffer('offer_1');
+    talk(act);
+    act({ action_id: 'dialogue_end', target_id: 'dlg_1' });
+    world.withdrawClassOffer('offer_realization_warrior');
     for (const e of world.events) expect(decodeServerMessage(JSON.stringify(e)).type).toBe('event');
-    expect(decodeSnapshot(JSON.parse(JSON.stringify(world.snapshot()))).npcs_here).toHaveLength(1);
+    expect(decodeSnapshot(JSON.parse(JSON.stringify(world.snapshot()))).npcs_here).toHaveLength(2);
   });
 
   it('an old server without the fields: no NPCs, no offers', () => {
-    const snap = world0();
-    const old: Record<string, unknown> = { ...snap };
+    const old: Record<string, unknown> = { ...world0() };
     delete old.npcs_here;
     delete old.class_offers;
     const decoded = decodeSnapshot(old);
@@ -158,7 +174,7 @@ describe('dialogue wire decoding', () => {
     expect(() => decodeSnapshot({ ...snap, npcs_here: 'no' })).toThrow();
   });
 
-  it('drops dialogue frames missing what the panel needs', () => {
+  it('drops dialogue frames missing what the panel needs; an outcome is optional', () => {
     const base = { seq: 1, state_version: 2, text: 't' };
     expect(
       decodeEvent({
@@ -174,7 +190,7 @@ describe('dialogue wire decoding', () => {
     ).toBeNull();
     expect(decodeEvent({ ...base, kind: 'dialogue_ended', payload: {} })).toBeNull();
     expect(
-      decodeEvent({ ...base, kind: 'class_offer_withdrawn', payload: { offer_id: 'o' } }),
+      decodeEvent({ seq: 1, text: '', kind: 'dialogue_ended', payload: { dialogue_id: 'd' } }),
     ).not.toBeNull();
   });
 });

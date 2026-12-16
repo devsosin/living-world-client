@@ -24,9 +24,10 @@ export interface P2State {
   /** The open NPC conversation, if any (design/15). */
   dialogue: MockDialogue | null;
   dialogueSeq: number;
+  /** Ids of conversations already closed (a repeated `dialogue_end` gets the same answer). */
+  closedDialogues: string[];
   /** Open class offers (no expiry). */
   offers: ClassOffer[];
-  offerSeq: number;
 }
 
 export function createP2(scenario: Scenario): P2State {
@@ -39,8 +40,8 @@ export function createP2(scenario: Scenario): P2State {
     cooldowns: {},
     dialogue: null,
     dialogueSeq: 0,
+    closedDialogues: [],
     offers: [],
-    offerSeq: 0,
   };
 }
 
