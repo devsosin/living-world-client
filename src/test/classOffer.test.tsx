@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { classCandidates } from '@/domain/dialogue';
+import { classCandidates, offerSourceLabel, type ClassOffer } from '@/domain/dialogue';
+import fixtureOffers from '@/infrastructure/mocks/phase2/fixtures/dialogue/class_offers.json';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
@@ -18,6 +19,17 @@ describe('classCandidates', () => {
     expect(rows.map((r) => r.job)).toEqual(['warrior', 'mage', 'rogue']);
     expect(rows[0]?.offer?.offer_id).toBe('o1');
     expect(rows[1]?.offer).toBeUndefined();
+  });
+});
+
+describe('server fixture class_offers (SRV-171)', () => {
+  it('become one row each with their source label', () => {
+    const rows = classCandidates([], fixtureOffers as ClassOffer[]);
+    expect(rows.map((r) => r.job)).toEqual(['warrior', 'merchant']);
+    expect(rows.map((r) => offerSourceLabel(r.offer!.source))).toEqual([
+      '직업 NPC의 제안',
+      '스스로 깨달음',
+    ]);
   });
 });
 
