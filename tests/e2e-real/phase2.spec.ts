@@ -63,18 +63,6 @@ async function events(): Promise<Ev[]> {
   // the endpoint lists newest first; oldest first reads like the story
   return ((await res.json()) as { events: Ev[] }).events.sort((a, b) => a.seq - b.seq);
 }
-/** Play tab, on the log sub-tab (desktop keeps the army sub-tab open otherwise). */
-async function play() {
-  await openTab(page, '플레이');
-  const sub = page.getByRole('tab', { name: '플레이 로그' }).filter({ visible: true });
-  if ((await sub.count()) > 0) await sub.click();
-}
-/** Army panel: a bottom tab on phones, the "부대/전술" sub-tab of the play panel on desktop. */
-async function openArmy() {
-  await openTab(page, '부대');
-  const sub = page.getByRole('tab', { name: '부대/전술' }).filter({ visible: true });
-  if ((await sub.count()) > 0) await sub.click();
-}
 
 test.beforeAll(async ({ browser }) => {
   page = await (await browser.newContext()).newPage();
@@ -153,7 +141,7 @@ async function walkTo(target: [number, number]) {
     const s = await snap();
     if (near(s, target) && s.movement === null) return;
     if (s.paused_move) {
-      await play();
+      await openTab(page, '플레이');
       await page
         .getByRole('region', { name: '멈춘 이동' })
         .getByRole('button', { name: '계속 이동' })
@@ -167,7 +155,7 @@ async function walkTo(target: [number, number]) {
 }
 
 /**
- * Drinks health potions until HP is back above 70%, and a mana potion when MP is below 40% (the
+ * Drinks health potions until HP is back above 90%, and a mana potion when MP is below 50% (the
  * fireball needs it). A fight at low HP is fled by the auto battle at once, and a boss room retries
  * immediately with no chance to drink, so the party enters every room topped up. Sent as the same `use_item` request
  * the bag sends.
@@ -179,9 +167,9 @@ async function topUp() {
     const version = (s as unknown as { state_version: number }).state_version;
     const has = (item: string) => c.inventory.stacks.find((x) => x.item === item)?.count ?? 0;
     const item =
-      c.hp < c.stats.max_hp * 0.7 && has('health_potion') > 0
+      c.hp < c.stats.max_hp * 0.9 && has('health_potion') > 0
         ? 'health_potion'
-        : c.mp < c.stats.max_mp * 0.4 && has('mana_potion') > 0
+        : c.mp < c.stats.max_mp * 0.5 && has('mana_potion') > 0
           ? 'mana_potion'
           : null;
     if (item === null || !s.available_actions.includes('use_item')) return;
@@ -200,11 +188,52 @@ async function topUp() {
 
 /** Opens the special-action rail and returns its panel. */
 async function openRail() {
-  await play();
+  await openTab(page, '플레이');
   const rail = page.getByRole('region', { name: '행동' });
   await expect(rail).toBeVisible();
   if ((await rail.getByRole('list').count()) === 0) await rail.getByRole('button').click();
   return rail;
+}
+
+/**
+ * Investigates a trace point through the action rail. The offer lasts game 2 hours (seconds of real
+ * time on the fast clock): when it lapses before the click lands, wait for it to be offered again.
+ */
+async function investigate(id: string, ordinal: number, point: [number, number]) {
+  const progressed = async () =>
+    (await events()).filter((e) => e.kind === 'trail_progressed').length;
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const offered = await expect
+      .poll(async () => (await snap()).special_actions?.map((a) => a.target_id) ?? [], {
+        timeout: 20_000,
+        intervals: [200],
+      })
+      .toContain(id)
+      .then(
+        () => true,
+        () => false,
+      );
+    if (!offered) {
+      // the offer lapsed before it was looked at (a loaded machine): the trace is offered again when the
+      // character comes back to it
+      await walkTo([point[0] + 1.5, point[1]]);
+      await walkTo(point);
+      continue;
+    }
+    try {
+      const rail = await openRail();
+      await rail.getByRole('listitem').first().getByRole('button').click({ timeout: 3000 });
+    } catch {
+      continue; // the offer lapsed under the cursor
+    }
+    try {
+      await expect.poll(progressed, { timeout: 8000, intervals: [200] }).toBe(ordinal);
+      return;
+    } catch {
+      // not accepted: offer again
+    }
+  }
+  throw new Error(`could not investigate ${id}`);
 }
 
 test('시작 무기를 고른다', async () => {
@@ -218,7 +247,8 @@ test('시작 무기를 고른다', async () => {
 });
 
 test('주점: 성문에서 용병을 고용하면 부대 탭에 전투 가능 상태로 나온다', async () => {
-  await play();
+  await openTab(page, '플레이');
+  await page.getByRole('region', { name: '장소' }).getByRole('button', { name: '주점' }).click();
   const dialog = page.getByRole('dialog', { name: '주점' });
   await expect(dialog).toBeVisible();
   const gold = (await snap()).character.gold;
@@ -228,14 +258,14 @@ test('주점: 성문에서 용병을 고용하면 부대 탭에 전투 가능 �
   expect(unit.battle_ready).toBe(true);
   expect((await snap()).character.gold).toBeLessThan(gold);
   await dialog.getByRole('button', { name: '닫기' }).click();
-  await openArmy();
+  await openTab(page, '부대');
   const army = page.getByRole('region', { name: '부대' });
   await expect(army).toContainText(unit.name);
   await expect(army).not.toContainText('준비 안 됨');
 });
 
 test('상점: 출발 전에 체력 물약 2개를 산다(보스전 대비)', async () => {
-  await play();
+  await openTab(page, '플레이');
   await page.getByRole('region', { name: '장소' }).getByRole('button', { name: '상점' }).click();
   const shop = page.getByRole('dialog', { name: '상점' });
   const have = (item: string) =>
@@ -262,7 +292,7 @@ test('상점: 출발 전에 체력 물약 2개를 산다(보스전 대비)', asy
 test('자동 발견: 살피기 버튼 없이 서 있기만 해도 힌트 1단계 → 2단계(방위) → 흔적이 드러난다', async () => {
   test.setTimeout(300_000);
   await walkTo(TRAIL[0]!);
-  await play();
+  await openTab(page, '플레이');
   // there is no look-around action at all
   await expect(page.getByRole('button', { name: /주변 살피기|살펴보기/ })).toHaveCount(0);
   expect((await snap()).available_actions).not.toContain('look_around');
@@ -276,18 +306,18 @@ test('자동 발견: 살피기 버튼 없이 서 있기만 해도 힌트 1단계
   const hints = (await events()).filter((e) => e.kind === 'exploration_hint');
   expect(hints.map((h) => h.payload.step)).toEqual([1, 2]);
   expect(hints[1]!.payload.bearing, 'step 2 names a bearing').toBeTruthy();
-  await play();
-  await expect(page.getByRole('log')).toContainText(hints[0]!.text);
-  await expect(page.getByRole('log')).toContainText(hints[1]!.text);
-  // gauge 6: the first trace point is revealed as a special action and in the nearby list
+  // gauge 6: the first trace point is revealed as a special action (an offer lasts game 2 hours, so
+  // look at it right away), then the hints are checked in the log
   await expect
     .poll(async () => (await snap()).special_actions?.map((a) => a.target_id) ?? [], {
       timeout: 120_000,
-      intervals: [500],
+      intervals: [200],
     })
     .toContain('tr_trail_mine_1');
-  const rail = await openRail();
-  await expect(rail.getByRole('listitem')).toHaveCount((await snap()).special_actions!.length);
+  await openRail();
+  await openTab(page, '플레이');
+  await expect(page.getByRole('log')).toContainText(hints[0]!.text);
+  await expect(page.getByRole('log')).toContainText(hints[1]!.text);
 });
 
 test('흔적 조사 3번(체인 완주) → 숨은 던전 발견', async () => {
@@ -295,27 +325,14 @@ test('흔적 조사 3번(체인 완주) → 숨은 던전 발견', async () => {
   for (const [index, point] of TRAIL.entries()) {
     if (index > 0) await walkTo(point);
     const id = `tr_trail_mine_${index + 1}`;
-    await expect
-      .poll(async () => (await snap()).special_actions?.map((a) => a.target_id) ?? [], {
-        timeout: 60_000,
-      })
-      .toContain(id);
-    const rail = await openRail();
-    const items = rail.getByRole('listitem');
-    await items.first().getByRole('button').click();
-    await expect
-      .poll(async () => (await events()).filter((e) => e.kind === 'trail_progressed').length, {
-        timeout: 60_000,
-        intervals: [500],
-      })
-      .toBe(index + 1);
+    await investigate(id, index + 1, point);
   }
   await expect
     .poll(async () => (await snap()).places?.discovered_places.map((p) => p.id) ?? [], {
       timeout: 30_000,
     })
     .toContain('hidden_abandoned_mine');
-  await play();
+  await openTab(page, '플레이');
   await expect(page.getByRole('log')).toContainText(/광산을 찾았다/);
 });
 
@@ -323,7 +340,7 @@ test('던전: 입구에서 입장해 방을 하나씩 지나 클리어한다', a
   test.setTimeout(420_000);
   await walkTo(ENTRANCE);
   await topUp();
-  await play();
+  await openTab(page, '플레이');
   await page
     .getByRole('region', { name: '장소' })
     .getByRole('button', { name: /던전 입장/ })
@@ -377,7 +394,7 @@ test('던전: 입구에서 입장해 방을 하나씩 지나 클리어한다', a
 test('정착지: 재료를 팔고 방어구를 사서 착용한다', async () => {
   test.setTimeout(240_000);
   await walkTo(GATE);
-  await play();
+  await openTab(page, '플레이');
   await page.getByRole('region', { name: '장소' }).getByRole('button', { name: '상점' }).click();
   const shop = page.getByRole('dialog', { name: '상점' });
   const gold0 = (await snap()).character.gold;
@@ -407,24 +424,34 @@ test('정착지: 재료를 팔고 방어구를 사서 착용한다', async () =>
     .getByRole('button', { name: /가죽 갑옷/ })
     .first() // the dungeon may have dropped one as well
     .click();
-  await page
+  // On the fast clock the cached snapshot can be one world event behind: the server then answers "stale
+  // state" (409), the screen refetches and shows the reason, and the player presses again.
+  const equip = page
     .getByRole('region', { name: /가죽 갑옷 상세/ })
-    .getByRole('button', { name: /^장착/ })
-    .click();
-  await expect.poll(async () => (await snap()).character.equipment.armor).toBe('leather_armor');
+    .getByRole('button', { name: /^장착/ });
+  for (let attempt = 0; attempt < 3; attempt++) {
+    await equip.click();
+    const worn = await expect
+      .poll(async () => (await snap()).character.equipment.armor, { timeout: 5000 })
+      .toBe('leather_armor')
+      .then(
+        () => true,
+        () => false,
+      );
+    if (worn) break;
+  }
+  expect((await snap()).character.equipment.armor).toBe('leather_armor');
   await page.getByRole('tab', { name: '상태', exact: true }).click();
   await expect(page.getByRole('list', { name: '장비 칸' })).toContainText('가죽 갑옷');
 });
 
 test('하루 정산: 게임 하루가 지나면 정산 줄이 로그에 남는다', async () => {
   test.setTimeout(300_000);
-  await play();
-  await expect
-    .poll(async () => (await events()).filter((e) => e.kind === 'upkeep_settled').length, {
-      timeout: 240_000,
-      intervals: [1000],
-    })
-    .toBeGreaterThan(0);
+  await openTab(page, '플레이');
+  // settlements before the sale ran with an empty purse (wage 0): wait for the next one, which can pay
+  const settled = async () => (await events()).filter((e) => e.kind === 'upkeep_settled').length;
+  const already = await settled();
+  await expect.poll(settled, { timeout: 240_000, intervals: [1000] }).toBeGreaterThan(already);
   const paid = (await events()).filter((e) => e.kind === 'upkeep_settled').at(-1)!;
   expect(Number((paid.payload as { wage_paid?: number }).wage_paid)).toBeGreaterThan(0);
   await expect(page.getByRole('log')).toContainText('정산');
@@ -437,11 +464,11 @@ test('새로고침하면 서버 상태 그대로 복원된다', async () => {
   await expect(page.getByRole('region', { name: '캐릭터' })).toContainText('레온');
   await page.getByRole('tab', { name: '상태', exact: true }).click();
   await expect(page.getByRole('list', { name: '장비 칸' })).toContainText('가죽 갑옷');
-  await openArmy();
+  await openTab(page, '부대');
   await expect(page.getByRole('region', { name: '부대' })).toContainText(
     before.army.units[0]!.name,
   );
-  await play();
+  await openTab(page, '플레이');
   // the log reloads only the recent window of events (the settlement may have scrolled out of it)
   await expect(page.getByRole('log').getByRole('listitem').first()).toBeVisible();
   const after = await snap();

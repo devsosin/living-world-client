@@ -28,7 +28,7 @@ fi
 
 # Restart/catch-up scenario (catchup.spec.ts) needs a database: one throwaway Postgres, one database per
 # viewport (the engine keeps a single world per database). Without docker the scenario is skipped.
-pg_name="${E2E_PG_NAME:-lw-e2e-pg-$}"
+pg_name="${E2E_PG_NAME:-lw-e2e-pg-$$}"
 cleanup() { docker rm -f "$pg_name" >/dev/null 2>&1 || true; }
 if [ "${E2E_REAL_PG:-1}" != "0" ] && docker info >/dev/null 2>&1; then
   trap cleanup EXIT INT TERM

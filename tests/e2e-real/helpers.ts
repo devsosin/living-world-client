@@ -7,6 +7,12 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export async function openTab(page: Page, name: '플레이' | '캐릭터' | '지도' | '부대' | '도감') {
   const tab = page.getByRole('tab', { name, exact: true }).filter({ visible: true });
   if (await tab.isVisible()) await tab.click();
+  // The play panel has its own sub-tabs: the log and the army/tactics sheet share one column.
+  const sub = { 플레이: '플레이 로그', 부대: '부대/전술' }[name as string];
+  if (sub) {
+    const subTab = page.getByRole('tab', { name: sub, exact: true }).filter({ visible: true });
+    if (await subTab.isVisible()) await subTab.click();
+  }
 }
 
 /** Game seconds from the server snapshot (the source of truth), not from the rendered clock. */
@@ -121,6 +127,7 @@ export interface SnapshotLite {
     stamina?: { current: number; max: number };
   };
   army: {
+    slots_cap: number;
     units: Array<{
       id: number;
       name: string;
