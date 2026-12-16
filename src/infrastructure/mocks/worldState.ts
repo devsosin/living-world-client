@@ -11,6 +11,7 @@ import { canApproach } from './nearbyWorld';
 import { newDiscovery, specialActionIds, type DiscoveryState } from './discovery';
 import { phase2Actions } from './phase2/available';
 import { createP2, withPhase2, type P2State, type Scenario } from './phase2/state';
+import { withStatSystem } from './statActions';
 import { Idempotency, type MockResponse } from './idempotency';
 import {
   INITIAL_CHARACTER,
@@ -92,12 +93,16 @@ export function createState(
     jobs: 0,
     nextEntityId: 100,
     character: structuredClone(
-      withPhase2(
-        {
-          ...INITIAL_CHARACTER,
-          position: { type: 'at_node', location: START_LOCATION },
-        } as Character,
-        scenario,
+      withStatSystem(
+        withPhase2(
+          {
+            ...INITIAL_CHARACTER,
+            position: { type: 'at_node', location: START_LOCATION },
+          } as Character,
+          scenario,
+        ),
+        // One point per level gained so far (level 4 → 3), none spent.
+        INITIAL_CHARACTER.level - 1,
       ),
     ),
     supplies: { gold: 30, food: 6 },
@@ -159,10 +164,18 @@ export function availableActions(state: WorldState): ActionId[] {
 
 function baseActions(state: WorldState): ActionId[] {
   if (state.p2.dungeon) return ['leave_dungeon'];
+  const allocate: ActionId[] =
+    (state.character.unspent_points ?? 0) > 0 && !state.encounter ? ['allocate_stat'] : [];
   const battle = state.encounter ? [] : (['set_formation'] as const);
   // Like the server: a move in progress lists `cancel_move`, not the move actions it also accepts.
-  if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic', ...battle];
-  const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic', ...battle];
+  if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic', ...battle, ...allocate];
+  const actions: ActionId[] = [
+    'move_to_location',
+    'move_to_point',
+    'set_tactic',
+    ...battle,
+    ...allocate,
+  ];
   const { hp, mp, stats } = state.character;
   if (!state.rest && !state.encounter && (hp < stats.max_hp || mp < stats.max_mp)) {
     actions.push('rest');

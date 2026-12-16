@@ -57,6 +57,7 @@ describe('mock path preview and move_to_point', () => {
       'set_move_mode',
       'set_tactic',
       'set_formation',
+      'allocate_stat',
     ]);
     advance(path!.total_seconds / 6 / 2);
     const mid = world.snapshot().movement!;

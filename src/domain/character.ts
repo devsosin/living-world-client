@@ -1,7 +1,7 @@
 import type { Equipment, StartingWeaponOption } from './items';
 import type { MapPoint } from './map';
 import type { SkillProgress, WeaponProficiency } from './skills';
-import type { Stats } from './stats';
+import type { AttributeEntry, PassiveEntry, StatEntry, Stats, TrainingEntry } from './stats';
 import type { EntityId, GameSeconds, LocationId, RouteId } from './types';
 
 /**
@@ -84,4 +84,14 @@ export interface Character {
   effective_stats?: Stats;
   /** Discovered skills only. */
   skill_progress?: SkillProgress[];
+  /** design/33 (RULE_VERSION 17); all absent on servers that predate it. Base stats (the object `stats` above stays for one version). */
+  base_stats?: StatEntry[];
+  /** Level points waiting to be spent (at most 998). */
+  unspent_points?: number;
+  /** Derived values with their breakdown. */
+  attributes?: AttributeEntry[];
+  /** 단련. */
+  passives?: PassiveEntry[];
+  /** 수련. */
+  training?: TrainingEntry[];
 }

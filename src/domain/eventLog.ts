@@ -107,6 +107,11 @@ const KIND_LABELS: Record<EventKind, string> = {
   unit_level_up: '레벨 업',
   unit_skill_unlocked: '스킬 해금',
   bond_changed: '유대감',
+  stat_points_gained: '스탯 포인트',
+  stat_allocated: '스탯',
+  stat_trained: '수련',
+  passive_level_up: '단련',
+  unit_stat_allocated: '부대 스탯',
 };
 
 export function eventLabel(kind: EventKind): string {
@@ -133,7 +138,8 @@ export function isHighlighted(kind: EventKind): boolean {
     kind === 'special_action_offered' ||
     kind === 'dungeon_cleared' ||
     kind === 'dungeon_failed' ||
-    kind === 'unit_deserted'
+    kind === 'unit_deserted' ||
+    kind === 'stat_points_gained'
   );
 }
 

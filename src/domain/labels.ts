@@ -52,6 +52,19 @@ const STATS: Record<string, string> = {
   defense: '방어',
   accuracy: '명중',
   evasion: '회피',
+  crit_chance: '치명타 확률',
+  move_speed: '이동 속도',
+  attack_speed: '공격 속도',
+  stamina_max: '스태미나',
+};
+/** Base stats (design/33, D-122: 4 kinds; the screen still draws whatever list the server sends). */
+const BASE_STATS: Record<string, string> = { str: '힘', vit: '체력', agi: '민첩', int: '지능' };
+const PART_SOURCES: Record<string, string> = {
+  stat: '스탯',
+  gear: '장비',
+  skill: '스킬',
+  passive: '단련',
+  mastery: '숙련',
 };
 const SLOTS: Record<string, string> = {
   weapon: '무기',
@@ -86,6 +99,8 @@ const own = (table: Record<string, string>, key: string | null | undefined, fall
   key && Object.hasOwn(table, key) ? table[key]! : fallback;
 
 export const statLabel = (k: string) => own(STATS, k, '능력치');
+export const baseStatLabel = (k: string) => own(BASE_STATS, k, '스탯');
+export const partSourceLabel = (k: string) => own(PART_SOURCES, k, '기타');
 export const slotLabel = (k: string) => own(SLOTS, k, '장비 칸');
 export const weaponTypeLabel = (k: string | null | undefined) => own(WEAPON_TYPES_KO, k, '무기');
 export const jobLabel = (k: string | null | undefined) => own(JOBS, k, '알 수 없는 직업');

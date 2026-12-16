@@ -52,6 +52,88 @@ export function decodeAiProposals(body: unknown): AiProposals {
   return body as unknown as AiProposals;
 }
 
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+const isStatEntry = (v: unknown): boolean =>
+  isObject(v) &&
+  typeof v.id === 'string' &&
+  isNum(v.total) &&
+  isNum(v.base) &&
+  isNum(v.growth) &&
+  isNum(v.allocated) &&
+  isNum(v.trained);
+
+const isAttributeEntry = (v: unknown): boolean =>
+  isObject(v) &&
+  typeof v.id === 'string' &&
+  isNum(v.value) &&
+  Array.isArray(v.parts) &&
+  v.parts.every((p) => isObject(p) && typeof p.source === 'string' && isNum(p.value));
+
+const isPassive = (v: unknown): boolean =>
+  isObject(v) && typeof v.id === 'string' && isNum(v.level) && isNum(v.progress);
+
+const isTraining = (v: unknown): boolean =>
+  isObject(v) &&
+  typeof v.stat === 'string' &&
+  isNum(v.progress) &&
+  isNum(v.next_at) &&
+  isNum(v.gained) &&
+  isNum(v.cap) &&
+  isNum(v.daily_left);
+
+/** Legacy six-value `Stats` read from the attribute list (when `stats` came as the new list). */
+function legacyStatsFrom(attributes: unknown): Record<string, number> {
+  const out: Record<string, number> = {
+    max_hp: 0,
+    max_mp: 0,
+    attack: 0,
+    defense: 0,
+    accuracy: 0,
+    evasion: 0,
+  };
+  if (Array.isArray(attributes)) {
+    for (const a of attributes) {
+      if (isObject(a) && typeof a.id === 'string' && isNum(a.value) && a.id in out) {
+        out[a.id] = a.value;
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * design/33 character fields. Each list drops entries missing a required field one by one; an
+ * absent field stays absent (older servers). The contract says the base-stat list is `stats` while
+ * the legacy object stays for one version, so a `stats` array is read as `base_stats` and the
+ * legacy object is rebuilt from `effective_stats` / `attributes` (server batch to confirm, #269).
+ */
+function decodeCharacterStats(c: Record<string, unknown>): Record<string, unknown> {
+  const list = (v: unknown, ok: (e: unknown) => boolean, what: string) => {
+    need(v === undefined || Array.isArray(v), what);
+    return Array.isArray(v) ? v.filter(ok) : undefined;
+  };
+  const baseSource = Array.isArray(c.stats) ? c.stats : c.base_stats;
+  const base_stats = list(baseSource, isStatEntry, 'character.base_stats');
+  const attributes = list(c.attributes, isAttributeEntry, 'character.attributes');
+  const passives = list(c.passives, isPassive, 'character.passives');
+  const training = list(c.training, isTraining, 'character.training');
+  need(c.unspent_points === undefined || isNum(c.unspent_points), 'character.unspent_points');
+  const stats = Array.isArray(c.stats)
+    ? isObject(c.effective_stats)
+      ? c.effective_stats
+      : legacyStatsFrom(attributes)
+    : c.stats;
+  return {
+    ...c,
+    stats,
+    ...(base_stats ? { base_stats } : {}),
+    ...(attributes ? { attributes } : {}),
+    ...(passives ? { passives } : {}),
+    ...(training ? { training } : {}),
+  };
+}
+
 export function decodeSnapshot(body: unknown): WorldSnapshot {
   need(isObject(body), 'snapshot is not an object');
   need(typeof body.seq === 'number', 'snapshot.seq');
@@ -166,10 +248,12 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
     body.class_offers === undefined || Array.isArray(body.class_offers),
     'snapshot.class_offers',
   );
+  const character = decodeCharacterStats(body.character as Record<string, unknown>);
   const nearby = body.nearby === undefined ? undefined : decodeNearby(body.nearby);
   need(body.nearby === undefined || nearby !== null, 'snapshot.nearby');
   return {
     ...body,
+    character,
     pending_tamed: body.pending_tamed ?? { units: [] },
     ...(nearby ? { nearby } : {}),
     // Entries missing a required field are dropped one by one; an absent field stays absent.

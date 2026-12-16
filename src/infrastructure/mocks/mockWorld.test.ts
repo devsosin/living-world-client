@@ -59,6 +59,7 @@ describe('MockWorld', () => {
       'set_move_mode',
       'set_tactic',
       'set_formation',
+      'allocate_stat',
     ]);
 
     advance(750);
