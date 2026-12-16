@@ -4,7 +4,10 @@ import { expect, type Locator, type Page } from '@playwright/test';
  * Phone and medium desktop show one panel per tab (bottom tabs / reference tabs); wide desktop has no
  * visible tab. Only one tab with a given name is visible at a time.
  */
-export async function openTab(page: Page, name: '플레이' | '캐릭터' | '지도' | '부대' | '도감') {
+export async function openTab(
+  page: Page,
+  name: '플레이' | '캐릭터' | '지도' | '부대' | '도감' | '주변',
+) {
   const tab = page.getByRole('tab', { name, exact: true }).filter({ visible: true });
   if (await tab.isVisible()) await tab.click();
   // The play panel has its own sub-tabs: the log and the army/tactics sheet share one column.

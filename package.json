@@ -22,6 +22,7 @@
     "assets:scenes": "node scripts/assets/import-scenes.mjs",
     "assets:palette": "node scripts/assets/make-palette.mjs",
     "e2e:real": "scripts/e2e-real.sh",
+    "e2e:ai": "scripts/e2e-ai.sh",
     "e2e:live": "scripts/e2e-live.sh"
   },
   "dependencies": {
