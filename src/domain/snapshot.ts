@@ -6,12 +6,8 @@ import type { Catalog, PendingLootEntry } from './items';
 import type { DungeonEntrance, DungeonRun, Places, Shop, Tavern } from './places';
 import type { WorldClock } from './clock';
 import type { GameMap } from './map';
-<<<<<<< HEAD
 import type { ClassOffer, NpcHere, OpenDialogue } from './dialogue';
-=======
 import type { AiState } from './ai';
-import type { ClassOffer, NpcHere } from './dialogue';
->>>>>>> origin/develop
 import type { Nearby } from './nearby';
 import type { WorldView } from './world';
 import type { Encounter, Movement } from './movement';
