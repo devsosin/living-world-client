@@ -336,7 +336,9 @@
       "frames": {
         "nearby_caravan": [0, 0],
         "nearby_monster_group": [32, 0],
-        "nearby_patrol": [64, 0]
+        "nearby_patrol": [64, 0],
+        "nearby_sign": [96, 0],
+        "nearby_traveller": [128, 0]
       }
     },
     "rooms": {
@@ -347,7 +349,9 @@
         "room_boss": [0, 0],
         "room_combat": [24, 0],
         "room_rest": [48, 0],
-        "room_unknown": [72, 0]
+        "room_trap": [72, 0],
+        "room_treasure": [96, 0],
+        "room_unknown": [120, 0]
       }
     },
     "skills": {
