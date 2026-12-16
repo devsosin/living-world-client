@@ -10,6 +10,7 @@ import { CharacterSheetTabs } from './CharacterSheetTabs';
 import { MoveModeToggle } from './MoveModeToggle';
 import { RestStatus } from './RestStatus';
 import { SkillsPanel } from './SkillsPanel';
+import { AbilitySheet } from './stats/AbilitySheet';
 import { StatusSheet } from './StatusSheet';
 import { StartingWeaponChoice } from './StartingWeaponChoice';
 import { StatMeter } from './StatMeter';
@@ -90,6 +91,7 @@ export function CharacterPanel() {
       <CharacterSheetTabs
         panels={{
           status: <StatusSheet />,
+          stats: <AbilitySheet />,
           bag: <BagPanel />,
           skills: <SkillsPanel />,
           class: <ClassSheet />,

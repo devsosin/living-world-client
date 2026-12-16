@@ -1,7 +1,10 @@
-import { statLabel } from '@/domain/labels';
+import { baseStatLabel, statLabel } from '@/domain/labels';
+import { mainStatOf } from '@/domain/statFormulas';
+import { equippedWeaponType } from '@/domain/statView';
 import { skillCards, splitSkillCards, type SkillCard } from '@/domain/skillView';
 import { SkillIcon } from '@/ui/common/SkillIcon';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MasteryBar } from './MasteryBar';
 import { WeaponProficiency } from './WeaponProficiency';
 
@@ -14,6 +17,11 @@ const KIND_LABEL: Record<string, string> = {
 
 function Card({ card }: { card: SkillCard }) {
   const { def } = card;
+  const { data } = useSnapshot();
+  const setSheetTab = useUiStore((s) => s.setSheetTab);
+  const weapon = data ? equippedWeaponType(data.character, data.catalog) : null;
+  // Which base stat feeds each unmet value, so the player knows what to raise (design/33).
+  const hints = [...new Set(card.unmet.map((u) => baseStatLabel(mainStatOf(u.stat, weapon))))];
   const reqs = Object.entries(def.requirements ?? {});
   return (
     <li className="flex flex-col gap-1 rounded border border-neutral-600 bg-neutral-800 p-2">
@@ -52,6 +60,15 @@ function Card({ card }: { card: SkillCard }) {
             );
           })}
         </p>
+      )}
+      {hints.length > 0 && data?.character.base_stats && (
+        <button
+          type="button"
+          onClick={() => setSheetTab('stats')}
+          className="min-h-11 self-start rounded border border-neutral-600 px-3 text-xs hover:bg-neutral-700"
+        >
+          {hints.join('·')} 스탯을 올리면 닿는다 · 능력 화면
+        </button>
       )}
     </li>
   );
