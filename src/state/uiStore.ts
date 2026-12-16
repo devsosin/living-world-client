@@ -56,6 +56,9 @@ export interface UiState {
   dismissCatchUp(seq: number): void;
   /** `seq` of the newest finished conversation the player closed (its last line stays hidden). UI-only. */
   dismissedDialogueSeq: number;
+  /** `seq` of the first snapshot of this page session; talks that ended before it are history. Set once. */
+  dialogueSessionSeq: number | null;
+  startDialogueSession(seq: number): void;
   dismissDialogue(seq: number): void;
   /** Map layers shown over the terrain. */
   mapLayers: MapLayers;
@@ -101,6 +104,9 @@ export const uiStore = createStore<UiState>()((set) => ({
   focusedIncident: null,
   focusIncident: (focusedIncident) => set({ focusedIncident }),
   dismissedDialogueSeq: 0,
+  dialogueSessionSeq: null,
+  startDialogueSession: (seq) =>
+    set((s) => (s.dialogueSessionSeq === null ? { dialogueSessionSeq: seq } : s)),
   dismissDialogue: (seq) =>
     set((s) => ({ dismissedDialogueSeq: Math.max(s.dismissedDialogueSeq, seq) })),
   dismissedCatchUp: 0,

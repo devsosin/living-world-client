@@ -20,14 +20,16 @@ export function DialogueSheet() {
   const log = useEventLog();
   const dismissedSeq = useUiStore((s) => s.dismissedDialogueSeq);
   // Events up to the first snapshot are history: no talk is open after a (re)connect.
-  const sessionSeq = useRef<number | null>(null);
-  if (data && sessionSeq.current === null) sessionSeq.current = data.seq;
-  const dialogue = data
-    ? activeDialogue(log, data.available_actions, {
-        sessionSeq: sessionSeq.current ?? data.seq,
-        dismissedSeq,
-      })
-    : null;
+  const sessionSeq = useUiStore((s) => s.dialogueSessionSeq);
+  const startSession = useUiStore((s) => s.startDialogueSession);
+  const first = data?.seq;
+  useEffect(() => {
+    if (first !== undefined) startSession(first);
+  }, [first, startSession]);
+  const dialogue =
+    data && sessionSeq !== null
+      ? activeDialogue(log, data.available_actions, { sessionSeq, dismissedSeq })
+      : null;
   if (!data || !dialogue) return null;
   return (
     <DialogueBody dialogue={dialogue} npcs={data.npcs_here} offered={data.available_actions} />
