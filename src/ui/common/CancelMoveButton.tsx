@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 export const CANCEL_CONFIRM_MS = 3000;
 
 /**
- * Cancels the move in progress (D-058: the status bar's move line is its only home). The first tap
+ * Cancels the move in progress (its home is the map's action layer, top-right). The first tap
  * turns the button into "정말 취소?"; a second tap within 3 s sends, otherwise it reverts.
  * The move itself stops only when the server confirms.
  */

@@ -32,6 +32,8 @@ interface Props {
   onSelectIncident: (id: string) => void;
   /** Controls drawn over the map's top-left corner (layer switches, legend). */
   controls?: ReactNode;
+  /** Map-level actions under the reset-view button (top-right), e.g. cancelling the move in progress. */
+  actions?: ReactNode;
   /**
    * Popup anchored at a map point (e.g. the chosen destination). It floats over the map and never
    * changes its size; the placement tells it where the anchor is on screen.
@@ -218,6 +220,7 @@ export function MapSvg({
   onPickPoint,
   onSelectIncident,
   controls,
+  actions,
   popup,
   popupAnchor,
   hint,
@@ -356,6 +359,9 @@ export function MapSvg({
         <div className="absolute top-1 left-1 flex max-w-[calc(100%-6rem)] flex-col items-start gap-1">
           {controls}
         </div>
+      )}
+      {actions && (
+        <div className="absolute top-11 right-1 z-20 rounded bg-neutral-900/90">{actions}</div>
       )}
       {popup && popupAnchor && popup(placement)}
     </div>

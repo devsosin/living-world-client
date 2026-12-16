@@ -4,6 +4,8 @@ import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
 import { battleStore } from '@/state/battleStore';
 import { createWrapper } from '@/test/queryWrapper';
+import userEvent from '@testing-library/user-event';
+import { CANCEL_CONFIRM_MS } from '@/ui/common/CancelMoveButton';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 
 /** jsdom has no layout: an identity screen matrix makes client coordinates = map coordinates. */
@@ -50,10 +52,35 @@ describe('map move flow: select → preview → confirm', () => {
     expect(screen.getByTestId('player-marker')).toHaveAttribute('data-moving', 'true');
     expect(screen.getByTestId('player-marker')).toHaveAccessibleName(/이동 중 \d+%/);
     expect(screen.queryByTestId('trail-preview')).toBeNull();
-    // while moving, the map does not offer a new move
-    expect(screen.getByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+  });
+
+  it('while moving, a map click re-targets: cancel_move then move_to_point in one gesture (CLT-118)', async () => {
+    const posted: string[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'POST' && request.url.endsWith('/actions')) {
+        posted.push(((await request.clone().json()) as { action_id: string }).action_id);
+      }
+    });
+    renderMap();
+    await tap(36, 74);
+    const confirm = await confirmButton();
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await screen.findByTestId('trail-active');
+    posted.length = 0;
+    expect(screen.getByText(/새 목적지로 바꿀 수 있습니다/)).toBeInTheDocument();
     await tap(10, 10);
-    expect(screen.queryByRole('button', { name: '이동 확인' })).toBeNull();
+    // no server preview exists while moving: one tap confirms
+    const change = await screen.findByRole('button', { name: '목적지 변경' });
+    expect(change).toBeEnabled();
+    expect(posted).toEqual([]);
+    fireEvent.click(change);
+    await waitFor(() => expect(posted).toEqual(['cancel_move', 'move_to_point']));
+    await waitFor(() => {
+      const m = mockWorld.snapshot().movement;
+      expect(m?.path.points.at(-1)).toEqual({ x: 10, y: 10 });
+    });
+    server.events.removeAllListeners();
   });
 
   it('unreachable shows the server reason and marks the clicked spot; no confirm possible', async () => {
@@ -133,7 +160,7 @@ describe('map move flow: select → preview → confirm', () => {
         >[0]),
     );
     renderMap();
-    expect(await screen.findByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+    expect(await screen.findByText(/지금은 지도에서/)).toBeInTheDocument();
     await tap(36, 74);
     expect(screen.queryByTestId('target')).toBeNull();
   });
@@ -157,6 +184,47 @@ describe('map move flow: select → preview → confirm', () => {
   });
 });
 
+describe('cancel move on the map (CLT-119)', () => {
+  const startMove = () =>
+    mockWorld.submit({
+      action_id: 'move_to_location',
+      target_id: 'north_forest',
+      expected_state_version: mockWorld.snapshot().state_version,
+      idempotency_key: `cm-${Math.random()}`,
+    });
+
+  it('is absent while standing, and needs a second tap while moving', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderMap();
+    await svg();
+    expect(screen.queryByRole('button', { name: '이동 취소' })).toBeNull();
+    startMove();
+    await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
+    await user.click(await screen.findByRole('button', { name: '이동 취소' }));
+    expect(mockWorld.snapshot().movement).not.toBeNull();
+    await user.click(await screen.findByRole('button', { name: '정말 취소?' }));
+    await waitFor(() => expect(mockWorld.snapshot().movement).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: '이동 취소' })).toBeNull());
+  });
+
+  it('the armed cancel reverts after 3 s without a second tap', async () => {
+    const user = userEvent.setup();
+    const { queryClient } = renderMap();
+    await svg();
+    startMove();
+    await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
+    await user.click(await screen.findByRole('button', { name: '이동 취소' }));
+    await screen.findByRole('button', { name: '정말 취소?' });
+    await waitFor(
+      () => expect(screen.getByRole('button', { name: '이동 취소' })).toBeInTheDocument(),
+      {
+        timeout: CANCEL_CONFIRM_MS + 1500,
+      },
+    );
+    expect(mockWorld.snapshot().movement).not.toBeNull();
+  }, 10_000);
+});
+
 describe('map move flow enablement', () => {
   it('is off when the server does not offer move_to_point', async () => {
     server.use(
@@ -165,7 +233,7 @@ describe('map move flow enablement', () => {
       ),
     );
     renderMap();
-    expect(await screen.findByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+    expect(await screen.findByText(/지금은 지도에서/)).toBeInTheDocument();
     await tap(36, 74);
     expect(screen.queryByTestId('target')).toBeNull();
   });
