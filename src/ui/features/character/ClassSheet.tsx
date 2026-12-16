@@ -1,3 +1,4 @@
+import { JobIcon } from '@/ui/common/JobIcon';
 import { useState } from 'react';
 import { actionLabel } from '@/domain/actionView';
 import { classCandidates, classOffers, offerSourceLabel } from '@/domain/dialogue';
@@ -47,7 +48,7 @@ export function ClassSheet() {
                   onClick={() => setPicked(o.job)}
                   className={`min-h-11 w-full rounded border px-3 text-left ${picked === o.job ? 'border-amber-300 bg-neutral-700' : 'border-neutral-600'}`}
                 >
-                  {jobLabel(o.job)}
+                  <JobIcon job={o.job} /> {jobLabel(o.job)}
                   {o.offer && (
                     <span className="block text-xs text-amber-200">
                       {offerSourceLabel(o.offer.source)}
