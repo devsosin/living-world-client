@@ -28,7 +28,11 @@ export function DialogueSheet() {
   }, [first, startSession]);
   const dialogue =
     data && sessionSeq !== null
-      ? activeDialogue(log, data.available_actions, { sessionSeq, dismissedSeq })
+      ? activeDialogue(log, data.available_actions, {
+          sessionSeq,
+          dismissedSeq,
+          open: data.dialogue,
+        })
       : null;
   if (!data || !dialogue) return null;
   return (

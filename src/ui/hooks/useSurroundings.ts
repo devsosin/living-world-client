@@ -3,7 +3,7 @@ import { timeOfDay } from '@/domain/clock';
 import { unseenSignIds } from '@/domain/explorationView';
 import { findLocation, placePlayer } from '@/domain/mapPosition';
 import { isApproachingHostile } from '@/domain/nearbyView';
-import { sceneIdFor } from '@/domain/sceneView';
+import { sceneIdForPlace } from '@/domain/travelView';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { useSnapshot } from './useSnapshot';
 import { useUiStore } from './useUiStore';
@@ -63,7 +63,7 @@ export function sceneOfSnapshot(snapshot: WorldSnapshot) {
   );
   const locationKind = place?.kind === 'node' ? findLocation(map, place.location)?.kind : undefined;
   return {
-    sceneId: place ? sceneIdFor(map, place.point, locationKind) : null,
+    sceneId: place ? sceneIdForPlace(map, place, locationKind) : null,
     time: timeOfDay(clock.game_time_seconds),
     moving: movement !== null || character.position.type === 'on_route',
   };

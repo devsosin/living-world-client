@@ -1,4 +1,13 @@
-import type { BattleStartInfo } from '@/domain/battle';
+import {
+  UNIT_STATES,
+  applyDelta,
+  type BattleDelta,
+  type BattleFrame,
+  type BattleReplay,
+  type BattleStartInfo,
+  type DeltaUnit,
+} from '@/domain/battle';
+import { decodeDelta } from '@/infrastructure/realtime/decodeBattle';
 
 /**
  * Deterministic synthetic battle for the render benchmark (dev only, never in the production
@@ -214,5 +223,54 @@ export class SyntheticBattle {
       units,
       ...(events.length ? { events } : {}),
     });
+  }
+
+  /**
+   * The whole fight as a stored replay (design/31 shape): tick 1 carries every unit (the stream's
+   * baseline), later ticks are compact deltas, and a keyframe with every unit sits at 0 and each 25th tick.
+   */
+  recordReplay(ticks: number): BattleReplay {
+    const first = JSON.parse(this.nextSnapshot()) as { frame: Record<string, unknown> };
+    const rows = (f: BattleFrame): DeltaUnit[] =>
+      f.units.map((u, i) => [
+        i,
+        Math.round(u.pos[0] * 100),
+        Math.round(u.pos[1] * 100),
+        u.hp,
+        u.mp,
+        UNIT_STATES.indexOf(u.state),
+      ]);
+    const asDelta = (f: BattleFrame, events = false): BattleDelta => ({
+      battle_id: f.battle_id,
+      tick: f.tick,
+      units: rows(f),
+      cd: [],
+      events: events ? f.events : [],
+    });
+    const deltas: BattleDelta[] = [];
+    const keyframes: BattleDelta[] = [];
+    let frame: BattleFrame = {
+      battle_id: this.battleId,
+      tick: 1,
+      units: (
+        first.frame.units as {
+          id: number;
+          pos: [number, number];
+          hp: number;
+          mp: number;
+          state: string;
+        }[]
+      ).map((u) => ({ ...u, cd: [], state: u.state as BattleFrame['units'][number]['state'] })),
+      events: (first.frame.events as BattleFrame['events'] | undefined) ?? [],
+    };
+    keyframes.push({ ...asDelta(frame), tick: 0 });
+    deltas.push(asDelta(frame, true));
+    for (let t = 2; t <= ticks; t++) {
+      const d = decodeDelta(JSON.parse(this.nextDelta()) as Record<string, unknown>)!;
+      deltas.push(d);
+      frame = applyDelta(this.start, frame, d);
+      if (t % 25 === 0) keyframes.push(asDelta(frame));
+    }
+    return { start: this.start, keyframes, deltas };
   }
 }

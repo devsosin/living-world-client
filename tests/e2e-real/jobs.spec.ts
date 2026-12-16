@@ -115,6 +115,10 @@ test('교관 대화: 요건 전에는 직업 선택지가 없고, 대화는 닫�
   // Nothing qualifies yet: only the way back (the server builds the choices, never the client).
   await expect(dialog()).toContainText('걸을 수 있는 길');
   await expect(answer(/의 길을 걷겠다|나아가겠다/)).toHaveCount(0);
+  // A reload keeps the talk open on the server, and the client brings the panel back from the snapshot (#247).
+  await page.reload();
+  await expect(dialog()).toContainText('걸을 수 있는 길');
+  await shot('1b-trainer-dialogue-after-reload');
   await closeTalk();
 });
 

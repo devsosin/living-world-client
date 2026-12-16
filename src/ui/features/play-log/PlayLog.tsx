@@ -34,6 +34,7 @@ export function PlayLog({ className }: { className?: string }) {
   const events = log.filter((e) => e !== card && e.text !== '' && !special.pending.has(e.seq));
   const rows = useMemo(() => groupLog(events, (e) => isSpecialEvent(e, items)), [events, items]);
   const { ref, onScroll } = useStickToBottom(rows.length);
+  const setRecordsOpen = useUiStore((s) => s.setRecordsOpen);
   return (
     <section
       aria-label="플레이 로그"
@@ -55,6 +56,13 @@ export function PlayLog({ className }: { className?: string }) {
         tabIndex={0}
         className={`min-h-0 flex-1 overflow-y-auto px-3 pb-16 ${card ? 'pt-2' : 'pt-3 lg:pt-10'}`}
       >
+        <button
+          type="button"
+          onClick={() => setRecordsOpen(true)}
+          className="mb-2 min-h-9 rounded border border-neutral-600 px-2 text-xs text-neutral-300 hover:bg-neutral-800"
+        >
+          지난 전투 기록
+        </button>
         {events.length === 0 && special.pending.size === 0 ? (
           card ? null : (
             <p className="text-neutral-500">아직 기록이 없습니다. 행동을 골라 보세요.</p>

@@ -1,6 +1,7 @@
 import type { ApiPort } from '@/application/ports';
 import { ApiError } from '@/application/errors';
 import { newUuid } from './uuid';
+import { decodeBattleRecords, decodeReplayResponse } from './decodeReplay';
 import { decodeCodexIndex, decodeCodexTable } from './decodeCodex';
 import {
   decodeAccepted,
@@ -72,6 +73,30 @@ export function createHttpApi(worldId: string): ApiPort {
     },
     async getCodexTable(table) {
       return decodeCodexTable(await apiFetch(`/codex/${encodeURIComponent(table)}`));
+    },
+    async getBattleRecords(characterId, { limit, before } = {}) {
+      const query = new URLSearchParams();
+      if (limit !== undefined) query.set('limit', String(limit));
+      if (before !== undefined) query.set('before', String(before));
+      const qs = query.size > 0 ? `?${query}` : '';
+      return decodeBattleRecords(
+        await apiFetch(`/characters/${encodeURIComponent(String(characterId))}/battles${qs}`),
+      );
+    },
+    async getBattleReplay(battleId) {
+      const res = await fetch(
+        `${API_PREFIX}/battles/${encodeURIComponent(String(battleId))}/replay`,
+        {
+          credentials: 'same-origin',
+        },
+      );
+      if (!res.ok) {
+        const rejected = decodeRejected(await readJson(res));
+        throw rejected
+          ? ApiError.fromRejection(res.status, rejected)
+          : new ApiError(res.status, res.statusText);
+      }
+      return decodeReplayResponse(res.headers, new Uint8Array(await res.arrayBuffer()));
     },
     async submitBattleInput(battleId, input, idempotencyKey = newUuid()) {
       const body = JSON.stringify({
