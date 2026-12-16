@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 const NEAR_BOTTOM_PX = 48;
 
@@ -10,6 +10,16 @@ export function useStickToBottom(count: number) {
     const el = ref.current;
     if (el && stuck.current) el.scrollTop = el.scrollHeight;
   }, [count]);
+  // The log box can shrink or grow (a highlight card takes room above it): stay on the newest line.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      if (stuck.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const onScroll = () => {
     const el = ref.current;
     if (el) stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_BOTTOM_PX;

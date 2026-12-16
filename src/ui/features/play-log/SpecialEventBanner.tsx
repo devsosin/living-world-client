@@ -12,7 +12,8 @@ interface Props {
 }
 
 /**
- * Highlight card over the top of the play log: icon, accent glow, large server text. Tap to fold it
+ * Highlight card at the top of the play log (phone: in the flow above the log, so it takes its own room
+ * and covers no line; desktop: floating over the log's top-left corner, which is empty there): icon, accent glow, large server text. Tap to fold it
  * early; it folds into the accented log line by itself. Motion lives in CSS (`special-*`) and is off
  * under `prefers-reduced-motion`, which leaves the accent only.
  */
@@ -22,7 +23,7 @@ export function SpecialEventBanner({ event, phase, onDismiss }: Props) {
     <div
       role="status"
       data-phase={phase}
-      className="special-card pointer-events-none absolute inset-x-2 top-2 z-20 lg:top-10 lg:right-auto lg:left-3 lg:w-[min(28rem,calc(100%-1.5rem))]"
+      className="special-card pointer-events-none relative z-20 mx-2 mt-2 shrink-0 lg:absolute lg:inset-x-auto lg:top-10 lg:left-3 lg:mx-0 lg:mt-0 lg:w-[min(28rem,calc(100%-1.5rem))]"
     >
       <button
         type="button"
