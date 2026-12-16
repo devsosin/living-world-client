@@ -37,6 +37,9 @@ const ACTION_LABELS: Record<ActionId, string> = {
   recruit_mercenary: '용병 고용',
   dismiss_unit: '해고',
   feed_unit: '급식',
+  talk_npc: '대화',
+  dialogue_choose: '대답',
+  dialogue_end: '대화 끝내기',
 };
 
 export const TACTIC_LABELS: Record<Tactic, string> = {

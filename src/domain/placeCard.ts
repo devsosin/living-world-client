@@ -1,4 +1,5 @@
 import { positionLabel } from './characterView';
+import { talkableNpcs } from './dialogue';
 import type { DungeonEntrance } from './places';
 import type { WorldSnapshot } from './snapshot';
 
@@ -16,6 +17,8 @@ export interface PlaceCardView {
    * (the sheet then explains why) — the server sends `tavern` only at a settlement with one.
    */
   canTavern: boolean;
+  /** NPCs the server lets the player talk to now (`talk_npc` on offer and `can_talk`). */
+  npcs: { npc_id: string; name: string; role: string }[];
   /** Entrances the player may try now; `closed` while on cooldown (the server still decides). */
   dungeons: (DungeonEntrance & { closed: boolean })[];
 }
@@ -40,6 +43,7 @@ export function placeCardView(s: WorldSnapshot): PlaceCardView | null {
     canRest: offered.includes('rest'),
     canShop: !!s.shop && offered.includes('buy_item'),
     canTavern: !!s.tavern,
+    npcs: talkableNpcs(s).map(({ npc_id, name, role }) => ({ npc_id, name, role })),
     dungeons,
   };
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { actionLabel } from '@/domain/actionView';
+import { classCandidates, classOffers, offerSourceLabel } from '@/domain/dialogue';
 import { jobLabel } from '@/domain/labels';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -12,11 +13,16 @@ import { useSnapshot } from '@/ui/hooks/useSnapshot';
 export function ClassSheet() {
   const { data } = useSnapshot();
   const { submit, pending, rejection } = useGuardedSubmit();
-  const [picked, setPicked] = useState<string | null>(null);
+  const [pickedJob, setPicked] = useState<string | null>(null);
   if (!data) return null;
   const { character: c, available_actions: offered } = data;
   const actionId = c.job === 'adventurer' ? 'choose_class' : 'advance_class';
-  const options = offered.includes(actionId) ? (c.class_options ?? []) : [];
+  // Open offers have no time limit: they stay listed until the server withdraws them, even while
+  // the confirm is not possible right now (the button is then disabled with a note).
+  const canChoose = offered.includes(actionId);
+  const options = classCandidates(canChoose ? c.class_options : [], classOffers(data));
+  // A withdrawn offer (or a class no longer listed) cannot stay picked.
+  const picked = options.some((o) => o.job === pickedJob) ? pickedJob : null;
 
   return (
     <section aria-label="직업" className="flex flex-col gap-2">
@@ -42,15 +48,25 @@ export function ClassSheet() {
                   className={`min-h-11 w-full rounded border px-3 text-left ${picked === o.job ? 'border-amber-300 bg-neutral-700' : 'border-neutral-600'}`}
                 >
                   {jobLabel(o.job)}
+                  {o.offer && (
+                    <span className="block text-xs text-amber-200">
+                      {offerSourceLabel(o.offer.source)}
+                    </span>
+                  )}
                 </button>
               </li>
             ))}
           </ul>
+          {!canChoose && (
+            <p className="text-sm text-neutral-400">
+              지금은 고를 수 없어요. 제안은 시간이 지나도 사라지지 않아요.
+            </p>
+          )}
           {picked && (
             <div role="group" aria-label={`${jobLabel(picked)} 확인`} className="flex gap-2">
               <button
                 type="button"
-                disabled={pending}
+                disabled={pending || !canChoose}
                 onClick={() =>
                   submit({ action_id: actionId, target_id: picked }, () => setPicked(null))
                 }
