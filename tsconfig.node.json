@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "verbatimModuleSyntax": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "playwright.real.config.ts", "tests"]
+  "include": ["vite.config.ts", "vite.bench.config.ts", "playwright.config.ts", "playwright.real.config.ts", "tests"]
 }
