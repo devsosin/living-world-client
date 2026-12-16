@@ -94,7 +94,7 @@ tests/e2e/           # Playwright
 
 - 시나리오(`tests/e2e-ai/phase3.spec.ts`, 직렬, 약 1분): mock AI 상태 → NPC 대화(템플릿 대사로 열림, 서버가 AI 대사로 바꾼 뒤 다시 불러오면 ✎, 대답은 템플릿) → NPC 의뢰 제안 거절·수락 → 연출 문구 지연 도착(서버 계약) → AI 장애 한 줄 안내 → 이동 장면·주변 장면 → 실제 전투의 떠오르는 전투 글자(피해·스킬 피해·빗나감)와 결과 패널.
 - 새 월드로 시작할 때만 결정적입니다. 이미 떠 있는 스택을 쓰려면 `E2E_AI_URL` 을 줍니다(그 월드의 상태가 이어집니다).
-- 건너뛴 것: 녹화가 필요한 항목(재생 모드의 실제 AI 대사, 재생 미스로 인한 실제 장애)은 server#374, 전투 다시 보기는 서버가 전투 기록을 저장하지 않아(server#380) fixme, 실시간 `staging_updated` 적용은 client#287 때문에 fixme 입니다. AI 장애 줄은 스냅샷 응답의 `ai.degraded` 를 고쳐서 확인합니다(스택을 장애로 만들 수 없음).
+- 건너뛴 것: 녹화가 필요한 항목(재생 모드의 실제 AI 대사, 재생 미스로 인한 실제 장애)은 server#374, 전투 다시 보기는 서버가 전투 기록을 저장하지 않아(server#380) fixme 입니다. 실시간 `staging_updated` 적용(client#287)은 통과합니다. AI 장애 줄은 스냅샷 응답의 `ai.degraded` 를 고쳐서 확인합니다(스택을 장애로 만들 수 없음).
 - 환경변수: `SERVER_DIR`(서버 체크아웃, 기본 `../server`), `E2E_AI_MODE`(mock 기본, replay), `E2E_AI_URL`, `E2E_SHOT_DIR`, `CHROMIUM_PATH`. 추가 인자는 `playwright test` 로 전달됩니다.
 
 ### 테스트 서버(8702) 대상 PHASE 2 e2e

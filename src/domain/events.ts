@@ -120,6 +120,8 @@ export type EventBody =
   | { kind: 'world_event_updated'; payload: { event: Incident } }
   | { kind: 'world_event_resolved'; payload: { event: Incident; outcome: IncidentOutcome } }
   | { kind: 'narration'; payload: Narration }
+  /** AI text arrived late for an already broadcast event (server D-119/#338). Applied to the log, never shown as a line. */
+  | { kind: 'staging_updated'; payload: { event_seq: EventSeq; staging: EventStaging } }
   | { kind: 'catch_up_completed'; payload: CatchUp }
   | { kind: 'territory_changed'; payload: TerritoryChange }
   | { kind: 'war_report'; payload: WarReport }
