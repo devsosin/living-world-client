@@ -54,6 +54,12 @@ export interface UiState {
   /** `seq` of the newest catch-up summary the player closed (cards up to it stay hidden). */
   dismissedCatchUp: number;
   dismissCatchUp(seq: number): void;
+  /** `seq` of the newest finished conversation the player closed (its last line stays hidden). UI-only. */
+  dismissedDialogueSeq: number;
+  /** `seq` of the first snapshot of this page session; talks that ended before it are history. Set once. */
+  dialogueSessionSeq: number | null;
+  startDialogueSession(seq: number): void;
+  dismissDialogue(seq: number): void;
   /** Map layers shown over the terrain. */
   mapLayers: MapLayers;
   setMapLayer(layer: keyof MapLayers, on: boolean): void;
@@ -97,6 +103,12 @@ export const uiStore = createStore<UiState>()((set) => ({
   setNewsOpen: (newsOpen) => set({ newsOpen }),
   focusedIncident: null,
   focusIncident: (focusedIncident) => set({ focusedIncident }),
+  dismissedDialogueSeq: 0,
+  dialogueSessionSeq: null,
+  startDialogueSession: (seq) =>
+    set((s) => (s.dialogueSessionSeq === null ? { dialogueSessionSeq: seq } : s)),
+  dismissDialogue: (seq) =>
+    set((s) => ({ dismissedDialogueSeq: Math.max(s.dismissedDialogueSeq, seq) })),
   dismissedCatchUp: 0,
   dismissCatchUp: (seq) => set((s) => ({ dismissedCatchUp: Math.max(s.dismissedCatchUp, seq) })),
   mapLayers: { territory: true, incidents: true },
