@@ -129,8 +129,11 @@ export function decodeEvent(body: unknown): WorldEvent | null {
   if (
     !isSeq(body.seq) ||
     // narration and catch-up summaries do not bump state_version, so it is not required there
+    // dialogue lines are read-only too (design/15): they do not bump it
     (body.kind !== 'narration' &&
       body.kind !== 'catch_up_completed' &&
+      body.kind !== 'dialogue_line' &&
+      body.kind !== 'dialogue_ended' &&
       !isSeq(body.state_version)) ||
     !isObject(body.payload) ||
     typeof body.text !== 'string' ||

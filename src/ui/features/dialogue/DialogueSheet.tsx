@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useUiStore } from '@/ui/hooks/useUiStore';
 import { activeDialogue, canAnswer, speakerName, type ActiveDialogue } from '@/domain/dialogueView';
 import type { NpcHere } from '@/domain/dialogue';
 import type { ActionId } from '@/domain/actions';
@@ -17,7 +18,16 @@ const btn =
 export function DialogueSheet() {
   const { data } = useSnapshot();
   const log = useEventLog();
-  const dialogue = data ? activeDialogue(log, data.available_actions) : null;
+  const dismissedSeq = useUiStore((s) => s.dismissedDialogueSeq);
+  // Events up to the first snapshot are history: no talk is open after a (re)connect.
+  const sessionSeq = useRef<number | null>(null);
+  if (data && sessionSeq.current === null) sessionSeq.current = data.seq;
+  const dialogue = data
+    ? activeDialogue(log, data.available_actions, {
+        sessionSeq: sessionSeq.current ?? data.seq,
+        dismissedSeq,
+      })
+    : null;
   if (!data || !dialogue) return null;
   return (
     <DialogueBody dialogue={dialogue} npcs={data.npcs_here} offered={data.available_actions} />
@@ -34,13 +44,18 @@ export function DialogueBody({
   offered: readonly ActionId[];
 }) {
   const { submit, pending, rejection } = useGuardedSubmit();
+  const dismiss = useUiStore((s) => s.dismissDialogue);
   const { current } = dialogue;
   const name = speakerName(dialogue.npcId, npcs);
   const history = dialogue.lines.slice(0, -1);
   const firstRef = useRef<HTMLButtonElement>(null);
   // Each new line moves focus to its first answer (or the end button), so a keyboard can keep going.
   useEffect(() => firstRef.current?.focus(), [current]);
-  const end = () => submit({ action_id: 'dialogue_end', dialogue_id: dialogue.dialogueId });
+  // A talk the server already closed is only dismissed here; an open one is ended on the server.
+  const end = () =>
+    dialogue.finished
+      ? dismiss(dialogue.endedSeq ?? 0)
+      : submit({ action_id: 'dialogue_end', target_id: dialogue.dialogueId });
   const answerable = canAnswer(dialogue, offered);
   return (
     <>
@@ -79,7 +94,7 @@ export function DialogueBody({
                   onClick={() =>
                     submit({
                       action_id: 'dialogue_choose',
-                      dialogue_id: dialogue.dialogueId,
+                      target_id: dialogue.dialogueId,
                       choice_id: c.choice_id,
                     })
                   }
@@ -91,7 +106,7 @@ export function DialogueBody({
             ))}
           </ul>
         ) : null}
-        {offered.includes('dialogue_end') && (
+        {(dialogue.finished || offered.includes('dialogue_end')) && (
           <button
             ref={answerable ? undefined : firstRef}
             type="button"

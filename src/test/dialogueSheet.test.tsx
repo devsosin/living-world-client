@@ -10,41 +10,56 @@ import { EVENT_LOG_KEY } from '@/ui/hooks/useEventLog';
 
 const line = (seq: number, id: string, ends = false): WorldEvent => ({
   seq,
-  state_version: seq,
-  text: 'x',
+  state_version: 1,
+  text: '',
   kind: 'dialogue_line',
   payload: {
     dialogue_id: id,
-    npc_id: 'npc_instructor',
+    npc_id: 'class_instructor',
     line: { text: `line ${seq}`, source: 'template' },
     choices: ends ? [] : [{ choice_id: 'a', label: 'A' }],
     ...(ends ? { ends: true } : {}),
   },
 });
-const ended = (seq: number, id: string): WorldEvent => ({
+const ended = (seq: number, id: string, outcome?: string): WorldEvent => ({
   seq,
-  state_version: seq,
+  state_version: 1,
   text: '',
   kind: 'dialogue_ended',
-  payload: { dialogue_id: id },
+  payload: { dialogue_id: id, ...(outcome ? { outcome } : {}) },
 });
 
 describe('activeDialogue (design/15)', () => {
   const open = ['dialogue_choose', 'dialogue_end'] as const;
+  const fresh = { sessionSeq: 0, dismissedSeq: 0 };
+
   it('is the newest line with its earlier lines, only while the server offers the answers', () => {
-    const d = activeDialogue([line(1, 'd1'), line(2, 'd1')], open);
+    const d = activeDialogue([line(1, 'd1'), line(2, 'd1')], open, fresh);
     expect(d?.current.line.text).toBe('line 2');
     expect(d?.lines).toHaveLength(2);
-    expect(activeDialogue([line(1, 'd1')], ['talk_npc'])).toBeNull();
+    expect(d?.finished).toBe(false);
+    expect(activeDialogue([line(1, 'd1')], ['talk_npc'], fresh)).toBeNull();
   });
-  it('is closed by dialogue_ended and a restored old conversation stays closed', () => {
-    expect(activeDialogue([line(1, 'd1'), ended(2, 'd1')], open)).toBeNull();
-    expect(activeDialogue([line(1, 'd1'), ended(2, 'd1'), line(3, 'd2')], open)?.dialogueId).toBe(
-      'd2',
-    );
+
+  it('left and interrupted close it at once; so does a completed talk without an ends line', () => {
+    for (const outcome of ['left', 'interrupted', 'completed', undefined]) {
+      expect(activeDialogue([line(1, 'd1'), ended(2, 'd1', outcome)], open, fresh)).toBeNull();
+    }
+    expect(
+      activeDialogue([line(1, 'd1'), ended(2, 'd1'), line(3, 'd2')], open, fresh)?.dialogueId,
+    ).toBe('d2');
   });
+
+  it('an ends line followed by completed stays readable until dismissed, this session only', () => {
+    const log = [line(5, 'd1', true), ended(6, 'd1', 'completed')];
+    expect(activeDialogue(log, [], fresh)).toMatchObject({ finished: true, endedSeq: 6 });
+    expect(activeDialogue(log, [], { sessionSeq: 0, dismissedSeq: 6 })).toBeNull();
+    // Ended before this session began (restored history): nothing is open after a reconnect.
+    expect(activeDialogue(log, [], { sessionSeq: 6, dismissedSeq: 0 })).toBeNull();
+  });
+
   it('an unrelated ended event does not close it', () => {
-    expect(activeDialogue([line(1, 'd1'), ended(2, 'd0')], open)).not.toBeNull();
+    expect(activeDialogue([line(1, 'd1'), ended(2, 'd0', 'left')], open, fresh)).not.toBeNull();
   });
 });
 
@@ -67,25 +82,53 @@ describe('NPC dialogue UI (CLT-39)', () => {
   it('talks via buttons only: no text field anywhere', async () => {
     const user = userEvent.setup();
     const { feed } = mount();
-    await user.click(await screen.findByRole('button', { name: /대화.*교관 한/ }));
+    await user.click(await screen.findByRole('button', { name: /대화.*교관 하이델/ }));
     feed();
-    const dialog = await screen.findByRole('dialog', { name: '교관 한' });
-    expect(dialog).toHaveTextContent('어서 오게');
+    const dialog = await screen.findByRole('dialog', { name: '교관 하이델' });
+    expect(dialog).toHaveTextContent('모험가인가. 무엇이 궁금한가?');
     expect(screen.queryByRole('textbox')).toBeNull();
-    await user.click(await screen.findByRole('button', { name: '직업에 대해 물어볼래요' }));
+    await user.click(await screen.findByRole('button', { name: '직업이 무엇인지 알고 싶다.' }));
     feed();
-    // "ends" line: no choices left, only the close button.
-    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('아직은 때가 아닌'));
+    await waitFor(() => expect(screen.getByRole('dialog')).toHaveTextContent('아직은 때가 아니군'));
+    await user.click(screen.getByRole('button', { name: '그럼 이만.' }));
+    feed();
+    // A leaf choice closes the talk (completed, no ends line): the panel goes at once.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('"대화 끝내기" ends the talk on the server (left) and closes the panel', async () => {
+    const user = userEvent.setup();
+    const { feed } = mount();
+    await user.click(await screen.findByRole('button', { name: /대화.*교관/ }));
+    feed();
+    await user.click(await screen.findByRole('button', { name: '대화 끝내기' }));
+    feed();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(mockWorld.events.at(-1)).toMatchObject({ payload: { outcome: 'left' } });
+  });
+
+  it('the last line (ends) stays readable after dialogue_ended until 닫기', async () => {
+    const user = userEvent.setup();
+    mockWorld.discoverSkill('scouting');
+    mockWorld.trainWeapon('sword');
+    mockWorld.trainWeapon('sword');
+    const { feed } = mount();
+    await user.click(await screen.findByRole('button', { name: /대화.*교관/ }));
+    feed();
+    await user.click(await screen.findByRole('button', { name: '직업이 무엇인지 알고 싶다.' }));
+    feed();
+    await user.click(await screen.findByRole('button', { name: /전사의 길을 걷겠다/ }));
+    feed();
+    expect(await screen.findByText(/좋은 선택이다/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: '대답' })).toBeNull();
     await user.click(screen.getByRole('button', { name: '닫기' }));
-    feed();
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('closes when the server no longer offers the answers (it is the judge, not the log)', async () => {
     const user = userEvent.setup();
     const { feed } = mount();
-    await user.click(await screen.findByRole('button', { name: /대화/ }));
+    await user.click(await screen.findByRole('button', { name: /대화.*교관/ }));
     feed();
     await screen.findByRole('dialog');
     // The world was reset behind the client: the next snapshot has no open conversation.
@@ -94,15 +137,9 @@ describe('NPC dialogue UI (CLT-39)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('offers the talk button where the NPC stands', async () => {
-    mockWorld.reset();
-    const { Wrapper } = createWrapper();
-    render(
-      <Wrapper>
-        <PlaceCard />
-      </Wrapper>,
-    );
-    await screen.findByRole('region', { name: '장소' });
-    expect(screen.getByRole('button', { name: /대화/ })).toBeInTheDocument();
+  it('offers one talk button per NPC the server lets us talk to', async () => {
+    mount();
+    expect(await screen.findByRole('button', { name: /대화.*교관 하이델/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /대화.*경비 대장 브란/ })).toBeInTheDocument();
   });
 });

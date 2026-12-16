@@ -27,17 +27,20 @@ export interface DialogueLine {
   dialogue_id: string;
   npc_id: string;
   line: { text: string; source: LineSource };
-  /** Server-made choices, each tied to an allowed action. Empty with `ends` = nothing left to pick. */
+  /** Server-made choices, each tied to an allowed action. Empty when `ends`. */
   choices: DialogueChoice[];
-  /** The conversation is over after this line (only `dialogue_end`/closing is left). */
+  /** Last line: the server follows it with `dialogue_ended` (`completed`). */
   ends?: boolean;
 }
 
-/** Payload of the `dialogue_ended` event. */
+/** `completed`: the tree ran out · `left`: `dialogue_end` · `interrupted`: the server closed it (left the place, another talk). */
+export type DialogueOutcome =
+  'completed' | 'left' | 'interrupted' | (string & Record<never, never>);
+
+/** Payload of the `dialogue_ended` event; a missing `outcome` means an unknown reason. */
 export interface DialogueEnded {
   dialogue_id: string;
-  /** Short server note on the result (e.g. a class was chosen); unknown values are ignored. */
-  outcome?: string;
+  outcome?: DialogueOutcome;
 }
 
 /** Where a class offer came from (unknown values possible). */
