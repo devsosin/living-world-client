@@ -1,0 +1,193 @@
+import type { EntityId } from '../types';
+import { EFFECT_WINDOW_MS } from './animation';
+import { FRAME_BUFFER_SIZE, TickClock } from './timeline';
+import { UNIT_STATES, type BattleFrame, type BattleStartInfo, type UnitState } from './types';
+
+/**
+ * Typed-array view of a battle for the canvas renderer (big fights: hundreds of units). It holds
+ * the same confirmed server frames as the SVG path (`buildBattleView`), but per unit *slot* (index in
+ * `start.units`) in flat arrays, so one display frame is a few loops over numbers instead of
+ * building and diffing thousands of objects. Pure: no DOM, no React; the renderer only reads it.
+ */
+
+/** `UNIT_STATES` index of a state (the number the compact `battle_delta` also uses). */
+export const STATE_CODE: Record<UnitState, number> = Object.fromEntries(
+  UNIT_STATES.map((s, i) => [s, i]),
+) as Record<UnitState, number>;
+
+/** Server state of a slot, as the string `pickCell` takes. */
+export const stateOfCode = (code: number): UnitState => UNIT_STATES[code] ?? 'idle';
+
+const DEFEATED = STATE_CODE.defeated;
+
+/** One confirmed tick in flat arrays; `present` is 0 for a unit missing from the frame (left the fight). */
+export interface Snap {
+  tick: number;
+  present: Uint8Array;
+  x: Float32Array;
+  y: Float32Array;
+  hp: Int32Array;
+  mp: Int32Array;
+  state: Uint8Array;
+  /** 1 while a skill is on cooldown. */
+  cooling: Uint8Array;
+}
+
+/** A hit to show an effect for; `startTick` is where its clock starts (the tick before it was reported). */
+export interface HitRec {
+  slot: number;
+  startTick: number;
+}
+
+/** A critical hit's number to float over its target. */
+export interface CritRec extends HitRec {
+  damage: number;
+}
+
+/** Records kept at most, however many hits a big fight reports (the oldest go first). */
+const MAX_RECORDS = 600;
+
+function emptySnap(n: number, tick: number): Snap {
+  return {
+    tick,
+    present: new Uint8Array(n),
+    x: new Float32Array(n),
+    y: new Float32Array(n),
+    hp: new Int32Array(n),
+    mp: new Int32Array(n),
+    state: new Uint8Array(n),
+    cooling: new Uint8Array(n),
+  };
+}
+
+export class CrowdTimeline {
+  readonly size: number;
+  readonly tickMs: number;
+  private readonly slotOf = new Map<EntityId, number>();
+  private readonly snaps: Snap[] = [];
+  private readonly clock: TickClock;
+  private lastTick = -Infinity;
+
+  /** Tick (minus one) at which each slot entered its current state; `-Infinity` = long ago (shown fallen). */
+  readonly stateSince: Float64Array;
+  /** Start tick of each slot's latest hit, `NaN` when none. */
+  readonly hitStart: Float64Array;
+  hits: HitRec[] = [];
+  crits: CritRec[] = [];
+
+  /** The blended positions of the last `sample()`, by slot. */
+  readonly x: Float32Array;
+  readonly y: Float32Array;
+  /** The newest frame at or before the sampled tick (hp, state, presence), or null before any frame. */
+  cur: Snap | null = null;
+  /** Fractional tick of the last `sample()`. */
+  renderTick = 0;
+
+  constructor(start: BattleStartInfo) {
+    this.size = start.units.length;
+    this.tickMs = start.tick_ms;
+    start.units.forEach((u, i) => this.slotOf.set(u.id, i));
+    this.clock = new TickClock(start.tick_ms);
+    this.stateSince = new Float64Array(this.size).fill(-Infinity);
+    this.hitStart = new Float64Array(this.size).fill(Number.NaN);
+    this.x = new Float32Array(this.size);
+    this.y = new Float32Array(this.size);
+  }
+
+  slot(id: EntityId): number | undefined {
+    return this.slotOf.get(id);
+  }
+
+  /** Take in one frame (ticks must grow; an older or repeated one is ignored). `at` is its arrival, monotonic ms. */
+  ingest(frame: BattleFrame, at: number): void {
+    if (frame.tick <= this.lastTick) return;
+    const prev = this.snaps.at(-1) ?? null;
+    this.lastTick = frame.tick;
+    this.clock.push(frame.tick, at);
+    const snap = emptySnap(this.size, frame.tick);
+    for (const u of frame.units) {
+      const i = this.slotOf.get(u.id);
+      if (i === undefined) continue;
+      const code = STATE_CODE[u.state];
+      snap.present[i] = 1;
+      snap.x[i] = u.pos[0];
+      snap.y[i] = u.pos[1];
+      snap.hp[i] = u.hp;
+      snap.mp[i] = u.mp;
+      snap.state[i] = code;
+      snap.cooling[i] = u.cd.length > 0 ? 1 : 0;
+      if (!prev || !prev.present[i] || prev.state[i] !== code) {
+        // Fallen from the very first frame we have (a resync): it fell earlier, show it fallen.
+        this.stateSince[i] = !prev && code === DEFEATED ? -Infinity : frame.tick - 1;
+      }
+    }
+    for (const e of frame.events) {
+      if (e.type !== 'attacked' || !e.hit) continue;
+      const slot = this.slotOf.get(e.target);
+      if (slot === undefined) continue;
+      this.hitStart[slot] = frame.tick - 1;
+      this.hits.push({ slot, startTick: frame.tick - 1 });
+      if (e.critical) this.crits.push({ slot, startTick: frame.tick - 1, damage: e.damage });
+    }
+    if (this.hits.length > MAX_RECORDS) this.hits = this.hits.slice(-MAX_RECORDS);
+    if (this.crits.length > MAX_RECORDS) this.crits = this.crits.slice(-MAX_RECORDS);
+    this.snaps.push(snap);
+    if (this.snaps.length > FRAME_BUFFER_SIZE) this.snaps.shift();
+  }
+
+  /**
+   * Blend the two buffered frames around the render tick for local time `now` (same timeline and
+   * delay as `useBattleSample`). Returns false before the first frame.
+   */
+  sample(now: number): boolean {
+    const tick = this.clock.renderTick(now);
+    const first = this.snaps[0];
+    if (tick === null || !first) return false;
+    this.renderTick = tick;
+    let a: Snap | null = null;
+    let b: Snap = first;
+    let t = 1;
+    if (tick > first.tick) {
+      const i = this.snaps.findIndex((s) => s.tick >= tick);
+      if (i < 0) {
+        b = this.snaps[this.snaps.length - 1]!;
+        a = this.snaps.at(-2) ?? null;
+      } else {
+        a = this.snaps[i - 1]!;
+        b = this.snaps[i]!;
+        t = (tick - a.tick) / (b.tick - a.tick);
+      }
+    }
+    this.cur = b;
+    const k = Math.min(1, Math.max(0, t));
+    for (let i = 0; i < this.size; i++) {
+      if (!b.present[i]) continue;
+      if (a && a.present[i]) {
+        this.x[i] = a.x[i]! + (b.x[i]! - a.x[i]!) * k;
+        this.y[i] = a.y[i]! + (b.y[i]! - a.y[i]!) * k;
+      } else {
+        this.x[i] = b.x[i]!;
+        this.y[i] = b.y[i]!;
+      }
+    }
+    // Forget effects that played out.
+    const alive = (r: HitRec) => (tick - r.startTick) * this.tickMs < EFFECT_WINDOW_MS;
+    if (this.hits.length && !alive(this.hits[0]!)) this.hits = this.hits.filter(alive);
+    if (this.crits.length && !alive(this.crits[0]!)) this.crits = this.crits.filter(alive);
+    return true;
+  }
+
+  /** Ms on the tick timeline since the slot entered its state (`Infinity` = long ago). */
+  sinceMs(slot: number): number {
+    const s = this.stateSince[slot]!;
+    return s === -Infinity ? Infinity : Math.max(0, (this.renderTick - s) * this.tickMs);
+  }
+
+  /** Ms since the slot was last hit, or undefined when not within the effect window. */
+  hitSinceMs(slot: number): number | undefined {
+    const h = this.hitStart[slot]!;
+    if (Number.isNaN(h)) return undefined;
+    const ms = Math.max(0, (this.renderTick - h) * this.tickMs);
+    return ms < EFFECT_WINDOW_MS ? ms : undefined;
+  }
+}

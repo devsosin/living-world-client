@@ -118,7 +118,7 @@ function drawOrder(a: UnitMarker, b: UnitMarker): number {
   return rank(a) - rank(b);
 }
 
-function tameFlash(
+export function tameFlash(
   attempts: TameAttempt[],
   previous: BattleFrame | null,
   current: BattleFrame,

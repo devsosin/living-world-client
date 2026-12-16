@@ -8,6 +8,7 @@ import { battleStore } from '@/state/battleStore';
 import { ApiContext } from '@/ui/hooks/apiContext';
 import { AssetsProvider } from '@/ui/hooks/AssetsProvider';
 import { BattleScreen } from '@/ui/features/battle/BattleScreen';
+import { forceFieldRenderer } from '@/ui/features/battle/fieldRenderer';
 import '@/styles/index.css';
 import { startRecording, type BenchResult } from './metrics';
 import { BENCH_SIZES, SyntheticBattle } from './synthetic';
@@ -21,6 +22,8 @@ const params = new URLSearchParams(location.search);
 const size = BENCH_SIZES[params.get('size') ?? '12v20'] ?? BENCH_SIZES['12v20']!;
 const mode = params.get('mode') === 'delta' ? 'delta' : 'frame';
 const TICK_MS = 200;
+const renderer = params.get('renderer');
+if (renderer === 'svg' || renderer === 'canvas') forceFieldRenderer(renderer);
 
 // No server here: the snapshot never arrives, the screen copes without it.
 const api = { getSnapshot: () => new Promise(() => {}) } as unknown as ApiPort;

@@ -72,7 +72,10 @@ export function describeFrame(
   const name = (id: EntityId) => labels.get(id) ?? `유닛 ${id}`;
   const hostile = new Set(start.units.filter((u) => u.side === 'hostile').map((u) => u.id));
   const noted = new Set(alreadyNoted);
-  return frame.events.map((e) => describe(frame.tick, e, name, skills, hostile, noted));
+  // Only the newest lines can stay on screen; a big fight reports hundreds of events per tick.
+  return frame.events
+    .slice(-LOG_LIMIT)
+    .map((e) => describe(frame.tick, e, name, skills, hostile, noted));
 }
 
 export function appendLog(log: LogLine[], lines: LogLine[]): LogLine[] {

@@ -7,6 +7,8 @@ import { checkedStats } from '@/domain/skillView';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { buildControls, type ControlButton } from './controls';
 import { BattleField } from './BattleField';
+import { CanvasField } from './CanvasField';
+import { fieldRendererFor } from './fieldRenderer';
 import { BattleHud } from './BattleHud';
 import { hudPlayerOf } from './hudPlayer';
 import { TextLog } from './TextLog';
@@ -140,17 +142,22 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
 }
 
 /** The field, the one part drawn at display rate: it blends two server frames by the render clock. */
-const LiveField = memo(function LiveField({
-  start,
-  names,
-  moveTarget,
-  onMoveTo,
-}: {
+const LiveField = memo(function LiveField(props: FieldProps) {
+  return fieldRendererFor(props.start.units.length) === 'canvas' ? (
+    <CanvasField {...props} />
+  ) : (
+    <SvgLiveField {...props} />
+  );
+});
+
+interface FieldProps {
   start: BattleStartInfo;
   names: ReadonlyMap<EntityId, string>;
   moveTarget: readonly [number, number] | null;
   onMoveTo?: (to: readonly [number, number]) => void;
-}) {
+}
+
+function SvgLiveField({ start, names, moveTarget, onMoveTo }: FieldProps) {
   const frames = useBattleStore((s) => s.frames);
   const tameAttempts = useBattleStore((s) => s.tameAttempts);
   // The picture trails the newest frame by a small delay and is blended by server tick (no arrival jitter).
@@ -171,7 +178,7 @@ const LiveField = memo(function LiveField({
   ) : (
     <p className="m-auto text-neutral-400">전투 준비 중…</p>
   );
-});
+}
 
 function TameStatus() {
   const lastAttempt = useBattleStore((s) => s.tameAttempts.at(-1));
@@ -182,7 +189,10 @@ function TameStatus() {
   ) : null;
 }
 
-/** Screen-reader list of every unit's state, from the newest frame. */
+/** Largest fight whose every unit gets a screen-reader line. */
+const UNIT_LIST_MAX = 64;
+
+/** Screen-reader list of every unit's state, from the newest frame (a count only in a big fight). */
 const UnitList = memo(function UnitList({
   start,
   frame,
@@ -193,6 +203,8 @@ const UnitList = memo(function UnitList({
   names: ReadonlyMap<EntityId, string>;
 }) {
   const lines = useMemo(() => {
+    // A big fight: listing every unit would rebuild thousands of nodes per frame; the player and a count stand in.
+    if (start.units.length > UNIT_LIST_MAX) return [];
     const info = new Map(start.units.map((u) => [u.id, u]));
     const labels = unitLabels(start, names);
     return (frame?.units ?? []).flatMap((fu) => {
@@ -207,8 +219,16 @@ const UnitList = memo(function UnitList({
       ];
     });
   }, [start, frame, names]);
+  const summary = useMemo(() => {
+    if (start.units.length <= UNIT_LIST_MAX) return null;
+    const alive = (frame?.units ?? []).filter((u) => u.state !== 'defeated' && u.hp > 0);
+    const hostile = new Set(start.units.filter((u) => u.side === 'hostile').map((u) => u.id));
+    const foes = alive.filter((u) => hostile.has(u.id)).length;
+    return `아군 ${alive.length - foes}명, 적 ${foes}명 생존`;
+  }, [start, frame]);
   return (
     <ul className="sr-only" aria-label="유닛 상태">
+      {summary && <li>{summary}</li>}
       {lines.map((l) => (
         <li key={l.id}>{l.text}</li>
       ))}
