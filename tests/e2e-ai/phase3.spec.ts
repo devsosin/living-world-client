@@ -155,8 +155,8 @@ test('NPC 대화: 템플릿 대사로 열리고, 서버가 AI 대사로 바꾸�
   await closeTalk();
 });
 
-// Not yet true: the client ignores the live `staging_updated` (client #287), so the ✎ only shows after a reload.
-test.fixme('NPC 대화: 서버가 AI 대사로 바꾸면 새로고침 없이 그 자리에서 ✎ 로 바뀐다 (client #287)', async () => {
+// The live `staging_updated` is applied in place (client #287): no reload between the template line and the ✎.
+test('NPC 대화: 서버가 AI 대사로 바꾸면 새로고침 없이 그 자리에서 ✎ 로 바뀐다 (client #287)', async () => {
   await closeTalk();
   await talkTo('경비 대장 브란');
   await expect(dialog().locator('p[aria-live="polite"] [data-staging-source="ai"]')).toHaveCount(
@@ -257,9 +257,8 @@ test('연출 문구가 늦게 도착한다(서버 계약): 사건은 템플릿 �
   await shot('staging-late');
 });
 
-// The client applies the AI text only through a re-read of the newest page (useStagingRefresh, every ~30 s snapshot refresh).
-// At e2e speed the newest 50 events turn over in seconds, so the live `staging_updated` push has to be applied (client #287).
-test.fixme('연출 문구가 늦게 도착한다: 새로고침 없이 템플릿 줄이 그 자리에서 ✎ 로 바뀐다 (client #287)', async () => {
+// At e2e speed the newest 50 events turn over in seconds, so only the live `staging_updated` push can reach the line (client #287).
+test('연출 문구가 늦게 도착한다: 새로고침 없이 템플릿 줄이 그 자리에서 ✎ 로 바뀐다 (client #287)', async () => {
   await page.reload();
   const before = await aiMarks().count();
   await expect.poll(() => aiMarks().count(), { timeout: 120_000 }).toBeGreaterThan(before);
