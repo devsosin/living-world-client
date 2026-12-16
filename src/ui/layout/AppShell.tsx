@@ -14,6 +14,7 @@ import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
 import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
+import { DialogueSheet } from '@/ui/features/dialogue/DialogueSheet';
 import { TavernSheet } from '@/ui/features/tavern/TavernSheet';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { WorldMap } from '@/ui/features/map/WorldMap';
@@ -128,6 +129,7 @@ export function AppShell() {
       </main>
       <ShopSheet />
       <TavernSheet />
+      <DialogueSheet />
       <nav className="pb-[env(safe-area-inset-bottom)] lg:hidden">
         <MobileTabs />
       </nav>
