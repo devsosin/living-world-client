@@ -1,5 +1,6 @@
 import type { BattleInputAccepted } from '@/domain/battle';
 import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
+import type { AiStatus } from '@/domain/ai';
 import type { ClassOffer, NpcHere } from '@/domain/dialogue';
 import type { Nearby, NearbyEntry } from '@/domain/nearby';
 import type { PathPreview, PathView } from '@/domain/path';
@@ -21,6 +22,20 @@ const isObject = (v: unknown): v is Record<string, unknown> =>
 
 function need(ok: boolean, what: string): asserts ok {
   if (!ok) throw new DecodeError(what);
+}
+
+/** `GET /api/ai/status`: mode, breaker and budget are required; a missing layer table is empty. */
+export function decodeAiStatus(body: unknown): AiStatus {
+  need(isObject(body), 'ai status is not an object');
+  need(typeof body.mode === 'string', 'ai.mode');
+  need(typeof body.breaker === 'string', 'ai.breaker');
+  need(
+    isObject(body.budget) &&
+      typeof body.budget.used === 'number' &&
+      typeof body.budget.limit === 'number',
+    'ai.budget',
+  );
+  return { ...body, by_layer: isObject(body.by_layer) ? body.by_layer : {} } as unknown as AiStatus;
 }
 
 export function decodeSnapshot(body: unknown): WorldSnapshot {
@@ -48,6 +63,13 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
   need(typeof body.tactic === 'string', 'snapshot.tactic');
   need(body.formation === undefined || isFormation(body.formation), 'snapshot.formation');
   need(Array.isArray(body.available_actions), 'snapshot.available_actions');
+  need(
+    body.ai === undefined ||
+      (isObject(body.ai) &&
+        typeof body.ai.mode === 'string' &&
+        typeof body.ai.degraded === 'boolean'),
+    'snapshot.ai',
+  );
   need(
     body.world === undefined ||
       (isObject(body.world) &&

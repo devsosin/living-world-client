@@ -1,3 +1,4 @@
+import { eventDisplayText } from '@/domain/ai';
 import { eventTag, isEventHighlighted, isNarration } from '@/domain/eventLog';
 import type { WorldEvent } from '@/domain/events';
 import { specialIcon } from '@/domain/specialEvents';
@@ -15,7 +16,7 @@ export function LogEntry({ event, special = false }: { event: WorldEvent; specia
         className="my-0.5 flex items-baseline gap-2 rounded-r border-l-2 border-amber-400 bg-amber-400/10 py-1 pl-2"
       >
         <span aria-hidden="true">✦</span>
-        <span className="font-semibold">{event.text}</span>
+        <span className="font-semibold">{eventDisplayText(event)}</span>
       </li>
     );
   }
@@ -28,7 +29,7 @@ export function LogEntry({ event, special = false }: { event: WorldEvent; specia
       >
         <span aria-hidden="true">·</span>
         <span className="sr-only">여정: </span>
-        <span>{event.text}</span>
+        <span>{eventDisplayText(event)}</span>
       </li>
     );
   }
@@ -41,7 +42,7 @@ export function LogEntry({ event, special = false }: { event: WorldEvent; specia
         <span className="shrink-0 rounded bg-amber-700 px-1.5 text-xs text-white">
           {eventTag(event)}
         </span>
-        <span className="font-semibold">{event.text}</span>
+        <span className="font-semibold">{eventDisplayText(event)}</span>
       </li>
     );
   }
@@ -52,7 +53,7 @@ export function LogEntry({ event, special = false }: { event: WorldEvent; specia
       >
         {eventTag(event)}
       </span>
-      <span className={strong ? 'font-semibold' : undefined}>{event.text}</span>
+      <span className={strong ? 'font-semibold' : undefined}>{eventDisplayText(event)}</span>
     </li>
   );
 }
