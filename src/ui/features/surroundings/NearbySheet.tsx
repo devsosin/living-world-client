@@ -9,7 +9,8 @@ import {
   type NearbyEntry,
 } from '@/domain/nearby';
 import { attitudeTone, directionText } from '@/domain/nearbyView';
-import { kindIcon, TONE_CLASS } from '@/ui/common/nearbyTone';
+import { NearbyIcon } from '@/ui/common/NearbyIcon';
+import { TONE_CLASS } from '@/ui/common/nearbyTone';
 import { NotableChip } from './NotableChip';
 import { isNotable } from '@/domain/variant';
 
@@ -45,7 +46,7 @@ export function NearbySheet({ entry, canApproach, pending, onApproach, onClose }
       >
         <div className="flex items-center gap-2">
           <span aria-hidden className="text-xl">
-            {kindIcon(entry.kind)}
+            <NearbyIcon kind={entry.kind} />
           </span>
           <h2 id="nearby-sheet-title" className="min-w-0 flex-1 truncate text-base font-semibold">
             {entry.label}
