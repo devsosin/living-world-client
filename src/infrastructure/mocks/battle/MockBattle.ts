@@ -198,7 +198,13 @@ export class MockBattle {
           p.cd.push({ skill: 'fireball', ticks: FIREBALL.cooldownTicks });
           w.hp = Math.max(0, w.hp - FIREBALL.damage);
           p.state = 'casting';
-          events.push({ type: 'skill_used', unit: PLAYER, skill: 'fireball', target: WOLF });
+          events.push({
+            type: 'skill_used',
+            unit: PLAYER,
+            skill: 'fireball',
+            target: WOLF,
+            damage: FIREBALL.damage,
+          });
         }
       } else if (input.action_id === 'tame' && !acted) {
         acted = true;

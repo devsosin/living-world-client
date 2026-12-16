@@ -1,5 +1,12 @@
 import type { EntityId } from '../types';
-import { EFFECT_WINDOW_MS, SKILL_BUBBLE_MS, popOffset, popText, type PopKind } from './animation';
+import {
+  EFFECT_WINDOW_MS,
+  SKILL_BUBBLE_MS,
+  popOf,
+  popOffset,
+  popText,
+  type PopKind,
+} from './animation';
 import { FRAME_BUFFER_SIZE, TickClock } from './timeline';
 import { DELTA_POSITION_SCALE } from './delta';
 import {
@@ -102,6 +109,8 @@ export class CrowdTimeline {
   /** Start tick of each slot's latest hit, `NaN` when none. */
   readonly hitStart: Float64Array;
   hits: HitRec[] = [];
+  /** Healing the server confirmed (`healed`): drawn with the `fx_heal` sheet. */
+  heals: HitRec[] = [];
   pops: PopRec[] = [];
   skills: SkillRec[] = [];
 
@@ -196,26 +205,26 @@ export class CrowdTimeline {
         const user = this.slotOf.get(e.unit);
         if (user !== undefined)
           this.skills.push({ slot: user, startTick: tick - 1, skill: e.skill });
-        continue;
       }
-      if (e.type !== 'attacked' && e.type !== 'healed') continue;
-      const slot = this.slotOf.get(e.target);
+      const pop = popOf(e);
+      if (!pop) continue;
+      const slot = this.slotOf.get(pop.target);
       if (slot === undefined) continue;
       if (e.type === 'attacked' && e.hit) {
         this.hitStart[slot] = tick - 1;
         this.hits.push({ slot, startTick: tick - 1 });
       }
-      const kind: PopKind =
-        e.type === 'healed' ? 'heal' : !e.hit ? 'miss' : e.critical ? 'crit' : 'hit';
+      if (e.type === 'healed') this.heals.push({ slot, startTick: tick - 1 });
       this.pops.push({
         slot,
         startTick: tick - 1,
-        kind,
-        text: popText(kind, e.type === 'healed' ? e.amount : e.damage),
+        kind: pop.kind,
+        text: popText(pop.kind, pop.amount),
         dx: popOffset(n++),
       });
     }
     if (this.hits.length > MAX_RECORDS) this.hits = this.hits.slice(-MAX_RECORDS);
+    if (this.heals.length > MAX_RECORDS) this.heals = this.heals.slice(-MAX_RECORDS);
     if (this.pops.length > MAX_RECORDS) this.pops = this.pops.slice(-MAX_RECORDS);
     if (this.skills.length > MAX_RECORDS) this.skills = this.skills.slice(-MAX_RECORDS);
   }
@@ -258,6 +267,7 @@ export class CrowdTimeline {
     // Forget effects that played out.
     const alive = (r: HitRec) => (tick - r.startTick) * this.tickMs < EFFECT_WINDOW_MS;
     if (this.hits.length && !alive(this.hits[0]!)) this.hits = this.hits.filter(alive);
+    if (this.heals.length && !alive(this.heals[0]!)) this.heals = this.heals.filter(alive);
     if (this.pops.length && !alive(this.pops[0]!)) this.pops = this.pops.filter(alive);
     const bubbleAlive = (r: HitRec) => (tick - r.startTick) * this.tickMs < SKILL_BUBBLE_MS;
     if (this.skills.length && !bubbleAlive(this.skills[0]!))

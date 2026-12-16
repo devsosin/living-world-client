@@ -120,3 +120,36 @@ describe('CrowdTimeline', () => {
     expect(tl.skills).toEqual([]);
   });
 });
+
+describe('skill damage and heals in the crowd timeline (#283)', () => {
+  const frameWith = (tick: number, events: FrameEvent[]) => frame(tick, 10, 'idle', events);
+
+  it('floats the damage a skill reports over its target; no number without damage or target', () => {
+    const tl = new CrowdTimeline(start);
+    tl.ingest(
+      frameWith(1, [
+        { type: 'skill_used', unit: 10, skill: 'fireball', target: 20, damage: 18 },
+        { type: 'skill_used', unit: 10, skill: 'guard' },
+        { type: 'unit_skill_used', unit: 20, skill: 'pack_hunt', target: 10, tick: 1 },
+        { type: 'unit_skill_used', unit: 20, skill: 'pack_hunt', target: 10, tick: 1, damage: 5 },
+      ]),
+      1000,
+    );
+    expect(tl.pops.map((p) => [p.slot, p.kind, p.text])).toEqual([
+      [1, 'skill', '-18'],
+      [0, 'skill', '-5'],
+    ]);
+    expect(tl.hits).toEqual([]);
+  });
+
+  it('records a heal for the fx_heal sheet and a green pop', () => {
+    const tl = new CrowdTimeline(start);
+    tl.ingest(
+      frameWith(1, [{ type: 'healed', unit: 10, target: 20, amount: 6, target_hp: 30 }]),
+      1000,
+    );
+    expect(tl.heals).toEqual([{ slot: 1, startTick: 0 }]);
+    expect(tl.hits).toEqual([]);
+    expect(tl.pops.map((p) => [p.kind, p.text])).toEqual([['heal', '힐 +6']]);
+  });
+});

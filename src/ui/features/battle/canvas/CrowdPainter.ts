@@ -55,6 +55,7 @@ const POP_STYLE = {
   crit: { size: 1, bold: true, color: AMBER },
   miss: { size: 0.7, bold: false, color: '#d4d4d4' },
   heal: { size: 0.8, bold: true, color: '#6ee7b7' },
+  skill: { size: 0.9, bold: true, color: '#7dd3fc' },
 } as const;
 
 interface Slot {
@@ -442,12 +443,17 @@ export class CrowdPainter {
   private effects(zoom: number) {
     const tl = this.tl;
     const ctx = this.ctx!;
-    const fx = this.manifest?.fx?.['fx_hit'];
     const { px, ox, oy } = this;
-    const img = fx ? this.image(fx.src) : null;
-    if (fx && img) {
+    // Hit sparks (`attacked` that hit) and the heal glow (`healed`): the same one-shot sheet drawing.
+    for (const [id, recs] of [
+      ['fx_hit', tl.hits],
+      ['fx_heal', tl.heals],
+    ] as const) {
+      const fx = this.manifest?.fx?.[id];
+      const img = fx ? this.image(fx.src) : null;
+      if (!fx || !img) continue;
       const [fw, fh] = fx.frame;
-      for (const h of tl.hits.slice(-MAX_SPARKS)) {
+      for (const h of recs.slice(-MAX_SPARKS)) {
         const f = fxFrame(fx, (tl.renderTick - h.startTick) * tl.tickMs);
         if (f === null || !tl.cur?.present[h.slot]) continue;
         ctx.drawImage(
