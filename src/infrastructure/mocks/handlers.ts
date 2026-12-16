@@ -27,6 +27,7 @@ const isBattleInput = (b: unknown): b is BattleInputDraft & { battle_id: number 
 export function createHandlers(world: MockWorld, battles: BattleRegistry = mockBattles) {
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
+    http.get('/api/ai/status', () => HttpResponse.json(world.aiStatus())),
     http.get('/api/codex', () => HttpResponse.json(mockCodexIndex(world.snapshot()))),
     http.get('/api/codex/:table', ({ params }) => {
       const body = mockCodexTable(world.snapshot(), String(params.table));
