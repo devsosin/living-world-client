@@ -50,10 +50,35 @@ describe('map move flow: select → preview → confirm', () => {
     expect(screen.getByTestId('player-marker')).toHaveAttribute('data-moving', 'true');
     expect(screen.getByTestId('player-marker')).toHaveAccessibleName(/이동 중 \d+%/);
     expect(screen.queryByTestId('trail-preview')).toBeNull();
-    // while moving, the map does not offer a new move
-    expect(screen.getByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+  });
+
+  it('while moving, a map click re-targets: cancel_move then move_to_point in one gesture (CLT-118)', async () => {
+    const posted: string[] = [];
+    server.events.on('request:start', async ({ request }) => {
+      if (request.method === 'POST' && request.url.endsWith('/actions')) {
+        posted.push(((await request.clone().json()) as { action_id: string }).action_id);
+      }
+    });
+    renderMap();
+    await tap(36, 74);
+    const confirm = await confirmButton();
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+    await screen.findByTestId('trail-active');
+    posted.length = 0;
+    expect(screen.getByText(/새 목적지로 바꿀 수 있습니다/)).toBeInTheDocument();
     await tap(10, 10);
-    expect(screen.queryByRole('button', { name: '이동 확인' })).toBeNull();
+    // no server preview exists while moving: one tap confirms
+    const change = await screen.findByRole('button', { name: '목적지 변경' });
+    expect(change).toBeEnabled();
+    expect(posted).toEqual([]);
+    fireEvent.click(change);
+    await waitFor(() => expect(posted).toEqual(['cancel_move', 'move_to_point']));
+    await waitFor(() => {
+      const m = mockWorld.snapshot().movement;
+      expect(m?.path.points.at(-1)).toEqual({ x: 10, y: 10 });
+    });
+    server.events.removeAllListeners();
   });
 
   it('unreachable shows the server reason and marks the clicked spot; no confirm possible', async () => {
@@ -133,7 +158,7 @@ describe('map move flow: select → preview → confirm', () => {
         >[0]),
     );
     renderMap();
-    expect(await screen.findByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+    expect(await screen.findByText(/지금은 지도에서/)).toBeInTheDocument();
     await tap(36, 74);
     expect(screen.queryByTestId('target')).toBeNull();
   });
@@ -165,7 +190,7 @@ describe('map move flow enablement', () => {
       ),
     );
     renderMap();
-    expect(await screen.findByText(/이동 중이거나 지금은/)).toBeInTheDocument();
+    expect(await screen.findByText(/지금은 지도에서/)).toBeInTheDocument();
     await tap(36, 74);
     expect(screen.queryByTestId('target')).toBeNull();
   });
