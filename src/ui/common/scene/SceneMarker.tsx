@@ -14,6 +14,7 @@ export function SceneMarker({
   highlighted,
   onPick,
   label,
+  danger,
 }: {
   entry: NearbyEntry;
   x: number;
@@ -22,6 +23,8 @@ export function SceneMarker({
   onPick?: (entry: NearbyEntry) => void;
   /** Show the name under a near marker. */
   label?: boolean;
+  /** A close fight: red plate and a ▲ (the strip below says it in words). */
+  danger?: boolean;
 }) {
   const near = entry.tier === 'near';
   const hostile = entry.attitude === 'hostile';
@@ -41,7 +44,11 @@ export function SceneMarker({
       <span
         aria-hidden
         className={`relative flex items-center justify-center rounded-full border-2 bg-black/55 shadow ${size} ${
-          hostile ? 'border-red-400' : 'border-neutral-200/70'
+          danger
+            ? 'border-red-300 bg-red-700/80'
+            : hostile
+              ? 'border-red-400'
+              : 'border-neutral-200/70'
         } ${highlighted ? 'ring-2 ring-amber-300' : ''}`}
       >
         {kindIcon(entry.kind)}
