@@ -500,3 +500,19 @@ describe('runImport', () => {
     expect(() => runImport(opts({ only: ['ui/nope'] }))).toThrow('unknown asset');
   });
 });
+
+describe('scenes group (CLT-121)', () => {
+  it('lists only scene webp files that exist under outDir', async () => {
+    const { sceneManifest, SCENE_IDS, SCENE_SIZE } = await import('./import-scenes.mjs');
+    const dir = mkdtempSync(join(tmpdir(), 'scenes-'));
+    try {
+      mkdirSync(join(dir, 'scenes'), { recursive: true });
+      writeFileSync(join(dir, 'scenes', `${SCENE_IDS[0]}.webp`), 'x');
+      expect(sceneManifest(dir)).toEqual({
+        [SCENE_IDS[0]]: { src: `scenes/${SCENE_IDS[0]}.webp`, size: SCENE_SIZE },
+      });
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+});

@@ -7,6 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { argv, env, exit } from 'node:process';
 import { pathToFileURL } from 'node:url';
+import { sceneManifest } from './import-scenes.mjs';
 import { decodePng, encodeIndexedPng, encodePng } from './png.mjs';
 import {
   binarizeAlpha,
@@ -20,7 +21,16 @@ import {
   removeFlatBackground,
 } from './process.mjs';
 
-const SPRITE_GROUPS = ['monsters', 'bosses', 'characters', 'weapons', 'mercenaries'];
+const SPRITE_GROUPS = [
+  'monsters',
+  'bosses',
+  'characters',
+  'characters_back',
+  'weapons',
+  'mercenaries',
+];
+/** Groups imported by import-scenes.mjs (webp, not in assets.json); the PNG importer ignores them. */
+const SCENE_GROUP = 'scenes';
 const FPS = { idle: 6, move: 8, attack: 10, hit: 8, death: 6, cast: 10 };
 const LOOP = new Set(['idle', 'move']);
 
@@ -116,6 +126,7 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}) {
   m.tiles = {};
   m.banners = {};
   m.battlefields = {};
+  m.scenes = sceneManifest(outDir);
   m.fallbacks = {
     items: {
       consumable: 'item_generic_consumable',
@@ -205,7 +216,7 @@ export function runImport(opts) {
   // Originals whose group or id is not in assets.json are errors.
   if (existsSync(srcDir)) {
     for (const group of readdirSync(srcDir, { withFileTypes: true })) {
-      if (!group.isDirectory()) continue;
+      if (!group.isDirectory() || group.name === SCENE_GROUP) continue;
       for (const f of readdirSync(join(srcDir, group.name))) {
         if (!f.endsWith('.png')) continue;
         const key = `${group.name}/${f.slice(0, -4)}`;
