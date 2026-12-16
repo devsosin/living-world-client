@@ -1,12 +1,14 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import type { AssetManifest } from '@/domain/assets';
 import type { Nearby } from '@/domain/nearby';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
+import { AssetsContext } from '@/ui/hooks/assetsContext';
 import { TravelScene } from '@/ui/features/travel-scene/TravelScene';
 
 const nearby = (over: Partial<Nearby['entries'][number]> = {}): Nearby => ({
@@ -27,7 +29,14 @@ const nearby = (over: Partial<Nearby['entries'][number]> = {}): Nearby => ({
 });
 
 /** The mock world, moving north from the gate along a 10 km leg. */
-function moving(n: Nearby | undefined, actions?: (a: string[]) => string[]) {
+function moving(
+  n: Nearby | undefined,
+  actions?: (a: string[]) => string[],
+  points = [
+    { x: 30, y: 70 },
+    { x: 30, y: 60 },
+  ],
+) {
   const s = mockWorld.snapshot();
   const t = s.clock.game_time_seconds;
   const snap: WorldSnapshot = {
@@ -37,10 +46,7 @@ function moving(n: Nearby | undefined, actions?: (a: string[]) => string[]) {
     movement: {
       path: {
         mode: 'walk',
-        points: [
-          { x: 30, y: 70 },
-          { x: 30, y: 60 },
-        ],
+        points,
         segments: [{ distance_km: 10, seconds: 9000 }],
         total_seconds: 9000,
         total_distance_km: 10,
@@ -53,12 +59,47 @@ function moving(n: Nearby | undefined, actions?: (a: string[]) => string[]) {
   server.use(http.get('/api/worlds/:id/snapshot', () => HttpResponse.json(snap)));
 }
 
+const scene = (id: string) => ({ src: `scenes/${id}.webp`, size: [1280, 720] as [number, number] });
+const MANIFEST: AssetManifest = {
+  version: 1,
+  icons: {},
+  scenes: Object.fromEntries(
+    ['scene_kingdom_outskirts_01', 'scene_kingdom_outskirts_02', 'scene_terrain_plain_01'].map(
+      (id) => [id, scene(id)],
+    ),
+  ),
+};
+
 function setup() {
   const { Wrapper } = createWrapper();
-  render(<TravelScene />, { wrapper: Wrapper });
+  render(
+    <AssetsContext value={MANIFEST}>
+      <TravelScene />
+    </AssetsContext>,
+    { wrapper: Wrapper },
+  );
 }
 
 beforeEach(() => uiStore.setState({ pickedNearbyId: null, travelSceneFolded: false }));
+
+describe('TravelScene kingdom outskirts (D-119, D-120)', () => {
+  it('walking toward the gate from the north shows the outskirts painting', async () => {
+    moving(undefined, undefined, [
+      { x: 30, y: 60 },
+      { x: 30, y: 70 },
+    ]);
+    setup();
+    const scene = await screen.findByTestId('travel-scene');
+    expect(scene).toHaveAttribute('data-scene', 'scene_kingdom_outskirts_01');
+  });
+
+  it('walking away from the gate keeps the terrain scene', async () => {
+    moving(undefined);
+    setup();
+    const scene = await screen.findByTestId('travel-scene');
+    expect(scene.getAttribute('data-scene')).not.toMatch(/kingdom_outskirts/);
+  });
+});
 
 describe('TravelScene', () => {
   it('renders nothing while the character stands', async () => {

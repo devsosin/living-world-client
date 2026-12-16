@@ -1,5 +1,6 @@
-import type { GameMap, MapPoint } from './map';
-import { findLocation } from './mapPosition';
+import type { GameMap, LocationKind, MapPoint } from './map';
+import { outskirtsSceneId, sceneIdFor } from './sceneView';
+import { findLocation, type PlayerPlace } from './mapPosition';
 import type { Movement } from './movement';
 import type { PathView } from './path';
 import type { GameSeconds } from './types';
@@ -68,4 +69,26 @@ export function travelLine(
     detail: `남은 ${km} km · ${remainingText(Math.max(0, movement.arrives_at_seconds - now))}`,
     fraction,
   };
+}
+
+/** Travel heading of a placed character (degrees, north 0 clockwise): the leg of a path, or the road's direction; null when standing or without a usable leg. */
+export function headingOfPlace(map: GameMap, place: PlayerPlace | null): number | null {
+  if (place?.kind === 'path') return headingAtFraction(place.path, place.fraction);
+  if (place?.kind === 'route') {
+    const from = findLocation(map, place.from)?.point;
+    const to = findLocation(map, place.to)?.point;
+    return from && to ? bearingBetween(from, to) : null;
+  }
+  return null;
+}
+
+/** Scene id for a place: the kingdom outskirts painting while walking toward a kingdom settlement (D-119/D-120), else the terrain scene. */
+export function sceneIdForPlace(
+  map: GameMap,
+  place: PlayerPlace,
+  locationKind?: LocationKind,
+): string | null {
+  const walking = place.kind !== 'node' && place.kind !== 'point' && place.moving;
+  const outskirts = walking ? outskirtsSceneId(map, place.point, headingOfPlace(map, place)) : null;
+  return outskirts ?? sceneIdFor(map, place.point, locationKind);
 }
