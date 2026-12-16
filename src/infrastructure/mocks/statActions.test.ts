@@ -139,3 +139,17 @@ describe('snapshot decoder: stats', () => {
     expect(() => decodeSnapshot(body)).toThrow();
   });
 });
+
+describe('mock level fields', () => {
+  it('sends the cap and the exp thresholds, and moves them with the levels', () => {
+    const { world } = setup();
+    const c = world.snapshot().character;
+    expect([c.level_cap, c.exp_level_start, c.exp_next_level]).toEqual([999, 452, 805]);
+    world.gainLevels(5000);
+    const top = world.snapshot().character;
+    expect(top.level).toBe(999);
+    expect(top.exp_level_start).toBe(132_634_532);
+    expect(top.exp_next_level).toBeNull();
+    expect(top.exp).toBeGreaterThanOrEqual(132_634_532);
+  });
+});

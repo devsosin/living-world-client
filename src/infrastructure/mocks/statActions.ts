@@ -25,6 +25,19 @@ const ADVENTURER: readonly { id: string; base: number; growth: number }[] = [
   { id: 'int', base: 5, growth: 2 },
 ];
 
+/** Total exp at which level `n` begins: D-137 curve `50·m² + floor(m³÷12)`, `m = n − 1` (mock copy of the server rule). */
+export function expAtLevel(n: number): number {
+  const m = n - 1;
+  return 50 * m * m + Math.floor((m * m * m) / 12);
+}
+
+/** Cap and exp thresholds the mock sends, from the character's level. */
+function syncLevelFields(c: Character): void {
+  c.level_cap = MOCK_MAX_LEVEL;
+  c.exp_level_start = expAtLevel(c.level);
+  c.exp_next_level = c.level >= MOCK_MAX_LEVEL ? null : expAtLevel(c.level + 1);
+}
+
 /** What the seed's legacy values hold beyond the formulas (class and passive bonuses of the mock). */
 const SEED_REMAINDER: Readonly<Record<string, number>> = { max_hp: 20, max_mp: 1 };
 
@@ -69,6 +82,7 @@ export function withStatSystem(base: Character, unspent: number): Character {
   }));
   recomputeTotals(c);
   c.unspent_points = unspent;
+  syncLevelFields(c);
   c.passives = [
     { id: 'walking', level: 2, progress: 640, next_at: 1800 },
     { id: 'toughness', level: 1, progress: 12, next_at: 40 },
@@ -175,6 +189,9 @@ export function gainLevels(state: WorldState, levels: number): boolean {
   }
   recomputeTotals(c);
   reclamp(c);
+  // Like a won fight: the exp lands at the start of the new level, so the bar starts empty.
+  c.exp = Math.max(c.exp, expAtLevel(c.level));
+  syncLevelFields(c);
   confirm(
     state,
     {

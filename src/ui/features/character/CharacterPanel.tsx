@@ -2,6 +2,7 @@ import { JobIcon } from '@/ui/common/JobIcon';
 import { characterStatus, positionLabel } from '@/domain/characterView';
 import { jobLabel } from '@/domain/labels';
 import { shownVitals } from '@/domain/rest';
+import { expProgress, levelText } from '@/domain/levelView';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { BagPanel } from './bag/BagPanel';
@@ -50,16 +51,28 @@ export function CharacterPanel() {
   }
 
   const { character: c, map, rest } = data;
+  const exp = expProgress(c);
   const vitals = shownVitals(c, rest, data.clock.game_time_seconds, now);
   return (
     <section aria-label="캐릭터" className="flex flex-col gap-3 p-3">
       <header>
         <h2 className="text-lg font-semibold">{c.name}</h2>
         <p className="text-sm text-neutral-400">
-          Lv.{c.level} <JobIcon job={c.job} /> {jobLabel(c.job)} · {characterStatus(data)}
+          {levelText(c)} <JobIcon job={c.job} /> {jobLabel(c.job)} · {characterStatus(data)}
         </p>
       </header>
       <div className="flex flex-col gap-1">
+        {exp && (
+          <StatMeter
+            label="경험"
+            value={exp.into}
+            max={exp.span}
+            barClass="bg-amber-400"
+            meterLabel={exp.spoken}
+            display={exp.text}
+            valueWidth="w-28"
+          />
+        )}
         <StatMeter label="HP" value={vitals.hp} max={c.stats.max_hp} barClass="bg-red-500" />
         <StatMeter label="MP" value={vitals.mp} max={c.stats.max_mp} barClass="bg-blue-500" />
         {c.stamina && (

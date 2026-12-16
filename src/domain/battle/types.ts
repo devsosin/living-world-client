@@ -46,6 +46,8 @@ export interface BattleStartInfo {
   /** Server tick period; the view interpolates between two frames over this time. */
   tick_ms: number;
   max_ticks: number;
+  /** Width of the flee band along the map edge (D-134); absent: the client's `FLEE_ZONE_WIDTH` (1.5). */
+  flee_zone_width?: number;
   units: BattleUnitInfo[];
   /** Where the fight takes place (server issue #218); omitted when the server does not know. */
   setting?: { terrain?: string };

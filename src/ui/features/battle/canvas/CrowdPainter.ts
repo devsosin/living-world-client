@@ -8,7 +8,7 @@ import {
   pickTop,
   skillLabeler,
   type SkillLabel,
-  FLEE_ZONE_WIDTH,
+  fleeZoneWidth,
   STATE_CODE,
   findUnitSheet,
   findWeaponSheet,
@@ -277,7 +277,7 @@ export class CrowdPainter {
     g.lineWidth = 0.08 * px;
     g.strokeRect(ox, oy, width * px, height * px);
     // Flee zone: the band along the edge, dashed outline so it is not colour-only.
-    const z = FLEE_ZONE_WIDTH;
+    const z = fleeZoneWidth(this.start);
     g.fillStyle = 'rgba(251,191,36,0.15)';
     g.beginPath();
     g.rect(ox, oy, width * px, height * px);
