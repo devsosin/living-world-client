@@ -9,6 +9,7 @@ import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import { ConfirmToggle } from '@/ui/common/ConfirmToggle';
 import { ItemIcon } from '@/ui/common/ItemIcon';
 import { ItemHint } from '@/ui/common/ItemHint';
 import { StatDeltas } from '@/ui/common/StatDeltas';
@@ -45,50 +46,6 @@ function TradeToast({ event }: { event: Extract<WorldEvent, { kind: 'shop_traded
       {event.text} ({gold > 0 ? '+' : ''}
       {gold} G)
     </p>
-  );
-}
-
-/**
- * Inline sell confirm (CLT-105): the normal button, or 취소 + 확인 in the same cell. The cell keeps one
- * width and height in both states so the row does not jump.
- */
-function ConfirmToggle(props: {
-  label: string;
-  confirmLabel: string;
-  asking: boolean;
-  disabled: boolean;
-  onAsk: () => void;
-  onCancel: () => void;
-  onConfirm: () => void;
-  className: string;
-}) {
-  const { label, confirmLabel, asking, disabled, className } = props;
-  return (
-    <div className={`flex shrink-0 gap-1 ${className}`}>
-      {asking ? (
-        <>
-          <button
-            type="button"
-            onClick={props.onCancel}
-            className={`${btn} shrink-0 px-2 text-xs whitespace-nowrap`}
-          >
-            취소
-          </button>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={props.onConfirm}
-            className={`${btn} min-w-0 flex-1 border-amber-300 px-1 text-xs whitespace-nowrap text-amber-200`}
-          >
-            {confirmLabel}
-          </button>
-        </>
-      ) : (
-        <button type="button" disabled={disabled} onClick={props.onAsk} className={`${btn} w-full`}>
-          {label}
-        </button>
-      )}
-    </div>
   );
 }
 

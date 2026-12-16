@@ -73,16 +73,24 @@ export interface Shop {
   sell_rate: number;
 }
 
+/** Why a candidate cannot be hired right now; the server decides (level, then slots, then gold). */
+export type RecruitBlock = 'level_too_low' | 'squad_full' | 'not_enough_gold';
+
 export interface TavernCandidate {
   id: string;
   name: string;
   stats: Stats;
+  /** Daily wage once hired. */
   wage: number;
   signing_fee: number;
   required_level: number;
+  /** Absent = recruitable now. The client never works this out itself. */
+  blocked?: RecruitBlock;
 }
 
+/** Only while standing at a settlement with a tavern. */
 export interface Tavern {
+  tavern_id: string;
   candidates: TavernCandidate[];
 }
 

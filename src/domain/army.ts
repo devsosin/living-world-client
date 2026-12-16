@@ -18,6 +18,8 @@ export interface Unit {
   stats: Stats;
   hp: number;
   status: UnitStatus;
+  /** Server verdict: can go into the next battle (ready, HP above 0, morale 20+). Absent = false; never guessed. */
+  battle_ready?: boolean;
   /** 0–100 (always sent with army upkeep; design/24). */
   morale?: number;
   /** Mercenary daily wage; absent otherwise. */

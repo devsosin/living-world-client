@@ -14,6 +14,7 @@
       },
       "hp": 80,
       "status": "ready",
+      "battle_ready": true,
       "morale": 55,
       "wage": 8
     }

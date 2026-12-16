@@ -18,8 +18,11 @@
       },
       "hp": 80,
       "status": "ready",
+      "battle_ready": true,
       "morale": 70,
-      "wage": 8
-    }
+      "wage": 8,
+      "hired_at": 63189600
+    },
+    "signing_fee": 60
   }
 }

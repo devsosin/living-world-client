@@ -1,5 +1,6 @@
 import type { ActionId } from '@/domain/actions';
 import type { WorldState } from '../worldState';
+import { tavernActions } from './tavernActions';
 
 /**
  * PHASE 2 actions on offer. Item actions need a bag item/equipment; the shop needs the gate;
@@ -27,5 +28,6 @@ export function phase2Actions(s: WorldState): ActionId[] {
   if (!s.movement && c.position.type === 'at_node' && c.position.location === 'gate') {
     out.push('buy_item', 'sell_item', 'sell_bulk', 'enter_dungeon');
   }
+  out.push(...tavernActions(s));
   return out;
 }

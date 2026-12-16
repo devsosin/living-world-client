@@ -174,6 +174,7 @@ describe('formation editor on a phone (CLT-80)', () => {
     world.settleTamed([wolf]);
     const snap = world.snapshot();
     snap.army.units[0]!.morale = 10;
+    snap.army.units[0]!.battle_ready = false;
     server.use(
       http.get('/api/worlds/:worldId/snapshot', () => HttpResponse.json(snap)),
       ...createHandlers(world),

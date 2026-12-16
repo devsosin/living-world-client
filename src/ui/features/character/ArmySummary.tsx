@@ -70,6 +70,14 @@ export function ArmySummary({
                 <span>
                   {rest && <span className="mr-1 text-emerald-300">휴식 중</span>}
                   {u.status === 'injured' && <span className="text-red-400">부상</span>}
+                  {!u.battle_ready && (
+                    <span
+                      title="다음 전투에 나가지 못해요"
+                      className="ml-1 rounded border border-neutral-500 px-1 text-xs text-neutral-300"
+                    >
+                      준비 안 됨<span className="sr-only"> · 다음 전투에 나가지 못해요</span>
+                    </span>
+                  )}
                 </span>
               </div>
               <StatMeter

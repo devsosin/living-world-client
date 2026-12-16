@@ -44,6 +44,8 @@ import {
   consumeItem,
 } from './phase2/itemActions';
 import { atShop, MOCK_SHOP, buyItem, sellBulk, sellItem } from './phase2/shopActions';
+import { atTavern, dismissUnit, recruitMercenary, tavernView } from './phase2/tavernActions';
+import { battleReady } from './upkeep';
 import type { Scenario } from './phase2/state';
 import { formationView, setFormation } from './formationActions';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
@@ -174,6 +176,12 @@ export class MockWorld {
     addMercenary(this.ctx, name, wage, morale);
   }
 
+  /** Dev/test shortcut: the character's level and gold (tavern requirements). */
+  setProgress(level: number, gold: number): void {
+    this.ctx.state.character.level = level;
+    this.ctx.state.character.gold = gold;
+  }
+
   /** Dev/test shortcut: the gold and food the settlement draws on. */
   setSupplies(gold: number, food: number): void {
     this.ctx.state.supplies = { gold, food };
@@ -250,9 +258,11 @@ export class MockWorld {
       },
       army: {
         units: s.units.map((u) =>
-          structuredClone(
-            u.kind.type === 'captured_monster' ? { ...u, can_feed: canFeed(s, u) } : u,
-          ),
+          structuredClone({
+            ...u,
+            battle_ready: battleReady(u),
+            ...(u.kind.type === 'captured_monster' ? { can_feed: canFeed(s, u) } : {}),
+          }),
         ),
         slots_cap: s.slotLimit,
         ...(upkeepPreview(s) ? { upkeep_preview: upkeepPreview(s) } : {}),
@@ -273,6 +283,7 @@ export class MockWorld {
       dungeon: s.p2.dungeon ? structuredClone(s.p2.dungeon) : null,
       dungeon_entrances: entrances(this.ctx),
       shop: atShop(this.ctx) ? structuredClone(MOCK_SHOP) : null,
+      ...(atTavern(this.ctx) ? { tavern: tavernView(s) } : {}),
     };
   }
 
@@ -397,9 +408,11 @@ export class MockWorld {
         return sellItem(this.ctx, req.target_id, req.count);
       case 'sell_bulk':
         return sellBulk(this.ctx, req.filter);
-      case 'investigate_sign':
       case 'recruit_mercenary':
+        return recruitMercenary(this.ctx, req.target_id);
       case 'dismiss_unit':
+        return dismissUnit(this.ctx, req.target_id);
+      case 'investigate_sign':
         return reject(s, 'INVALID_ACTION', '이 목에서는 아직 지원하지 않는 행동이다.');
     }
   }
