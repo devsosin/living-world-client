@@ -1,4 +1,4 @@
-import type { AiStatus } from '@/domain/ai';
+import type { AiProposals, AiStatus } from '@/domain/ai';
 import type { AssetManifest } from '@/domain/assets';
 import type {
   BattleInputAccepted,
@@ -52,6 +52,8 @@ export interface ApiPort {
   getCodexTable(table: CodexTableId): Promise<CodexTable>;
   /** Read-only AI health (design/15); old servers answer 404 → `ApiError`. */
   getAiStatus(): Promise<AiStatus>;
+  /** Read-only, admin-only (no UI before PHASE 4): the latest proposal decisions, oldest first. */
+  getAiProposals(): Promise<AiProposals>;
   /** Read-only: the character's stored battle records, newest first (design/31). `before` = `next_before` of the previous page. */
   getBattleRecords(
     characterId: number | string,

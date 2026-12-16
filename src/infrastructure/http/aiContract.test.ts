@@ -36,19 +36,19 @@ describe('PHASE 3 AI contract (design/15, server #297)', () => {
     await expect(api.getSnapshot()).rejects.toThrow(/snapshot\.ai/);
   });
 
-  it('keeps `narration` on events and prefers it for display', () => {
+  it('keeps `staging` on events and prefers it for display', () => {
     const ev = decodeEvent({
       seq: 5,
       state_version: 9,
       kind: 'state_changed',
       text: '사실 문구',
       payload: { cause: { type: 'tactic_set', tactic: 'balanced' } },
-      narration: { text: '연출 문구', source: 'ai' },
+      staging: { text: '연출 문구', source: 'ai' },
     });
-    expect(ev?.narration).toEqual({ text: '연출 문구', source: 'ai' });
+    expect(ev?.staging).toEqual({ text: '연출 문구', source: 'ai' });
     expect(ev && eventDisplayText(ev)).toBe('연출 문구');
     expect(eventDisplayText({ text: '사실 문구' })).toBe('사실 문구');
-    expect(eventDisplayText({ text: '사실', narration: { text: ' ', source: 'template' } })).toBe(
+    expect(eventDisplayText({ text: '사실', staging: { text: ' ', source: 'template' } })).toBe(
       '사실',
     );
   });
@@ -72,5 +72,42 @@ describe('PHASE 3 AI contract (design/15, server #297)', () => {
       });
       expect(ev?.kind === 'dialogue_line' && ev.payload.line.source).toBe(source);
     }
+  });
+});
+
+describe('server fixtures ai/ (server #334)', () => {
+  const files = import.meta.glob('../mocks/phase2/fixtures/ai/*.json', {
+    eager: true,
+    import: 'default',
+  }) as Record<string, unknown>;
+  const fx = (name: string) => files[`../mocks/phase2/fixtures/ai/${name}.json`] as never;
+
+  it('staging.json is the shape of the event `staging` field', () => {
+    const ev = decodeEvent({
+      seq: 1,
+      state_version: 1,
+      kind: 'state_changed',
+      text: '사실',
+      payload: { cause: { type: 'tactic_set', tactic: 'balanced' } },
+      staging: fx('staging'),
+    });
+    expect(ev?.staging).toEqual({ text: '국경 너머에서 북소리가 들려왔다.', source: 'template' });
+  });
+
+  it('status.json decodes with per-layer today/month totals', async () => {
+    server.use(http.get('/api/ai/status', () => HttpResponse.json(fx('status'))));
+    const st = await api.getAiStatus();
+    expect(st.by_layer.world?.today?.cost_micro_usd).toBe(8100);
+    expect(st.budget).toEqual({ used: 1200, limit: 100000 });
+  });
+
+  it('GET /api/ai/proposals decodes {recent}', async () => {
+    server.use(
+      http.get('/api/ai/proposals', () => HttpResponse.json({ recent: [fx('proposal_decided')] })),
+    );
+    const p = await api.getAiProposals();
+    expect(p.recent[0]).toMatchObject({ layer: 'chief', accepted: false, source: 'policy' });
+    server.use(http.get('/api/ai/proposals', () => HttpResponse.json({ recent: [{ layer: 1 }] })));
+    await expect(api.getAiProposals()).rejects.toThrow();
   });
 });

@@ -1,3 +1,4 @@
+import { StagingMark } from '@/ui/common/StagingMark';
 import type { NewsLine, NewsTone } from '@/domain/newsView';
 
 const TONE: Record<NewsTone, string> = {
@@ -13,6 +14,7 @@ export function NewsLineItem({ line }: { line: NewsLine }) {
     <li className="flex items-baseline gap-2 py-0.5 text-sm">
       <span className={`shrink-0 rounded px-1.5 text-xs ${TONE[line.tone]}`}>{line.tag}</span>
       <span>{line.text}</span>
+      <StagingMark staging={line.staging} />
     </li>
   );
 }

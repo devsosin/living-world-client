@@ -1,3 +1,4 @@
+import { eventDisplayText, type EventStaging } from './ai';
 import type { WorldEvent } from './events';
 import type { Incident, WorldView } from './world';
 import { isIncidentActive } from './world';
@@ -18,8 +19,10 @@ export interface NewsLine {
   seq: number;
   /** Short chip: 사건 · 갱신 · 종료 · 영토 · 전황 · 움직임. */
   tag: string;
-  /** The server's own (Korean, template) text. */
+  /** The staged text when the server sent one, else its own (Korean, template) text. */
   text: string;
+  /** Where the text came from (only an AI text is marked in the UI). */
+  staging?: EventStaging;
   tone: NewsTone;
   /** Incident this line is about, so a line can be tied to its card. */
   incidentId?: string;
@@ -34,7 +37,8 @@ function toLine(e: WorldEvent): NewsLine | null {
       return {
         seq: e.seq,
         tag: '사건',
-        text: e.text,
+        text: eventDisplayText(e),
+        staging: e.staging,
         tone: 'alert',
         incidentId: e.payload.event.id,
       };
@@ -42,7 +46,8 @@ function toLine(e: WorldEvent): NewsLine | null {
       return {
         seq: e.seq,
         tag: '갱신',
-        text: e.text,
+        text: eventDisplayText(e),
+        staging: e.staging,
         tone: 'info',
         incidentId: e.payload.event.id,
       };
@@ -50,22 +55,37 @@ function toLine(e: WorldEvent): NewsLine | null {
       return {
         seq: e.seq,
         tag: '종료',
-        text: e.text,
+        text: eventDisplayText(e),
+        staging: e.staging,
         tone: e.payload.outcome === 'success' ? 'good' : 'bad',
         incidentId: e.payload.event.id,
       };
     case 'territory_changed':
-      return { seq: e.seq, tag: '영토', text: e.text, tone: 'alert', incidentId: e.payload.cause };
+      return {
+        seq: e.seq,
+        tag: '영토',
+        text: eventDisplayText(e),
+        staging: e.staging,
+        tone: 'alert',
+        incidentId: e.payload.cause,
+      };
     case 'war_report':
       return {
         seq: e.seq,
         tag: '전황',
-        text: e.text,
+        text: eventDisplayText(e),
+        staging: e.staging,
         tone: 'info',
         incidentId: e.payload.event_id,
       };
     case 'chief_action':
-      return { seq: e.seq, tag: '움직임', text: e.text, tone: 'info' };
+      return {
+        seq: e.seq,
+        tag: '움직임',
+        text: eventDisplayText(e),
+        staging: e.staging,
+        tone: 'info',
+      };
     default:
       return null;
   }

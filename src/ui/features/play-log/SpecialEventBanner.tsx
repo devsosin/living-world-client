@@ -1,3 +1,4 @@
+import { eventDisplayText } from '@/domain/ai';
 import { eventTag } from '@/domain/eventLog';
 import type { WorldEvent } from '@/domain/events';
 import { skillEventText } from '@/domain/skillFeedback';
@@ -18,7 +19,8 @@ interface Props {
  * under `prefers-reduced-motion`, which leaves the accent only.
  */
 export function SpecialEventBanner({ event, phase, onDismiss }: Props) {
-  const text = skillEventText(event, useSnapshot().data?.catalog?.skills) ?? event.text;
+  const text =
+    skillEventText(event, useSnapshot().data?.catalog?.skills) ?? eventDisplayText(event);
   return (
     <div
       role="status"

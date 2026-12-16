@@ -157,6 +157,29 @@ describe('NPC dialogue UI (CLT-39)', () => {
     expect(mockWorld.events.at(-1)).toMatchObject({ payload: { outcome: 'left' } });
   });
 
+  it('an NPC proposal is plain choices: AI-worded line marked, accept waits for the server (CLT-137, #230)', async () => {
+    const user = userEvent.setup();
+    const { feed } = mount();
+    await user.click(await screen.findByRole('button', { name: /대화.*경비 대장/ }));
+    feed();
+    await user.click(await screen.findByRole('button', { name: '도울 일이 있나?' }));
+    feed();
+    const dialog = await screen.findByRole('dialog', { name: '경비 대장 브란' });
+    await waitFor(() => expect(dialog).toHaveTextContent('순찰이 하나 비었어'));
+    expect(dialog.querySelector('[data-staging-source=ai]')).not.toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    // Declining goes back to the start of the talk; nothing is accepted.
+    await user.click(screen.getByRole('button', { name: '지금은 곤란하다.' }));
+    feed();
+    await waitFor(() => expect(dialog).toHaveTextContent('성문은 내가 지킨다'));
+    expect(dialog.querySelector('[data-staging-source=ai]')).toBeNull();
+    await user.click(screen.getByRole('button', { name: '도울 일이 있나?' }));
+    feed();
+    await user.click(await screen.findByRole('button', { name: '맡겠다.' }));
+    feed();
+    expect(await screen.findByText(/순찰을 마치면/)).toBeInTheDocument();
+  });
+
   it('the last line (ends) stays readable after dialogue_ended until 닫기', async () => {
     const user = userEvent.setup();
     mockWorld.discoverSkill('scouting');

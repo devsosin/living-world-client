@@ -10,7 +10,7 @@ import type {
   DialogueEnded,
   DialogueLine,
 } from './dialogue';
-import type { EventNarration } from './ai';
+import type { EventStaging } from './ai';
 import type { Bearing } from './nearby';
 import type { SpecialAction } from './specialActions';
 import type { Stats } from './stats';
@@ -226,8 +226,8 @@ export type WorldEvent = {
   state_version: StateVersion;
   /** Server-template narration (not AI). */
   text: string;
-  /** PHASE 3 staged narration (template or AI) beside `text`; facts stay in `payload`. */
-  narration?: EventNarration;
+  /** PHASE 3 staged text (`staging`, template or AI; was `narration` before server #334) beside `text`; facts stay in `payload`. */
+  staging?: EventStaging;
 } & EventBody;
 
 /** One page of past events, newest first (`GET /events`). Continue with `before_seq = next_before_seq`. */
