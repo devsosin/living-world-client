@@ -4,6 +4,8 @@ import { specialIcon } from '@/domain/specialEvents';
 
 /** One confirmed event: kind chip + the server's template text. Narration is a quiet ambient line. */
 export function LogEntry({ event, special = false }: { event: WorldEvent; special?: boolean }) {
+  // The server sends move events with empty text (the map shows the move): no line at all.
+  if (event.text === '') return null;
   if (event.kind === 'narration' && event.payload.variant === 'discovered') {
     // The reveal of a new trace has no event of its own: the server tags this line `discovered`.
     return (

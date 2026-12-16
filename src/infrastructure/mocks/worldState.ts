@@ -160,6 +160,7 @@ export function availableActions(state: WorldState): ActionId[] {
 function baseActions(state: WorldState): ActionId[] {
   if (state.p2.dungeon) return ['leave_dungeon'];
   const battle = state.encounter ? [] : (['set_formation'] as const);
+  // Like the server: a move in progress lists `cancel_move`, not the move actions it also accepts.
   if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic', ...battle];
   const actions: ActionId[] = ['move_to_location', 'move_to_point', 'set_tactic', ...battle];
   const { hp, mp, stats } = state.character;

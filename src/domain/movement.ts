@@ -23,6 +23,8 @@ export interface Movement {
   mode_switch?: MoveSwitch;
   /** `move_started` only: the server continued a move after a won battle. */
   resumed?: boolean;
+  /** `move_started` only: a new target sent while moving (no cancel event before it). */
+  redirected?: boolean;
 }
 
 /** Someone met on arrival. Combat and taming are a separate contract (client#8). */

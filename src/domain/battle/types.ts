@@ -49,6 +49,8 @@ export interface BattleStartInfo {
   units: BattleUnitInfo[];
   /** Where the fight takes place (server issue #218); omitted when the server does not know. */
   setting?: { terrain?: string };
+  /** Place of the fight (its text already says "장소: 지역 (x, y)"); optional. */
+  place?: BattlePlace;
 }
 
 export const UNIT_STATES = [
@@ -167,6 +169,13 @@ export interface TamedInfo {
   variant?: Variant | null;
 }
 
+/** Where a battle happened: map point and, when known, the region name. */
+export interface BattlePlace {
+  x: number;
+  y: number;
+  region?: string;
+}
+
 /** `battle_ended` event payload. */
 export interface BattleEnd {
   battle_id: BattleId;
@@ -178,6 +187,7 @@ export interface BattleEnd {
    * victory with no bounty from it.
    */
   tamed: TamedInfo[];
+  place?: BattlePlace;
 }
 
 /** One readable line of a battle's text log (built from frame events on the client). */

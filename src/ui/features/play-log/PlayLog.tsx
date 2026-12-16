@@ -30,7 +30,8 @@ export function PlayLog({ className }: { className?: string }) {
   const special = useSpecialEvents();
   const items = useSnapshot().data?.catalog?.items;
   // A special event's line appears when its card folds into it, not before.
-  const events = log.filter((e) => e !== card && !special.pending.has(e.seq));
+  // Events with empty text (move_started, move_cancelled …) are silent: not a log line.
+  const events = log.filter((e) => e !== card && e.text !== '' && !special.pending.has(e.seq));
   const rows = useMemo(() => groupLog(events, (e) => isSpecialEvent(e, items)), [events, items]);
   const { ref, onScroll } = useStickToBottom(rows.length);
   return (

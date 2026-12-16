@@ -52,7 +52,12 @@ describe('mock path preview and move_to_point', () => {
     const s0 = world.snapshot();
     const { path } = s0.movement!;
     expect(path).toBeDefined();
-    expect(s0.available_actions).toEqual(['cancel_move', 'set_move_mode', 'set_tactic', 'set_formation']);
+    expect(s0.available_actions).toEqual([
+      'cancel_move',
+      'set_move_mode',
+      'set_tactic',
+      'set_formation',
+    ]);
     advance(path!.total_seconds / 6 / 2);
     const mid = world.snapshot().movement!;
     expect(mid.progress).toBeGreaterThan(0.4);
@@ -94,14 +99,20 @@ describe('mock path preview and move_to_point', () => {
     expect(world.events.some((e) => e.kind === 'move_completed')).toBe(false);
   });
 
-  it('rejects a second move while moving and routes moves start from the stopped point', () => {
+  it('a re-target while moving starts from the marker: one move_started{redirected}, no cancel, empty text', () => {
     const { world, send, advance } = setup();
     send({ action_id: 'move_to_point', target: { x: 36, y: 74 } });
-    expect(send({ action_id: 'move_to_point', target: { x: 30, y: 60 } })).toMatchObject({
-      body: { code: 'ALREADY_MOVING' },
-    });
-    advance(world.snapshot().movement!.path!.total_seconds / 6 + 1);
-    send({ action_id: 'move_to_point', target: { x: 30, y: 60 } });
-    expect(world.snapshot().movement!.path!.points[0]).toEqual({ x: 36, y: 74 });
+    advance(world.snapshot().movement!.path!.total_seconds / 6 / 2);
+    const here = world.snapshot().movement!.point!;
+    const before = world.events.length;
+    expect(send({ action_id: 'move_to_point', target: { x: 30, y: 60 } }).status).toBe(200);
+    const added = world.events.slice(before);
+    expect(added.map((e) => e.kind)).toEqual(['move_started']);
+    expect(added[0]).toMatchObject({ text: '', payload: { redirected: true } });
+    const m = world.snapshot().movement!;
+    expect(m.path!.points[0]).toEqual(here);
+    expect(m.path!.points.at(-1)).toEqual({ x: 30, y: 60 });
+    // the preview works while moving too
+    expect(world.previewPath({ x: 30, y: 60 }).status).toBe(200);
   });
 });
