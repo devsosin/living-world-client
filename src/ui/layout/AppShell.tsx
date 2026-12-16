@@ -130,7 +130,7 @@ export function AppShell() {
           <RefPane id="map" tab="map" active={active} refTab={refTab}>
             <WorldMap className="flex-1" />
           </RefPane>
-          <RefPane id="surroundings" tab="surroundings" active={active} refTab={refTab}>
+          <RefPane id="surroundings" active={active} refTab={refTab}>
             <SurroundingsPanel className="flex-1" />
           </RefPane>
           <RefPane id="bestiary" tab="bestiary" active={active} refTab={refTab}>

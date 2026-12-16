@@ -3,7 +3,6 @@ export const MOBILE_TABS = [
   { id: 'play', label: '플레이' },
   { id: 'character', label: '캐릭터' },
   { id: 'map', label: '지도' },
-  { id: 'surroundings', label: '주변' },
   { id: 'army', label: '부대' },
   { id: 'bestiary', label: '도감' },
 ] as const;

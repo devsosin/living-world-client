@@ -142,19 +142,19 @@ describe('SurroundingsPanel', () => {
 });
 
 describe('placement', () => {
-  it('is its own 주변 tab, not in the map, play or character tabs', async () => {
-    const user = userEvent.setup();
+  it('has no phone tab: the bottom tabs skip 주변 and its panel is not a tab panel', async () => {
     const { Wrapper } = createWrapper();
     render(<AppShell />, { wrapper: Wrapper });
     const panel = await screen.findByRole('region', { name: '주변' });
-    expect(document.getElementById('panel-surroundings')!.contains(panel)).toBe(true);
+    expect(
+      within(screen.getByRole('tablist', { name: '화면 전환' })).queryByRole('tab', {
+        name: '주변',
+      }),
+    ).not.toBeInTheDocument();
+    expect(document.getElementById('panel-surroundings')).toBeNull();
     expect(document.getElementById('panel-map')!.contains(panel)).toBe(false);
     expect(document.getElementById('panel-play')!.contains(panel)).toBe(false);
     expect(document.getElementById('panel-character')!.contains(panel)).toBe(false);
-    await user.click(
-      within(screen.getByRole('tablist', { name: '화면 전환' })).getByRole('tab', { name: '주변' }),
-    );
-    expect(within(panel).getAllByText(/고블린/).length).toBeGreaterThan(0);
   });
 
   it('the map tab no longer has a nearby list under it', async () => {

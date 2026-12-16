@@ -27,9 +27,7 @@ export function SurroundingsPanel({ className }: { className?: string }) {
   const { submit, pending, rejection } = useGuardedSubmit();
   const alerts = useSurroundingsAlerts();
   const desktop = useDesktop();
-  const visible = useUiStore((s) =>
-    desktop ? s.refTab === 'surroundings' : s.mobileTab === 'surroundings',
-  );
+  const visible = useUiStore((s) => desktop && s.refTab === 'surroundings');
   const listRef = useRef<HTMLDivElement>(null);
   const markAllSeen = useEffectEvent(alerts.markAllSeen);
   const hasFresh = alerts.freshSigns.length > 0 || alerts.freshHint;
