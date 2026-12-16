@@ -9,7 +9,7 @@ import {
   type NearbyEntry,
 } from '@/domain/nearby';
 import { attitudeTone, directionText } from '@/domain/nearbyView';
-import { kindIcon, TONE_CLASS } from './tone';
+import { kindIcon, TONE_CLASS } from '@/ui/common/nearbyTone';
 import { NotableChip } from './NotableChip';
 import { isNotable } from '@/domain/variant';
 

@@ -1,7 +1,8 @@
 import type { ActionId } from './actions';
 import { bearingLabel, sizeLabel, type Nearby, type NearbyEntry } from './nearby';
+import { bearingDegrees, BEARING_ORDER } from './sceneView';
 
-/** How the "주변" panel arranges the server's list (display only; nothing is computed about the world). */
+/** How the 주변 tab arranges the server's list (display only; nothing is computed about the world). */
 
 export interface NearbyGroups {
   /** 가까움: shown as a list. */
@@ -62,3 +63,46 @@ export function trendArrow(trend: string | undefined): string {
 export function canApproach(available: readonly ActionId[]): boolean {
   return available.includes('approach_nearby');
 }
+
+export interface BearingGroup {
+  /** `here` (distance 0), a bearing id, or `other` (a bearing the client does not know). */
+  key: string;
+  label: string;
+  entries: NearbyEntry[];
+}
+
+/**
+ * The 주변 tab list (design/29 6.2): "여기" first, then north clockwise; empty groups are left out, closest first
+ * inside a group. Entries with a bearing the client does not know go last as "그 밖".
+ */
+export function groupByBearing(nearby: Nearby | undefined): BearingGroup[] {
+  const here: NearbyEntry[] = [];
+  const other: NearbyEntry[] = [];
+  const by = new Map<string, NearbyEntry[]>();
+  for (const e of nearby?.entries ?? []) {
+    if (e.distance_km === 0) here.push(e);
+    else if (bearingDegrees(e.bearing) === null) other.push(e);
+    else by.set(e.bearing, [...(by.get(e.bearing) ?? []), e]);
+  }
+  const closest = (a: NearbyEntry, b: NearbyEntry) => a.distance_km - b.distance_km;
+  const groups: BearingGroup[] = [
+    { key: 'here', label: '여기', entries: here },
+    ...BEARING_ORDER.map((b) => ({ key: b, label: bearingLabel(b), entries: by.get(b) ?? [] })),
+    { key: 'other', label: '그 밖', entries: other },
+  ];
+  for (const g of groups) g.entries.sort(closest);
+  return groups.filter((g) => g.entries.length > 0);
+}
+
+/** "0.5 km"-step distance for near entries, whole km further out (design/29 6.2); traces show "흔적" instead. */
+export function distanceText(e: Pick<NearbyEntry, 'tier' | 'distance_km'>): string {
+  if (e.tier === 'sign') return '흔적';
+  if (e.distance_km === 0) return '여기';
+  const step = e.tier === 'near' ? 0.5 : 1;
+  const km = Math.max(step, Math.round(e.distance_km / step) * step);
+  return `${Number.isInteger(km) ? km : km.toFixed(1)} km`;
+}
+
+/** A hostile entry that is coming closer (raises the tab dot). */
+export const isApproachingHostile = (e: Pick<NearbyEntry, 'attitude' | 'trend'>): boolean =>
+  e.attitude === 'hostile' && e.trend === 'approaching';

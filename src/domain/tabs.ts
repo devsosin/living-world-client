@@ -3,6 +3,7 @@ export const MOBILE_TABS = [
   { id: 'play', label: '플레이' },
   { id: 'character', label: '캐릭터' },
   { id: 'map', label: '지도' },
+  { id: 'surroundings', label: '주변' },
   { id: 'army', label: '부대' },
   { id: 'bestiary', label: '도감' },
 ] as const;
@@ -26,12 +27,13 @@ export function shownTab(selected: MobileTabId, inBattle: boolean): MobileTabId 
 }
 
 /**
- * Reference tabs (세계 소식 / 지도 / 도감): the right column on medium desktop widths
+ * Reference tabs (세계 소식 / 지도 / 주변 / 도감): the right column on medium desktop widths
  * (`lg` up to `wide`), where one panel at a time gets the whole column height.
  */
 export const REF_TABS = [
   { id: 'news', label: '세계 소식' },
   { id: 'map', label: '지도' },
+  { id: 'surroundings', label: '주변' },
   { id: 'bestiary', label: '도감' },
 ] as const;
 

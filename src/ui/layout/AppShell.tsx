@@ -9,7 +9,7 @@ import { StatusBar } from '@/ui/features/character/StatusBar';
 import { DungeonScreen } from '@/ui/features/dungeon/DungeonScreen';
 import { DungeonSummary } from '@/ui/features/dungeon/DungeonSummary';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
-import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
+import { SurroundingsPanel } from '@/ui/features/surroundings/SurroundingsPanel';
 import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
 import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
@@ -112,14 +112,17 @@ export function AppShell() {
         {/* Reference area (read-only). Phone: map and bestiary are bottom tabs. lg..wide: its own tabs,
             one panel with the full column height. wide: all three stacked. */}
         <div
-          className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'}`}
+          className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-surroundings)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'}`}
         >
           <RefTabs />
           <RefPane id="news" active={active} refTab={refTab}>
             <WorldNews className="flex-1" />
           </RefPane>
           <RefPane id="map" tab="map" active={active} refTab={refTab}>
-            <WorldMap className="flex-1" nearby={<NearbyPanel />} />
+            <WorldMap className="flex-1" />
+          </RefPane>
+          <RefPane id="surroundings" tab="surroundings" active={active} refTab={refTab}>
+            <SurroundingsPanel className="flex-1" />
           </RefPane>
           <RefPane id="bestiary" tab="bestiary" active={active} refTab={refTab}>
             <Bestiary className="flex-1" />

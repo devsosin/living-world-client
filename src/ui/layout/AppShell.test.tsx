@@ -24,20 +24,20 @@ describe('AppShell', () => {
     resetWithSpecialAction(); // the rail shows only special actions
   });
 
-  it('has the designed mobile tabs: play, character, map, army, bestiary', () => {
+  it('has the designed mobile tabs: play, character, map, 주변, army, bestiary', () => {
     renderShell();
     expect(
       phoneTabs()
         .getAllByRole('tab')
         .map((t) => t.textContent),
-    ).toEqual(['플레이', '캐릭터', '지도', '부대', '도감']);
-    expect(MOBILE_TABS).toHaveLength(5);
+    ).toEqual(['플레이', '캐릭터', '지도', '주변', '부대', '도감']);
+    expect(MOBILE_TABS).toHaveLength(6);
   });
 
   it('starts on the play tab and switches tabs', async () => {
     renderShell();
     expect(selected()).toEqual(['플레이']);
-    for (const name of ['캐릭터', '지도', '부대', '도감']) {
+    for (const name of ['캐릭터', '지도', '주변', '부대', '도감']) {
       await userEvent.click(phoneTabs().getByRole('tab', { name }));
       expect(selected()).toEqual([name]);
     }
@@ -45,17 +45,18 @@ describe('AppShell', () => {
 
   it('renders every panel in the DOM (desktop shows them all)', async () => {
     renderShell();
-    for (const name of ['플레이 로그', '캐릭터', '부대', '세계 소식', '지도', '도감']) {
+    for (const name of ['플레이 로그', '캐릭터', '부대', '세계 소식', '지도', '주변', '도감']) {
       expect(await screen.findByRole('region', { name })).toBeInTheDocument();
     }
   });
 
-  it('has reference tabs (세계 소식, 지도, 도감) for medium widths and switches them', async () => {
+  it('has reference tabs (세계 소식, 지도, 주변, 도감) for medium widths and switches them', async () => {
     renderShell();
     const refTabs = within(screen.getByRole('tablist', { name: '자료 전환' }));
     expect(refTabs.getAllByRole('tab').map((t) => t.textContent)).toEqual([
       '세계 소식',
       '지도',
+      '주변',
       '도감',
     ]);
     expect(refTabs.getByRole('tab', { selected: true })).toHaveTextContent('세계 소식');

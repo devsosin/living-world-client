@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { findLocation, placePlayer } from '@/domain/mapPosition';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { LocationId } from '@/domain/types';
@@ -17,8 +17,6 @@ import { useMoveFlow } from './useMoveFlow';
 
 interface Props {
   className?: string;
-  /** 주변 panel, composed by the layout (features do not import each other); listed under the map. */
-  nearby?: ReactNode;
 }
 
 /**
@@ -26,7 +24,7 @@ interface Props {
  * time → confirm). Nothing moves on screen until the server confirms; the marker then follows
  * the server's path by elapsed game time.
  */
-export function WorldMap({ className, nearby }: Props) {
+export function WorldMap({ className }: Props) {
   const { data: snapshot, dataUpdatedAt, isPending, isError } = useSnapshot();
   return (
     <section
@@ -39,20 +37,12 @@ export function WorldMap({ className, nearby }: Props) {
           지도를 불러오지 못했습니다.
         </p>
       )}
-      {snapshot && <LoadedMap snapshot={snapshot} receivedAtMs={dataUpdatedAt} nearby={nearby} />}
+      {snapshot && <LoadedMap snapshot={snapshot} receivedAtMs={dataUpdatedAt} />}
     </section>
   );
 }
 
-function LoadedMap({
-  snapshot,
-  receivedAtMs,
-  nearby,
-}: {
-  snapshot: WorldSnapshot;
-  receivedAtMs: number;
-  nearby?: ReactNode;
-}) {
+function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receivedAtMs: number }) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<LocationId | null>(null);
   const flow = useMoveFlow(snapshot);
@@ -155,7 +145,6 @@ function LoadedMap({
         />
       </div>
       <MoveHint flow={flow} />
-      {nearby}
     </>
   );
 }

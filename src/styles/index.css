@@ -10,7 +10,8 @@
   /* Reference area rows: world news : map : bestiary */
   --ref-news: 2fr;
   --ref-map: 3fr;
-  --ref-bestiary: 1fr;
+  --ref-surroundings: 3fr;
+  --ref-bestiary: 1.5fr;
 }
 
 @media (min-width: 106.25rem) {
@@ -147,6 +148,45 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .sign-fade-in {
+    animation: none !important;
+  }
+}
+
+/* Third-person scenes (CLT-106/103): sprite frames step along the sheet row; stills for reduced motion. */
+@keyframes scene-sprite-frames {
+  to {
+    background-position-x: calc(var(--scene-fw) * var(--scene-n) * -1px);
+  }
+}
+@keyframes scene-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene-sprite {
+    animation: scene-sprite-frames var(--scene-dur) steps(var(--scene-n)) infinite;
+  }
+  .scene-breathe {
+    animation: scene-breathe 3s ease-in-out infinite;
+  }
+}
+@keyframes scene-shake {
+  50% {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .scene-shake {
+    animation: scene-shake 0.5s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-sprite {
     animation: none !important;
   }
 }

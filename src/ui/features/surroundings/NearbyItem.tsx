@@ -1,19 +1,28 @@
 import { attitudeLabel, nearbyKindLabel, trendLabel, type NearbyEntry } from '@/domain/nearby';
-import { attitudeTone, directionText, entryTitle, trendArrow } from '@/domain/nearbyView';
+import {
+  attitudeTone,
+  directionText,
+  distanceText,
+  entryTitle,
+  trendArrow,
+} from '@/domain/nearbyView';
 import { isNotable, NOTABLE_LABEL } from '@/domain/variant';
-import { kindIcon, TONE_CLASS } from './tone';
+import { kindIcon, TONE_CLASS } from '@/ui/common/nearbyTone';
 import { NotableChip } from './NotableChip';
 
-/** One list row: kind icon, name and size, attitude chip; direction, distance and trend below. */
+/** One list row: kind icon, name and size, attitude chip; distance and trend below (the bearing is the group's heading). */
 export function NearbyItem({
   entry,
   onOpen,
   fresh = false,
+  highlighted = false,
 }: {
   entry: NearbyEntry;
   onOpen: () => void;
   /** A trace the player has not seen yet: fades in with a ● mark. */
   fresh?: boolean;
+  /** Picked from the scene: the row is marked and scrolled into view by the list. */
+  highlighted?: boolean;
 }) {
   const title = entryTitle(entry);
   const direction = directionText(entry);
@@ -22,12 +31,16 @@ export function NearbyItem({
   const arrow = trendArrow(entry.trend);
   const notable = isNotable(entry);
   return (
-    <li className={fresh ? 'sign-fade-in' : undefined} data-fresh={fresh || undefined}>
+    <li
+      className={fresh ? 'sign-fade-in' : undefined}
+      data-fresh={fresh || undefined}
+      data-entry={entry.id}
+    >
       <button
         type="button"
         onClick={onOpen}
         aria-label={`${nearbyKindLabel(entry.kind)} ${title}, ${direction}, ${attitude}${trend ? `, ${trend}` : ''}${notable ? `, ${NOTABLE_LABEL}` : ''}${entry.engageable ? ', 전투 가능' : ''}${fresh ? ', 새로 드러남' : ''}. 자세히`}
-        className="flex min-h-11 w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-neutral-800"
+        className={`flex min-h-11 w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-neutral-800 ${highlighted ? 'bg-amber-300/10 ring-1 ring-amber-300' : ''}`}
       >
         <span aria-hidden className="w-6 shrink-0 text-center text-lg">
           {kindIcon(entry.kind)}
@@ -43,7 +56,7 @@ export function NearbyItem({
             )}
           </span>
           <span className="truncate text-xs text-neutral-400">
-            {direction}
+            {distanceText(entry)}
             {trend && ` · ${arrow} ${trend}`}
           </span>
         </span>

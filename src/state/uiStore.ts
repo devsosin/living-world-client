@@ -42,9 +42,12 @@ export interface UiState {
   /** Key (`outcomeKey`) of the dungeon clear/fail the player closed; its summary stays hidden, also after a reload. */
   dismissedDungeonOutcome: string;
   dismissDungeonOutcome(key: string): void;
-  /** 주변 panel expanded (default open). */
-  nearbyOpen: boolean;
-  setNearbyOpen(open: boolean): void;
+  /** Trace ids listed when the first data came in (a reload must not flag them as new); null = not read yet. */
+  signBaseline: readonly string[] | null;
+  setSignBaseline(ids: readonly string[]): void;
+  /** Key of the exploration hint the player has seen in the 주변 tab (clears its dot). */
+  seenHintKey: string;
+  setSeenHintKey(key: string): void;
   /** Phone: 세계 소식 summary expanded in the play tab (default folded). */
   newsOpen: boolean;
   setNewsOpen(open: boolean): void;
@@ -91,8 +94,10 @@ export const uiStore = createStore<UiState>()((set) => ({
     saveDismissedOutcome(key);
     set({ dismissedDungeonOutcome: key });
   },
-  nearbyOpen: true,
-  setNearbyOpen: (nearbyOpen) => set({ nearbyOpen }),
+  signBaseline: null,
+  setSignBaseline: (signBaseline) => set({ signBaseline }),
+  seenHintKey: '',
+  setSeenHintKey: (seenHintKey) => set({ seenHintKey }),
   newsOpen: false,
   setNewsOpen: (newsOpen) => set({ newsOpen }),
   focusedIncident: null,

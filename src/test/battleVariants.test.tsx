@@ -20,7 +20,7 @@ import { BattleField } from '@/ui/features/battle/BattleField';
 import { buildBattleView } from '@/ui/features/battle/fieldView';
 import { describeFrame } from '@/ui/features/battle/logLines';
 import { VariantLegend } from '@/ui/features/battle/VariantLegend';
-import { NearbyItem } from '@/ui/features/nearby/NearbyItem';
+import { NearbyItem } from '@/ui/features/surroundings/NearbyItem';
 import type { NearbyEntry } from '@/domain/nearby';
 
 const start = started.payload as unknown as BattleStartInfo;
