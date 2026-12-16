@@ -4,6 +4,12 @@ const win = (experience: number, gold: number, drops: string[] = []) =>
   ({ type: 'victory', experience, gold, drops }) as const;
 
 describe('rewardLines', () => {
+  it('notes the boss share included in the experience', () => {
+    expect(
+      rewardLines({ type: 'victory', experience: 80, boss_experience: 50, gold: 0, drops: [] }),
+    ).toEqual(['경험치 +80 (보스 +50 포함)']);
+  });
+
   it('lists every non-zero reward with item names', () => {
     expect(rewardLines(win(30, 12, ['wolf_pelt']))).toEqual([
       '경험치 +30',
