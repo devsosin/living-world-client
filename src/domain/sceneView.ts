@@ -190,8 +190,18 @@ export function sceneIdFor(
   return TERRAIN_SCENE[here] ?? null;
 }
 
-/** Regions that are a kingdom: their `settlement` locations are where the outskirts paintings apply (D-119). Only one exists so far. */
-export const KINGDOM_REGIONS: readonly string[] = ['arden_kingdom'];
+/** Fallback for servers that do not send `regions[].kingdom` yet (before server PR #341): the one kingdom region that existed. */
+const FALLBACK_KINGDOM_REGIONS: readonly string[] = ['arden_kingdom'];
+
+/**
+ * Regions that are a kingdom: their `settlement` locations are where the outskirts paintings apply (D-119).
+ * Read from `regions[].kingdom`; when no region carries the field at all (older server), the fallback list applies.
+ */
+export function kingdomRegionIds(map: GameMap): readonly string[] {
+  if (map.regions.some((r) => r.kingdom !== undefined))
+    return map.regions.filter((r) => r.kingdom === true).map((r) => r.id);
+  return FALLBACK_KINGDOM_REGIONS;
+}
 /** Distance (km, 1 map unit = 1 km) to a kingdom settlement within which the outskirts painting shows (D-119 B). */
 export const OUTSKIRTS_REACH_KM = 10;
 
@@ -208,9 +218,10 @@ export function outskirtsSceneId(
   heading: number | null,
 ): string | null {
   if (heading === null) return null;
+  const kingdoms = kingdomRegionIds(map);
   let best: { km: number; bearing: number } | null = null;
   for (const loc of map.locations) {
-    if (loc.kind !== 'settlement' || !KINGDOM_REGIONS.includes(loc.region)) continue;
+    if (loc.kind !== 'settlement' || !kingdoms.includes(loc.region)) continue;
     const dx = loc.point.x - point.x;
     const dy = loc.point.y - point.y;
     const km = Math.hypot(dx, dy);

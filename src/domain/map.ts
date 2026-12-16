@@ -17,6 +17,8 @@ export interface Region {
   name: string;
   danger: number;
   contested: boolean;
+  /** Kingdom region (server PR #341); absent on older servers (the client then falls back, see `kingdomRegionIds`). */
+  kingdom?: boolean;
   /** Cell rectangles the region covers (inclusive ranges); absent on older servers. */
   area?: { x: [number, number]; y: [number, number] }[];
 }
