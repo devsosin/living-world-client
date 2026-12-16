@@ -9,6 +9,7 @@ import { server } from '@/infrastructure/mocks/server';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { AssetsContext } from '@/ui/hooks/assetsContext';
+import { AppShell } from '@/ui/layout/AppShell';
 import { TravelScene } from '@/ui/features/travel-scene/TravelScene';
 
 const nearby = (over: Partial<Nearby['entries'][number]> = {}): Nearby => ({
@@ -168,5 +169,25 @@ describe('TravelScene', () => {
     await user.click(screen.getByRole('button', { name: '이동 장면 접기' }));
     expect(screen.queryByTestId('travel-scene')).not.toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
+  });
+});
+
+describe('phone placement', () => {
+  it('the play tab holds the movement scene but not the 주변 panel; the panel lives only in the 주변 tab', async () => {
+    moving(nearby({ engageable: true }));
+    const { Wrapper } = createWrapper();
+    render(
+      <AssetsContext value={MANIFEST}>
+        <AppShell />
+      </AssetsContext>,
+      { wrapper: Wrapper },
+    );
+    const travel = await screen.findByRole('region', { name: '이동 장면' });
+    const panel = screen.getByRole('region', { name: '주변' });
+    const play = document.getElementById('panel-play')!;
+    // The scene is the movement itself (the walking character), with the markers of what is near.
+    expect(play.contains(travel)).toBe(true);
+    expect(play.contains(panel)).toBe(false);
+    expect(document.getElementById('panel-surroundings')!.contains(panel)).toBe(true);
   });
 });
