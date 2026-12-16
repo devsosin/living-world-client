@@ -76,6 +76,13 @@ const lanes: Lane[] = [
     device: phone,
     timeScale: PHASE2_TIME_SCALE,
   },
+  {
+    name: 'replay-desktop',
+    testMatch: 'replay.spec.ts',
+    engine: 18191,
+    web: 4201,
+    device: desktop,
+  },
 ];
 // The restart scenario needs a database: scripts/e2e-real.sh starts a throwaway Postgres and sets this.
 if (process.env.E2E_PG_URL_BASE) {
