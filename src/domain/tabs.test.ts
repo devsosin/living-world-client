@@ -11,8 +11,9 @@ describe('shownTab', () => {
     expect(shownTab('army', true)).toBe('play');
   });
 
-  it('leaves map and bestiary alone during a battle', () => {
+  it('leaves map, 주변 and bestiary alone during a battle', () => {
     expect(shownTab('map', true)).toBe('map');
+    expect(shownTab('surroundings', true)).toBe('surroundings');
     expect(shownTab('bestiary', true)).toBe('bestiary');
   });
 });

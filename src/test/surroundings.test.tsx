@@ -4,15 +4,22 @@ import { http, HttpResponse } from 'msw';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
 import { createWrapper } from '@/test/queryWrapper';
-import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
+import { SurroundingsPanel } from '@/ui/features/surroundings/SurroundingsPanel';
 import { AppShell } from '@/ui/layout/AppShell';
 import { SNAPSHOT_KEY } from '@/ui/hooks/useSnapshot';
 import type { WorldSnapshot } from '@/domain/snapshot';
 
 function setup() {
   const { Wrapper, queryClient } = createWrapper();
-  render(<NearbyPanel />, { wrapper: Wrapper });
+  render(<SurroundingsPanel />, { wrapper: Wrapper });
   return { queryClient };
+}
+
+/** A row of the by-bearing list (the scene markers carry the same names). */
+async function listRow(name: RegExp) {
+  return within(await screen.findByRole('group', { name: '방위별 목록' })).findByRole('button', {
+    name,
+  });
 }
 
 /** Same mock world, with the nearby block and offered actions replaced. */
@@ -22,45 +29,53 @@ function serve(edit: (s: WorldSnapshot) => WorldSnapshot) {
   );
 }
 
-describe('NearbyPanel', () => {
-  it('summarises the list, lists 가까움 and folds 먼 곳/흔적 behind a count', async () => {
-    const user = userEvent.setup();
+describe('SurroundingsPanel', () => {
+  it('summarises the list and groups the rows by bearing, closest first', async () => {
     setup();
-    const header = await screen.findByRole('button', { name: /^주변 \d+/ });
-    expect(header).toHaveAttribute('aria-expanded', 'true');
+    const header = await screen.findByRole('heading', { name: /^주변 \d+/ });
     expect(header.textContent).toMatch(/적대/);
-    const panel = screen.getByRole('region', { name: '주변' });
-    expect(within(panel).getByText('가까움')).toBeInTheDocument();
-    const sign = within(panel).getByRole('button', { name: /^흔적/ });
-    expect(sign).toHaveAttribute('aria-expanded', 'false');
-    expect(within(panel).queryByText('발자국')).not.toBeInTheDocument();
-    await user.click(sign);
-    expect(await within(panel).findByRole('button', { name: /발자국/ })).toBeInTheDocument();
+    const list = screen.getByRole('group', { name: '방위별 목록' });
+    const headings = within(list)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent!.replace(/\d+$/, '').trim());
+    // Clockwise from north; each heading is a bearing word (or 여기).
+    const order = ['여기', '북', '북동', '동', '남동', '남', '남서', '서', '북서', '그 밖'];
+    const idx = headings.map((h) => order.indexOf(h));
+    expect(idx.every((i) => i >= 0)).toBe(true);
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    expect(within(list).getByRole('button', { name: /발자국/ })).toBeInTheDocument();
   });
 
-  it('a row says the attitude in words, direction and distance', async () => {
+  it('a row says the attitude in words, bearing and distance', async () => {
     setup();
-    const row = await screen.findByRole('button', { name: /고블린 무리.*적대/ });
+    const list = await screen.findByRole('group', { name: '방위별 목록' });
+    const row = await within(list).findByRole('button', { name: /고블린 무리.*적대/ });
     expect(row).toHaveAccessibleName(/(북|동|남|서)\S* \d(\.\d)? km/);
   });
 
-  it('collapses to the header line', async () => {
+  it('shows the scene with a marker per entry, and a marker pick highlights its row', async () => {
     const user = userEvent.setup();
     setup();
-    const header = await screen.findByRole('button', { name: /^주변 \d+/ });
-    await user.click(header);
-    expect(header).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByText('가까움')).not.toBeInTheDocument();
+    const scene = await screen.findByTestId('surroundings-scene');
+    const marker = await within(scene).findByRole('button', { name: /고블린 무리/ });
+    expect(marker).toHaveAttribute('data-hostile');
+    await user.click(marker);
+    const list = screen.getByRole('group', { name: '방위별 목록' });
+    const row = within(list).getByRole('button', { name: /고블린 무리/ });
+    expect(row.className).toMatch(/ring-amber-300/);
+    expect(marker).toHaveAttribute('aria-pressed', 'true');
+    // No painting in the test manifest: flat ground.
+    expect(scene).toHaveAttribute('data-scene', 'flat');
   });
 
   it('says so when nothing is around', async () => {
     serve((s) => ({ ...s, nearby: { ...s.nearby!, entries: [] } }));
     setup();
     expect(await screen.findByText('근처에 눈에 띄는 것이 없다')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '주변 없음' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '주변 없음' })).toBeInTheDocument();
   });
 
-  it('renders nothing while the server sends no nearby block', async () => {
+  it('an older server without a nearby block still shows the ground and an empty list', async () => {
     serve((s) => {
       const legacy: Partial<WorldSnapshot> = { ...s };
       delete legacy.nearby;
@@ -68,13 +83,14 @@ describe('NearbyPanel', () => {
     });
     const { queryClient } = setup();
     await waitFor(() => expect(queryClient.getQueryData(SNAPSHOT_KEY)).toBeDefined());
-    expect(screen.queryByRole('region', { name: '주변' })).not.toBeInTheDocument();
+    expect(await screen.findByTestId('surroundings-scene')).toBeInTheDocument();
+    expect(screen.getByText('근처에 눈에 띄는 것이 없다')).toBeInTheDocument();
   });
 
   it('approach: the sheet sends approach_nearby and the server starts the move', async () => {
     const user = userEvent.setup();
     setup();
-    await user.click(await screen.findByRole('button', { name: /고블린 무리/ }));
+    await user.click(await listRow(/고블린 무리/));
     const sheet = screen.getByRole('dialog');
     expect(within(sheet).getByText('적대')).toBeInTheDocument();
     await user.click(within(sheet).getByRole('button', { name: '접근하기' }));
@@ -89,7 +105,7 @@ describe('NearbyPanel', () => {
       available_actions: s.available_actions.filter((a) => a !== 'approach_nearby'),
     }));
     setup();
-    await user.click(await screen.findByRole('button', { name: /고블린 무리/ }));
+    await user.click(await listRow(/고블린 무리/));
     expect(screen.queryByRole('button', { name: '접근하기' })).not.toBeInTheDocument();
     expect(screen.getByText('지금은 다가갈 수 없다.')).toBeInTheDocument();
     await user.keyboard('{Escape}');
@@ -117,7 +133,7 @@ describe('NearbyPanel', () => {
       ),
     );
     setup();
-    await user.click(await screen.findByRole('button', { name: /고블린 무리/ }));
+    await user.click(await listRow(/고블린 무리/));
     const before = reads;
     await user.click(screen.getByRole('button', { name: '접근하기' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('더는 보이지 않는다');
@@ -126,18 +142,27 @@ describe('NearbyPanel', () => {
 });
 
 describe('placement', () => {
-  it('is in the map tab (below the map), not in the play or character tabs', async () => {
+  it('is its own 주변 tab, not in the map, play or character tabs', async () => {
     const user = userEvent.setup();
     const { Wrapper } = createWrapper();
     render(<AppShell />, { wrapper: Wrapper });
     const panel = await screen.findByRole('region', { name: '주변' });
-    expect(document.getElementById('panel-map')!.contains(panel)).toBe(true);
+    expect(document.getElementById('panel-surroundings')!.contains(panel)).toBe(true);
+    expect(document.getElementById('panel-map')!.contains(panel)).toBe(false);
     expect(document.getElementById('panel-play')!.contains(panel)).toBe(false);
     expect(document.getElementById('panel-character')!.contains(panel)).toBe(false);
     await user.click(
-      within(screen.getByRole('tablist', { name: '화면 전환' })).getByRole('tab', { name: '지도' }),
+      within(screen.getByRole('tablist', { name: '화면 전환' })).getByRole('tab', { name: '주변' }),
     );
-    expect(within(panel).getByText(/고블린/)).toBeInTheDocument();
+    expect(within(panel).getAllByText(/고블린/).length).toBeGreaterThan(0);
+  });
+
+  it('the map tab no longer has a nearby list under it', async () => {
+    const { Wrapper } = createWrapper();
+    render(<AppShell />, { wrapper: Wrapper });
+    await screen.findByRole('region', { name: '주변' });
+    const map = document.getElementById('panel-map')!;
+    expect(within(map).queryByRole('heading', { name: /^주변/ })).not.toBeInTheDocument();
   });
 });
 

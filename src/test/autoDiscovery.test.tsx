@@ -9,8 +9,8 @@ import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { ActionRail } from '@/ui/features/actions/ActionRail';
 import { WorldMap } from '@/ui/features/map/WorldMap';
-import { NearbyPanel } from '@/ui/features/nearby/NearbyPanel';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
+import { SurroundingsPanel } from '@/ui/features/surroundings/SurroundingsPanel';
 import { useEventSink } from '@/ui/hooks/useEventLog';
 import { SNAPSHOT_KEY } from '@/ui/hooks/useSnapshot';
 
@@ -33,7 +33,7 @@ function setup() {
   render(
     <>
       <PlayLog />
-      <NearbyPanel />
+      <SurroundingsPanel />
       <WorldMap />
       <ActionRail />
       <Feed />
@@ -47,7 +47,13 @@ function setup() {
 describe('auto discovery (CLT-102): no look-around button, results only', () => {
   beforeEach(() => {
     mockWorld.reset();
-    uiStore.setState({ railOpen: false, seenSignIds: [], seenSpecialIds: [], nearbyOpen: true });
+    uiStore.setState({
+      railOpen: false,
+      seenSignIds: [],
+      seenSpecialIds: [],
+      signBaseline: null,
+      seenHintKey: '',
+    });
   });
 
   it('has no look-around control anywhere', async () => {
@@ -95,10 +101,10 @@ describe('auto discovery (CLT-102): no look-around button, results only', () => 
     await refetch();
     expect(screen.queryByTestId('exploration-hint')).not.toBeInTheDocument();
     expect(await screen.findByTestId('nearby-dot')).toBeInTheDocument();
-    // The trace group is open on its own; the fresh row carries the mark and the fade class.
+    // The fresh row carries the mark and the fade class; opening it clears the mark.
     const row = (await screen.findAllByRole('button', { name: /발자국.*새로 드러남/ }))[0]!;
     expect(row.closest('li')).toHaveClass('sign-fade-in');
-    await user.click(screen.getByRole('button', { name: /^흔적 \d+$/ }));
+    await user.click(row);
     expect(screen.queryByTestId('nearby-dot')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '이벤트 수신' }));
     const discovered = document.querySelector('[data-discovered]');

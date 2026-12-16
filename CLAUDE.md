@@ -20,6 +20,7 @@ src/
 │   └── mocks/       #   MSW handlers + node server (dev/test only)
 ├── state/           # Zustand vanilla stores (UI-only state). TanStack Query hooks live in ui/hooks (state must not import react-query)
 ├── ui/              # React. layout/ (shell, tabs), hooks/ (React bindings of stores),
+│   │                #   common/scene/: scene pieces shared by the 주변 tab and the travel view (backdrop, character, marker)
 │   └── features/    #   game-screen, world-news, map, bestiary (play log/actions go in game-screen)
 ├── app/             # composition root (composition.ts) + providers (App.tsx)
 ├── styles/          # Tailwind entry, layout ratio CSS variables
