@@ -2,6 +2,7 @@ import { eventDisplayText } from '@/domain/ai';
 import { eventTag, isEventHighlighted, isNarration } from '@/domain/eventLog';
 import type { WorldEvent } from '@/domain/events';
 import { specialIcon } from '@/domain/specialEvents';
+import { StagingMark } from '@/ui/common/StagingMark';
 
 /** One confirmed event: kind chip + the server's template text. Narration is a quiet ambient line. */
 export function LogEntry({ event, special = false }: { event: WorldEvent; special?: boolean }) {
@@ -17,6 +18,7 @@ export function LogEntry({ event, special = false }: { event: WorldEvent; specia
       >
         <span aria-hidden="true">✦</span>
         <span className="font-semibold">{eventDisplayText(event)}</span>
+        <StagingMark staging={event.staging} />
       </li>
     );
   }
@@ -30,6 +32,7 @@ export function LogEntry({ event, special = false }: { event: WorldEvent; specia
         <span aria-hidden="true">·</span>
         <span className="sr-only">여정: </span>
         <span>{eventDisplayText(event)}</span>
+        <StagingMark staging={event.staging} />
       </li>
     );
   }
@@ -43,6 +46,7 @@ export function LogEntry({ event, special = false }: { event: WorldEvent; specia
           {eventTag(event)}
         </span>
         <span className="font-semibold">{eventDisplayText(event)}</span>
+        <StagingMark staging={event.staging} />
       </li>
     );
   }
@@ -54,6 +58,7 @@ export function LogEntry({ event, special = false }: { event: WorldEvent; specia
         {eventTag(event)}
       </span>
       <span className={strong ? 'font-semibold' : undefined}>{eventDisplayText(event)}</span>
+      <StagingMark staging={event.staging} />
     </li>
   );
 }
