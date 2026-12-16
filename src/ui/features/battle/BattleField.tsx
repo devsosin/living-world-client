@@ -5,7 +5,7 @@ import { UnitGlyph } from './UnitGlyph';
 import { HitFx } from './HitFx';
 import { CritFx } from './CritFx';
 import { SkillBubbleFx } from './SkillBubbleFx';
-import { findUnitSheet } from '@/domain/battle';
+import { findUnitSheet, findWeaponSheet } from '@/domain/battle';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
 import { layoutLabels } from './labelLayout';
 import { insideFieldAt } from './fieldFit';
@@ -173,7 +173,9 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           onHover={setHover}
           sprite={(() => {
             const sheet = findUnitSheet(manifest, u.appearance, u.isPlayer);
-            return sheet ? { sheet, unitsPerArtPx } : null;
+            return sheet
+              ? { sheet, weapon: findWeaponSheet(manifest, u.appearance), unitsPerArtPx }
+              : null;
           })()}
           label={{
             dy: labels.get(u.id)?.dy ?? 0,

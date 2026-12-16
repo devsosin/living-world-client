@@ -17,7 +17,11 @@ const sheet = {
 const manifest: AssetManifest = {
   version: 1,
   icons: {},
-  sprites: { monsters: { forest_boar: sheet } },
+  sprites: {
+    monsters: { forest_boar: sheet },
+    characters: { adventurer: sheet },
+    weapons: { dagger: { ...sheet, src: 'sprites/weapons/dagger.png' } },
+  },
   fx: { fx_hit: { src: 'fx/fx_hit.png', frame: [32, 32], frames: 4, fps: 12 } },
 };
 
@@ -124,6 +128,28 @@ describe('BattleField sprites', () => {
     expect(img.getAttribute('href')).toBe('/assets/sprites/monsters/forest_boar.png');
     expect(img.style.imageRendering).toBe('pixelated');
     expect(enemy!.querySelector('svg')).toHaveAttribute('viewBox', '32 64 32 32'); // frame 1 of row 2
+  });
+
+  it('draws the weapon overlay over a player body in the same animation cell', () => {
+    draw(
+      view([
+        unit(1, {
+          side: 'allied',
+          isPlayer: true,
+          appearance: { job: 'adventurer', weapon_type: 'dagger' },
+          state: 'attacking',
+          animation: { state: 'attacking', sinceMs: 120 },
+        }),
+        unit(2, { side: 'allied', isPlayer: true, appearance: { job: 'adventurer' } }),
+      ]),
+    );
+    const weapon = screen.getByTestId('weapon-sprite');
+    expect(screen.getAllByTestId('unit-sprite')).toHaveLength(2);
+    expect(weapon).toHaveAttribute('data-anim', 'attack');
+    expect(weapon).toHaveAttribute('data-frame', '1');
+    expect(weapon.querySelector('image')!.getAttribute('href')).toBe(
+      '/assets/sprites/weapons/dagger.png',
+    );
   });
 
   it('keeps the glyph for units without a sheet or without a manifest', () => {

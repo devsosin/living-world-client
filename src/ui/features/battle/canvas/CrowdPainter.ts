@@ -5,8 +5,10 @@ import {
   FLEE_ZONE_WIDTH,
   STATE_CODE,
   findUnitSheet,
+  findWeaponSheet,
   fxFrame,
   pickCell,
+  type SpriteCell,
   sheetSize,
   stateOfCode,
   type BattleStartInfo,
@@ -50,6 +52,8 @@ const AMBER = '#fcd34d';
 
 interface Slot {
   sheet: SpriteSheet | null;
+  /** Weapon overlay on the same grid as `sheet`. */
+  weapon: SpriteSheet | null;
   /** The sheet is drawn the other way round (hostile units face left). */
   flip: boolean;
   hostile: boolean;
@@ -130,6 +134,7 @@ export class CrowdPainter {
       const view = variantView(u.variant ?? undefined);
       return {
         sheet,
+        weapon: sheet ? findWeaponSheet(this.manifest, u.appearance) : null,
         flip: !!sheet && (u.side === 'hostile' ? 'left' : 'right') !== sheet.facing,
         hostile: u.side === 'hostile',
         player: u.is_player,
@@ -170,6 +175,47 @@ export class CrowdPainter {
       this.images.set(src, img);
     }
     return img.complete && img.naturalWidth > 0 ? img : null;
+  }
+
+  /** One cell of a sheet anchored on (X, Y); mirrored when the unit faces the other way. */
+  private drawCell(
+    ctx: CanvasRenderingContext2D,
+    sheet: SpriteSheet,
+    img: HTMLImageElement,
+    cell: SpriteCell,
+    flip: boolean,
+    X: number,
+    Y: number,
+    zoom: number,
+  ): void {
+    const [fw, fh] = sheet.frame;
+    const [ax, ay] = sheet.anchor;
+    if (flip) {
+      const [sw] = sheetSize(sheet);
+      ctx.drawImage(
+        this.mirrored(sheet.src, img),
+        sw - (cell.col + 1) * fw,
+        cell.row * fh,
+        fw,
+        fh,
+        X - (fw - ax) * zoom,
+        Y - ay * zoom,
+        fw * zoom,
+        fh * zoom,
+      );
+    } else {
+      ctx.drawImage(
+        img,
+        cell.col * fw,
+        cell.row * fh,
+        fw,
+        fh,
+        X - ax * zoom,
+        Y - ay * zoom,
+        fw * zoom,
+        fh * zoom,
+      );
+    }
   }
 
   /** A sheet drawn mirrored, made once. */
@@ -275,40 +321,18 @@ export class CrowdPainter {
         if (X < -64 || Y < -64 || X > this.cssW + 64 || Y > this.cssH + 64) continue;
         let top = 1.7 * R * s;
         if (sheet && img) {
-          const cell = pickCell(sheet, {
+          const anim = {
             state: stateOfCode(cur.state[i]!),
             sinceMs: tl.sinceMs(i),
             ...(tl.hitSinceMs(i) === undefined ? {} : { hitSinceMs: tl.hitSinceMs(i)! }),
-          });
+          };
+          const cell = pickCell(sheet, anim);
           if (cell) {
-            const [fw, fh] = sheet.frame;
-            const [ax, ay] = sheet.anchor;
-            if (slot.flip) {
-              const [sw] = sheetSize(sheet);
-              const src = this.mirrored(sheet.src, img);
-              ctx.drawImage(
-                src,
-                sw - (cell.col + 1) * fw,
-                cell.row * fh,
-                fw,
-                fh,
-                X - (fw - ax) * zoom,
-                Y - ay * zoom,
-                fw * zoom,
-                fh * zoom,
-              );
-            } else {
-              ctx.drawImage(
-                img,
-                cell.col * fw,
-                cell.row * fh,
-                fw,
-                fh,
-                X - ax * zoom,
-                Y - ay * zoom,
-                fw * zoom,
-                fh * zoom,
-              );
+            this.drawCell(ctx, sheet, img, cell, slot.flip, X, Y, zoom);
+            const wImg = slot.weapon ? this.image(slot.weapon.src) : null;
+            const wCell = slot.weapon && wImg ? pickCell(slot.weapon, anim) : null;
+            if (slot.weapon && wImg && wCell) {
+              this.drawCell(ctx, slot.weapon, wImg, wCell, slot.flip, X, Y, zoom);
             }
           }
           top = sheet.anchor[1] * zoom;

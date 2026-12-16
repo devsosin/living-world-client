@@ -3,6 +3,7 @@ import { parseManifest } from '../assets';
 import {
   animationFrame,
   findUnitSheet,
+  findWeaponSheet,
   fxFrame,
   integerZoom,
   pickCell,
@@ -36,6 +37,21 @@ describe('findUnitSheet', () => {
     expect(findUnitSheet(manifest, undefined, true)).toBe(sheet);
     expect(findUnitSheet(manifest, undefined, false)).toBeNull();
     expect(findUnitSheet(null, { species: 'forest_boar' }, false)).toBeNull();
+  });
+});
+
+describe('findWeaponSheet', () => {
+  const dagger: SpriteSheet = { ...sheet, src: 'sprites/weapons/dagger.png' };
+  const m: AssetManifest = { ...manifest, sprites: { ...manifest.sprites, weapons: { dagger } } };
+  it('finds the overlay of a player weapon only', () => {
+    expect(findWeaponSheet(m, { job: 'adventurer', weapon_type: 'dagger' })).toBe(dagger);
+    expect(findWeaponSheet(m, { job: 'adventurer', weapon_type: 'bow' })).toBeNull();
+    expect(findWeaponSheet(m, { job: 'adventurer' })).toBeNull();
+    expect(findWeaponSheet(m, { species: 'forest_boar', weapon_type: 'dagger' })).toBeNull();
+    expect(
+      findWeaponSheet(m, { mercenary: true, job: 'warrior', weapon_type: 'dagger' }),
+    ).toBeNull();
+    expect(findWeaponSheet(manifest, { weapon_type: 'dagger' })).toBeNull();
   });
 });
 
