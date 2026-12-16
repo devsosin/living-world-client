@@ -69,6 +69,13 @@ export interface UiState {
   dialogueSessionSeq: number | null;
   startDialogueSession(seq: number): void;
   dismissDialogue(seq: number): void;
+  /** Battle whose replay is open (design/31); null = closed. UI-only: the record itself comes from the server. */
+  replayBattleId: number | null;
+  openReplay(battleId: number): void;
+  closeReplay(): void;
+  /** Past battle records list open. */
+  recordsOpen: boolean;
+  setRecordsOpen(open: boolean): void;
   /** Map layers shown over the terrain. */
   mapLayers: MapLayers;
   setMapLayer(layer: keyof MapLayers, on: boolean): void;
@@ -126,6 +133,11 @@ export const uiStore = createStore<UiState>()((set) => ({
     set((s) => ({ dismissedDialogueSeq: Math.max(s.dismissedDialogueSeq, seq) })),
   dismissedCatchUp: 0,
   dismissCatchUp: (seq) => set((s) => ({ dismissedCatchUp: Math.max(s.dismissedCatchUp, seq) })),
+  replayBattleId: null,
+  openReplay: (replayBattleId) => set({ replayBattleId, recordsOpen: false }),
+  closeReplay: () => set({ replayBattleId: null }),
+  recordsOpen: false,
+  setRecordsOpen: (recordsOpen) => set({ recordsOpen }),
   mapLayers: { territory: true, incidents: true },
   setMapLayer: (layer, on) => set((s) => ({ mapLayers: { ...s.mapLayers, [layer]: on } })),
   continueAfterBattle: true,

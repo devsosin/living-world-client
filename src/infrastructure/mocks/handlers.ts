@@ -3,6 +3,7 @@ import type { ActionRequest } from '@/domain/actions';
 import type { BattleInputDraft } from '@/domain/battle';
 import { BattleRegistry } from './battle/BattleRegistry';
 import { MockWorld } from './mockWorld';
+import { mockBattleRecords, mockReplay } from './replay';
 import { mockCodexIndex, mockCodexTable } from './codex';
 
 /** Shared mock world for the default handlers; tests reset it between cases. */
@@ -28,6 +29,24 @@ export function createHandlers(world: MockWorld, battles: BattleRegistry = mockB
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
     http.get('/api/ai/status', () => HttpResponse.json(world.aiStatus())),
+    http.get('/api/characters/:characterId/battles', () =>
+      HttpResponse.json({ battles: mockBattleRecords(), current_rule_version: 1 }),
+    ),
+    http.get('/api/battles/:battleId/replay', ({ params }) => {
+      const id = Number(params.battleId);
+      const record = mockBattleRecords().find((r) => r.battle_id === id);
+      if (!record)
+        return HttpResponse.json({ code: 'NOT_FOUND', message: 'no record' }, { status: 404 });
+      // Plain JSON stands in for the server's zstd body; the client reads both.
+      return new HttpResponse(JSON.stringify(mockReplay(record.ticks)), {
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-Format-Version': String(record.format_version),
+          'X-Rule-Outdated': String(record.rule_outdated),
+          'X-Current-Rule-Version': '1',
+        },
+      });
+    }),
     http.get('/api/codex', () => HttpResponse.json(mockCodexIndex(world.snapshot()))),
     http.get('/api/codex/:table', ({ params }) => {
       const body = mockCodexTable(world.snapshot(), String(params.table));

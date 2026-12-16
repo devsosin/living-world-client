@@ -7,6 +7,8 @@ import { createHttpAssets } from '@/infrastructure/http/assets';
 import { battleStore } from '@/state/battleStore';
 import { ApiContext } from '@/ui/hooks/apiContext';
 import { AssetsProvider } from '@/ui/hooks/AssetsProvider';
+import { ReplayScreen } from '@/ui/features/replay/ReplayScreen';
+import { uiStore } from '@/state/uiStore';
 import { BattleScreen } from '@/ui/features/battle/BattleScreen';
 import { forceFieldRenderer } from '@/ui/features/battle/fieldRenderer';
 import '@/styles/index.css';
@@ -20,18 +22,27 @@ import { BENCH_SIZES, SyntheticBattle } from './synthetic';
  */
 const params = new URLSearchParams(location.search);
 const size = BENCH_SIZES[params.get('size') ?? '12v20'] ?? BENCH_SIZES['12v20']!;
-const mode = params.get('mode') === 'delta' ? 'delta' : 'frame';
+const modeParam = params.get('mode');
+const replayMode = modeParam === 'replay';
+const mode = modeParam === 'delta' ? 'delta' : 'frame';
 const TICK_MS = 200;
 const renderer = params.get('renderer');
 if (renderer === 'svg' || renderer === 'canvas') forceFieldRenderer(renderer);
 
 // No server here: the snapshot never arrives, the screen copes without it.
-const api = { getSnapshot: () => new Promise(() => {}) } as unknown as ApiPort;
+// Replay mode: the whole fight is recorded up front and played back by the real replay screen (CLT-115).
+let recorded: ReturnType<SyntheticBattle['recordReplay']> | null = null;
+const api = {
+  getSnapshot: () => new Promise(() => {}),
+  getBattleReplay: () =>
+    Promise.resolve({ kind: 'ok', replay: recorded, ruleOutdated: false, formatVersion: 1 }),
+} as unknown as ApiPort;
 const queryClient = new QueryClient();
 const assets = createHttpAssets();
 
 const applyTimes: number[] = [];
 const battle = new SyntheticBattle(size);
+if (replayMode) recorded = battle.recordReplay(150);
 
 let first = true;
 function feed() {
@@ -61,8 +72,10 @@ window.__bench = {
   },
 };
 
-battleStore.getState().startBattle(battle.start);
-feed();
+if (!replayMode) {
+  battleStore.getState().startBattle(battle.start);
+  feed();
+}
 // A steady tick source (drift-corrected), like the server's tick loop.
 let next = performance.now() + TICK_MS;
 const tick = () => {
@@ -70,7 +83,7 @@ const tick = () => {
   next += TICK_MS;
   timer = window.setTimeout(tick, Math.max(0, next - performance.now()));
 };
-timer = window.setTimeout(tick, TICK_MS);
+if (!replayMode) timer = window.setTimeout(tick, TICK_MS);
 window.addEventListener('pagehide', () => clearTimeout(timer));
 window.__bench.ready = true;
 
@@ -80,10 +93,24 @@ createRoot(document.getElementById('root')!).render(
       <ApiContext value={api}>
         <AssetsProvider port={assets}>
           <div className="flex h-screen w-screen">
-            <BattleScreen className="h-full w-full" />
+            {replayMode ? <ReplayScreen /> : <BattleScreen className="h-full w-full" />}
           </div>
         </AssetsProvider>
       </ApiContext>
     </QueryClientProvider>
   </StrictMode>,
 );
+
+if (replayMode) {
+  uiStore.getState().openReplay(1);
+  // Play at the requested speed (default 1x) and restart when the record ends.
+  const speed = params.get('speed') ?? '1';
+  setInterval(() => {
+    const click = (name: string) =>
+      [...document.querySelectorAll('button')].find((b) => b.textContent === name)?.click();
+    click('처음부터');
+    if (document.querySelector('[aria-label="재생 속도"] [aria-pressed="false"]'))
+      click(`${speed}배`);
+    click('재생');
+  }, 400);
+}
