@@ -173,7 +173,29 @@
       }
     },
     "weapons": {},
-    "mercenaries": {}
+    "mercenaries": {},
+    "characters_back": {
+      "adventurer_back": {
+        "src": "sprites/characters_back/adventurer_back.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          }
+        }
+      }
+    }
   },
   "map": {
     "world_base": {
