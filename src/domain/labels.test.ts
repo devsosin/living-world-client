@@ -1,4 +1,4 @@
-import { itemName, skillName, speciesName } from './labels';
+import { itemName, jobLabel, skillName, speciesName } from './labels';
 
 describe('labels', () => {
   it('names known ids', () => {
@@ -15,5 +15,13 @@ describe('labels', () => {
     expect(itemName('moon_stone')).toBe('알 수 없는 아이템');
     expect(skillName(undefined)).toBe('알 수 없는 스킬');
     expect(speciesName('constructor')).toBe('알 수 없는 몬스터');
+  });
+});
+
+describe('job labels (server catalog classes)', () => {
+  it('names every class the server catalog has, including the event job', () => {
+    const names = ['warrior', 'mage', 'scout', 'ranger', 'merchant', 'sentinel'].map(jobLabel);
+    expect(names).toEqual(['전사', '마법사', '정찰자', '사수', '상인', '파수꾼']);
+    expect(jobLabel('nope')).toBe('알 수 없는 직업');
   });
 });
