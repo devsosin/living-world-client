@@ -12,7 +12,7 @@ export function useGuardedSubmit() {
   const busy = useRef(false);
   const [rejection, setRejection] = useState<string | null>(null);
 
-  function submit(draft: ActionDraft, onSent?: () => void) {
+  function submit(draft: ActionDraft | readonly ActionDraft[], onSent?: () => void) {
     if (busy.current) return;
     busy.current = true;
     setRejection(null);

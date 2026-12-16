@@ -36,8 +36,13 @@ export interface MoveFlow {
   setMode(mode: MoveMode): void;
   /** Server reason for `blocked`, or the rejection of the confirm request. */
   message: string | null;
-  /** False while moving, in a battle or when the server does not offer `move_to_point`. */
+  /** False in a battle or when the server offers no move (and no way to stop the one in progress). */
   enabled: boolean;
+  /**
+   * Already moving: a new target is sent as `cancel_move` then the move, as one gesture (the server
+   * refuses a move and a path preview while moving, so there is no preview either).
+   */
+  retarget: boolean;
   sending: boolean;
   marker: TargetMarker | null;
   select(point: MapPoint): void;
@@ -55,26 +60,32 @@ export interface MoveFlow {
  */
 export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
   const inBattle = useBattleStore((s) => s.start !== null);
-  const offered = (id: 'move_to_point' | 'move_to_location') =>
+  const offered = (id: 'move_to_point' | 'move_to_location' | 'cancel_move') =>
     snapshot.available_actions.includes(id);
-  const enabled = !inBattle && (offered('move_to_point') || offered('move_to_location'));
+  const retarget = !inBattle && offered('cancel_move');
+  const enabled =
+    retarget || (!inBattle && (offered('move_to_point') || offered('move_to_location')));
   const [picked, setPicked] = useState<{ point: MapPoint; location: LocationId | null } | null>(
     null,
   );
   const target = enabled ? (picked?.point ?? null) : null;
   const location = target ? (picked?.location ?? null) : null;
   const [mode, setMode] = useState<MoveMode>('walk');
-  const walk = usePathPreview(target, snapshot.state_version, 'walk');
-  const run = usePathPreview(target, snapshot.state_version, 'run');
+  const previewTarget = retarget ? null : target;
+  const walk = usePathPreview(previewTarget, snapshot.state_version, 'walk');
+  const run = usePathPreview(previewTarget, snapshot.state_version, 'run');
   const preview = mode === 'run' ? run : walk;
   const continueAfterBattle = useUiStore((s) => s.continueAfterBattle);
   const { submit, pending, rejection } = useGuardedSubmit();
 
   let step: MoveStep = 'idle';
-  if (target) step = preview.isError ? 'blocked' : preview.data ? 'ready' : 'loading';
+  if (target) {
+    if (retarget) step = 'ready';
+    else step = preview.isError ? 'blocked' : preview.data ? 'ready' : 'loading';
+  }
   const path = step === 'ready' ? (preview.data?.path ?? null) : null;
   const times = {
-    ...(walk.data ? { walk: walk.data.path } : {}),
+    ...(walk.data && !retarget ? { walk: walk.data.path } : {}),
     ...(run.data ? { run: run.data.path } : {}),
   };
   const message = preview.error?.message ?? rejection;
@@ -91,6 +102,7 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
     setMode,
     message: step === 'blocked' || rejection ? message : null,
     enabled,
+    retarget,
     sending: pending,
     marker,
     select: (point) => setPicked({ point, location: null }),
@@ -98,23 +110,25 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
       const loc = findLocation(snapshot.map, id);
       if (!loc) return;
       const reachable =
-        offered('move_to_location') && moveOptions(snapshot).some((o) => o.id === id);
+        !retarget && offered('move_to_location') && moveOptions(snapshot).some((o) => o.id === id);
       if (reachable) setPicked({ point: loc.point, location: id });
-      else if (offered('move_to_point')) setPicked({ point: loc.point, location: null });
+      else if (retarget || offered('move_to_point'))
+        setPicked({ point: loc.point, location: null });
     },
     clear: () => setPicked(null),
     confirm() {
       if (!target || step !== 'ready') return;
-      const base = location
-        ? ({ action_id: 'move_to_location', target_id: location } as const)
-        : ({ action_id: 'move_to_point', target } as const);
+      const base =
+        location && !retarget
+          ? ({ action_id: 'move_to_location', target_id: location } as const)
+          : ({ action_id: 'move_to_point', target } as const);
       const draft = {
         ...base,
         ...(mode === 'run' ? { mode } : {}),
         // The server's default is on, so only the opt-out is sent.
         ...(continueAfterBattle ? {} : { continue_after_battle: false }),
       };
-      submit(draft, () => setPicked(null));
+      submit(retarget ? [{ action_id: 'cancel_move' }, draft] : draft, () => setPicked(null));
     },
   };
 }

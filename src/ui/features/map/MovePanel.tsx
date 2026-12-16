@@ -15,13 +15,15 @@ export function MoveHint({ flow }: { flow: MoveFlow }) {
   return (
     <div aria-live="polite" className="min-h-4 text-xs">
       {!flow.enabled ? (
-        <p className="text-neutral-400">이동 중이거나 지금은 지도에서 이동할 수 없습니다.</p>
+        <p className="text-neutral-400">지금은 지도에서 이동할 수 없습니다.</p>
       ) : (
         <>
           <p className="text-neutral-400">
             {target
               ? '고른 목적지는 지도 위 카드에서 확인하세요.'
-              : '지도를 눌러 목적지를 고르세요.'}
+              : flow.retarget
+                ? '이동 중입니다. 지도를 누르면 새 목적지로 바꿀 수 있습니다.'
+                : '지도를 눌러 목적지를 고르세요.'}
           </p>
           {!target && message && (
             <p role="alert" className="text-rose-300">
@@ -93,6 +95,11 @@ function MoveDetails({ flow }: { flow: MoveFlow }) {
   return (
     <div aria-live="polite" className="flex flex-wrap items-center gap-2 text-sm text-neutral-100">
       {step === 'loading' && <span role="status">경로를 계산하는 중… {where}</span>}
+      {step === 'ready' && flow.retarget && (
+        <span role="status">
+          {where} · 지금 이동을 멈추고 이곳으로 새로 출발합니다. 시간은 출발 뒤 확인하세요.
+        </span>
+      )}
       {step === 'ready' && path && (
         <span role="status">
           {where} · {formatTravelSeconds(path.total_seconds)} ·{' '}
@@ -142,7 +149,7 @@ function MoveDetails({ flow }: { flow: MoveFlow }) {
         onClick={flow.confirm}
         className={`${button} border-amber-300 bg-amber-300/10 text-amber-200`}
       >
-        {sending ? '요청 중…' : '이동 확인'}
+        {sending ? '요청 중…' : flow.retarget ? '목적지 변경' : '이동 확인'}
       </button>
       <button
         type="button"

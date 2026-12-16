@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ActionDraft } from '@/domain/actions';
+import { submitSequence } from '@/application/submitSequence';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { useApi } from './apiContext';
 import { SNAPSHOT_KEY } from './useSnapshot';
@@ -13,10 +14,11 @@ export function useSubmitAction() {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (draft: ActionDraft) => {
+    mutationFn: (draft: ActionDraft | readonly ActionDraft[]) => {
       const snapshot = queryClient.getQueryData<WorldSnapshot>(SNAPSHOT_KEY);
       if (!snapshot) throw new Error('No snapshot loaded yet; cannot send an action');
-      return api.submitAction(draft, snapshot.state_version);
+      const drafts: readonly ActionDraft[] = Array.isArray(draft) ? draft : [draft as ActionDraft];
+      return submitSequence(api, drafts, snapshot.state_version);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }),
   });
