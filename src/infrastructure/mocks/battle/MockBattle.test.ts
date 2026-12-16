@@ -55,6 +55,7 @@ describe('MockBattle', () => {
       unit: 1,
       skill: 'fireball',
       target: 2,
+      damage: 9,
     });
     expect(frame.units[0]).toMatchObject({ mp: 8, state: 'casting' });
     expect(frame.units[0]!.cd).toEqual([{ skill: 'fireball', ticks: 25 }]);

@@ -115,18 +115,20 @@ export class SyntheticBattle {
         this.y[i] = Math.min(this.height - 1, Math.max(1, this.y[i]! + (this.rand() - 0.5) * 0.8));
       } else if (r < 0.9) {
         this.state[i] = STATE_CODE.attacking;
-        // A few attackers fire a skill, so the bench draws skill-name bubbles too (CLT-73).
-        if (this.rand() < 0.03)
-          events.push({
-            type: 'unit_skill_used',
-            unit: i === 0 ? 1 : 1000 + i,
-            skill: 'pack_hunt',
-            tick: this.tick,
-          });
         const t = Math.floor(this.rand() * this.n);
         if (t !== i && this.side[t] !== this.side[i] && this.state[t] !== STATE_CODE.defeated) {
           const hit = this.rand() < 0.8;
           const damage = hit ? 3 + Math.floor(this.rand() * 9) : 0;
+          // A few attackers fire a skill that reports its own damage, so the bench draws skill bubbles and numbers (CLT-73, #283).
+          if (this.rand() < 0.03)
+            events.push({
+              type: 'unit_skill_used',
+              unit: i === 0 ? 1 : 1000 + i,
+              skill: 'pack_hunt',
+              target: t === 0 ? 1 : 1000 + t,
+              tick: this.tick,
+              damage: 12 + Math.floor(this.rand() * 20),
+            });
           // Slow attrition, so a short run keeps most of the army alive.
           this.hp[t] = Math.max(0, this.hp[t]! - (damage >> 1));
           events.push({
