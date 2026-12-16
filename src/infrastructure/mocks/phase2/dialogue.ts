@@ -1,6 +1,10 @@
-import type { ClassOffer, DialogueChoice, NpcHere } from '@/domain/dialogue';
+import type { ClassOffer, DialogueChoice, DialogueOutcome, NpcHere } from '@/domain/dialogue';
+import type { Job } from '@/domain/character';
+import { jobLabel } from '@/domain/labels';
 import type { MockResponse } from '../idempotency';
 import { accept, confirm, reject, type Ctx, type WorldState } from '../worldState';
+import { withSubject } from '../narration';
+import { chooseClass } from './itemActions';
 import { atShop } from './shopActions';
 
 /** An open conversation (server side): the NPC and the node the last line came from. */
@@ -10,114 +14,224 @@ export interface MockDialogue {
   node: string;
 }
 
-/** The mock's instructor stands at the gate, where the shop and the tavern are. */
-export const INSTRUCTOR: NpcHere = {
-  npc_id: 'npc_instructor',
-  name: '교관 한',
-  role: 'instructor',
-  can_talk: true,
-};
-
-const BYE: DialogueChoice = { choice_id: 'bye', label: '다음에 올게요' };
-
-/** Where the player stands near an NPC; the mock's NPC list is the gate's. */
-export const npcsHere = (ctx: Ctx): NpcHere[] => (atShop(ctx) ? [structuredClone(INSTRUCTOR)] : []);
-
-/** Choices of a node: the server builds them, the client only draws them. */
-function choicesOf(node: string): DialogueChoice[] {
-  switch (node) {
-    case 'root':
-      return [{ choice_id: 'ask_class', label: '직업에 대해 물어볼래요' }, BYE];
-    case 'has_offer':
-      return [{ choice_id: 'thanks', label: '알겠어요' }];
-    default:
-      return [];
-  }
+interface TreeChoice {
+  id: string;
+  label: string;
+  /** Next node; a choice without one is a leaf and ends the talk (`completed`). */
+  next?: string;
+}
+interface TreeNode {
+  id: string;
+  text: string;
+  choices: TreeChoice[];
+}
+interface MockNpc extends NpcHere {
+  /** Where the NPC stands; the mock's gate is `gate`. */
+  location: string;
+  tree: TreeNode[];
 }
 
-/** Sends one line of the open dialogue as a confirmed event. */
-function say(state: WorldState, d: MockDialogue, node: string, text: string, ends = false): void {
+const BYE: TreeChoice = { id: 'bye', label: '그럼 이만.' };
+const BACK: TreeChoice = { id: 'back', label: '다른 이야기를 듣는다.', next: 'start' };
+
+/**
+ * Mock NPCs in the server's shape (design/15, server SRV-167 seed): ids, names and the role
+ * names (`class_instructor`, `watch`) follow the server fixtures `crates/protocol/fixtures/dialogue`.
+ */
+const NPCS: MockNpc[] = [
+  {
+    npc_id: 'class_instructor',
+    name: '교관 하이델',
+    role: 'class_instructor',
+    can_talk: true,
+    location: 'gate',
+    tree: [
+      {
+        id: 'start',
+        text: '모험가인가. 무엇이 궁금한가?',
+        choices: [
+          { id: 'about_classes', label: '직업이 무엇인지 알고 싶다.', next: 'classes' },
+          BYE,
+        ],
+      },
+      // `classes` gets its action-bound choices (`pick_<class>`) from the character, see `choicesOf`.
+      { id: 'classes', text: '', choices: [BACK, BYE] },
+      { id: 'chosen', text: '좋은 선택이다. 그 길을 끝까지 걸어 보게.', choices: [] },
+    ],
+  },
+  {
+    npc_id: 'gate_captain',
+    name: '경비 대장 브란',
+    role: 'watch',
+    can_talk: true,
+    location: 'gate',
+    tree: [
+      {
+        id: 'start',
+        text: '성문은 내가 지킨다. 수상한 짓만 하지 않으면 조용히 지나가라.',
+        choices: [
+          { id: 'about_road', label: '바깥 길은 안전한가?', next: 'road' },
+          { id: 'about_orcs', label: '붉은엄니 부족에 대해 아는 것이 있나?', next: 'orcs' },
+          BYE,
+        ],
+      },
+      {
+        id: 'road',
+        text: '숲 가장자리까지는 순찰이 돈다. 그 너머는 알아서 해라. 밤에는 되도록 나서지 마라.',
+        choices: [BACK, BYE],
+      },
+      {
+        id: 'orcs',
+        text: '동쪽 협곡 너머에 붉은엄니 부족이 터를 잡았다. 아직 성문까지 온 적은 없지만, 식량이 떨어지면 어떻게 나올지 모른다.',
+        choices: [BACK, BYE],
+      },
+    ],
+  },
+  // Stands somewhere else: `talk_npc` on it from the gate is `NOT_AT_NPC`.
+  {
+    npc_id: 'forest_herbalist',
+    name: '약초꾼 미라',
+    role: 'herbalist',
+    can_talk: true,
+    location: 'north_forest',
+    tree: [{ id: 'start', text: '숲에는 쓸 만한 풀이 많지.', choices: [BYE] }],
+  },
+];
+
+const npcById = (id: string | undefined) => NPCS.find((n) => n.npc_id === id);
+
+/** NPCs where the character stands; the mock's gate is where the shop and the tavern are. */
+export const npcsHere = (ctx: Ctx): NpcHere[] =>
+  atShop(ctx)
+    ? NPCS.filter((n) => n.location === 'gate').map(({ npc_id, name, role, can_talk }) => ({
+        npc_id,
+        name,
+        role,
+        can_talk,
+      }))
+    : [];
+
+const classChoices = (state: WorldState): TreeChoice[] =>
+  (state.character.class_options ?? []).map((o) => ({
+    id: `pick_${o.job}`,
+    label: `${jobLabel(o.job)}의 길을 걷겠다.`,
+  }));
+
+/** Text and choices of a node. Class picks appear only for classes the character can take now. */
+function view(state: WorldState, d: MockDialogue, nodeId: string) {
+  const node = npcById(d.npcId)!.tree.find((n) => n.id === nodeId)!;
+  if (nodeId !== 'classes') return node;
+  const picks = classChoices(state);
+  return {
+    ...node,
+    text:
+      picks.length > 0
+        ? '길을 하나 골라 보게. 한번 고르면 되돌릴 수 없네.'
+        : '아직은 때가 아니군. 더 걸어 보게.',
+    choices: [...picks, ...node.choices],
+  };
+}
+
+const choicesOf = (state: WorldState, d: MockDialogue): DialogueChoice[] =>
+  view(state, d, d.node).choices.map(({ id, label }) => ({ choice_id: id, label }));
+
+/** Dialogue events are read-only: they take a `seq` but never bump `state_version`. */
+function emit(state: WorldState, body: Parameters<typeof confirm>[1], text: string): void {
+  state.seq += 1;
+  state.events.push({ seq: state.seq, state_version: state.version, text, ...body });
+}
+
+/** `text` is the event's log narration (the line itself is in the payload); empty = not a log line. */
+function say(state: WorldState, d: MockDialogue, node: string, text: string): void {
   d.node = node;
-  confirm(
+  const v = view(state, d, node);
+  const ends = v.choices.length === 0;
+  emit(
     state,
     {
       kind: 'dialogue_line',
       payload: {
         dialogue_id: d.id,
         npc_id: d.npcId,
-        line: { text, source: 'template' },
-        choices: choicesOf(node),
+        line: { text: v.text, source: 'template' },
+        choices: choicesOf(state, d),
         ...(ends ? { ends: true } : {}),
       },
     },
     text,
   );
+  if (ends) close(state, d, 'completed');
 }
 
-function close(state: WorldState, d: MockDialogue, outcome?: string): void {
+function close(state: WorldState, d: MockDialogue, outcome: DialogueOutcome): void {
   state.p2.dialogue = null;
-  confirm(
+  state.p2.closedDialogues.push(d.id);
+  emit(
     state,
-    { kind: 'dialogue_ended', payload: { dialogue_id: d.id, ...(outcome ? { outcome } : {}) } },
-    '',
+    { kind: 'dialogue_ended', payload: { dialogue_id: d.id, outcome } },
+    '대화가 끝났다.',
   );
 }
 
 export function talkNpc(ctx: Ctx, npcId: string | undefined): MockResponse {
   const { state } = ctx;
-  if (state.p2.dialogue) return reject(state, 'INVALID_ACTION', '이미 대화 중이다.');
-  const npc = npcsHere(ctx).find((n) => n.npc_id === npcId);
-  if (!npc) return reject(state, 'TARGET_NOT_FOUND', '여기에는 그런 사람이 없다.');
-  if (!npc.can_talk) return reject(state, 'INVALID_ACTION', '지금은 말을 걸 수 없다.');
+  const npc = npcById(npcId);
+  if (!npc) return reject(state, 'TARGET_NOT_FOUND', '그런 사람은 알지 못한다.');
+  if (!npcsHere(ctx).some((n) => n.npc_id === npc.npc_id)) {
+    return reject(state, 'NOT_AT_NPC', '그 사람은 여기에 없다.');
+  }
+  if (state.encounter) return reject(state, 'INVALID_ACTION', '지금은 말을 걸 수 없다.');
+  // Another talk is still open: the server closes it first.
+  if (state.p2.dialogue) close(state, state.p2.dialogue, 'interrupted');
   state.p2.dialogueSeq += 1;
-  const d: MockDialogue = { id: `dlg_${state.p2.dialogueSeq}`, npcId: npc.npc_id, node: 'root' };
+  const d: MockDialogue = { id: `dlg_${state.p2.dialogueSeq}`, npcId: npc.npc_id, node: 'start' };
   state.p2.dialogue = d;
-  say(state, d, 'root', '어서 오게. 길을 찾는 모험가인가?');
+  say(state, d, 'start', `${withSubject(npc.name)} 말을 건다.`);
   return accept(state, null, 0);
 }
 
 export function dialogueChoose(
-  { state }: Ctx,
+  ctx: Ctx,
   dialogueId: string | undefined,
   choiceId: string | undefined,
 ): MockResponse {
+  const { state } = ctx;
   const d = state.p2.dialogue;
   if (!d || d.id !== dialogueId) return reject(state, 'TARGET_NOT_FOUND', '그런 대화는 없다.');
-  if (!choicesOf(d.node).some((c) => c.choice_id === choiceId)) {
-    return reject(state, 'INVALID_ACTION', '그 대답은 지금 고를 수 없다.');
+  const choice = choicesOf(state, d).find((c) => c.choice_id === choiceId);
+  if (!choice) return reject(state, 'INVALID_ACTION', '그 대답은 지금 고를 수 없다.');
+  // A choice tied to an action goes through the same check as the plain action; a refusal keeps the talk where it is.
+  if (choice.choice_id.startsWith('pick_')) {
+    const job = choice.choice_id.slice('pick_'.length) as Job;
+    const res = chooseClass(ctx, job, state.character.job !== 'adventurer');
+    if (res.status !== 200) return res;
+    say(state, d, 'chosen', '');
+    return accept(state, null, 0);
   }
-  if (choiceId === 'bye' || choiceId === 'thanks') {
-    close(state, d);
-  } else if (state.p2.offers.length > 0) {
-    say(state, d, 'has_offer', '이미 자네 앞에 열린 길이 있네. 직업 시트에서 확인해 보게.');
-  } else {
-    const option = state.character.class_options?.[0];
-    if (option) {
-      offerClass(state, option.job, 'npc', '전직이 가능합니다.', d.npcId);
-      say(state, d, 'has_offer', '자네라면 이 길에 설 수 있겠군. 직업 시트에서 확인해 보게.');
-    } else {
-      say(state, d, 'not_yet', '아직은 때가 아닌 듯하네. 더 걸어 보게.', true);
-    }
-  }
+  const next = view(state, d, d.node).choices.find((c) => c.id === choiceId)?.next;
+  if (next) say(state, d, next, '');
+  else close(state, d, 'completed');
   return accept(state, null, 0);
 }
 
 export function dialogueEnd({ state }: Ctx, dialogueId: string | undefined): MockResponse {
   const d = state.p2.dialogue;
-  if (!d || d.id !== dialogueId) return reject(state, 'TARGET_NOT_FOUND', '그런 대화는 없다.');
-  close(state, d);
-  return accept(state, null, 0);
+  if (d && d.id === dialogueId) {
+    close(state, d, 'left');
+    return accept(state, null, 0);
+  }
+  // Closing an already closed talk answers the same and adds no event.
+  if (dialogueId && state.p2.closedDialogues.includes(dialogueId)) return accept(state, null, 0);
+  return reject(state, 'TARGET_NOT_FOUND', '그런 대화는 없다.');
 }
 
 /** `talk_npc` on offer while somebody can be talked to; the two answers only inside a talk. */
 export function dialogueActions(ctx: Ctx): ('talk_npc' | 'dialogue_choose' | 'dialogue_end')[] {
   const { state } = ctx;
-  if (state.p2.dialogue) {
-    return choicesOf(state.p2.dialogue.node).length > 0
-      ? ['dialogue_choose', 'dialogue_end']
-      : ['dialogue_end'];
-  }
-  return npcsHere(ctx).some((n) => n.can_talk) ? ['talk_npc'] : [];
+  const out: ('talk_npc' | 'dialogue_choose' | 'dialogue_end')[] = [];
+  if (npcsHere(ctx).some((n) => n.can_talk) && !state.encounter) out.push('talk_npc');
+  if (state.p2.dialogue) out.push('dialogue_choose', 'dialogue_end');
+  return out;
 }
 
 /** The server opens a class offer (an NPC, a realization or an event); it has no time limit. */
@@ -128,9 +242,8 @@ export function offerClass(
   text: string,
   fromNpcId?: string,
 ): ClassOffer {
-  state.p2.offerSeq += 1;
   const offer: ClassOffer = {
-    offer_id: `offer_${state.p2.offerSeq}`,
+    offer_id: `offer_${source}_${classId}`,
     class_id: classId,
     source,
     ...(fromNpcId ? { from_npc_id: fromNpcId } : {}),
@@ -158,6 +271,10 @@ export function withdrawOffer(state: WorldState, offerId: string): boolean {
   const i = state.p2.offers.findIndex((o) => o.offer_id === offerId);
   if (i < 0) return false;
   state.p2.offers.splice(i, 1);
-  confirm(state, { kind: 'class_offer_withdrawn', payload: { offer_id: offerId } }, '');
+  confirm(
+    state,
+    { kind: 'class_offer_withdrawn', payload: { offer_id: offerId } },
+    '제안이 사라졌다.',
+  );
   return true;
 }
