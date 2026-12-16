@@ -7,7 +7,8 @@ import {
   trendArrow,
 } from '@/domain/nearbyView';
 import { isNotable, NOTABLE_LABEL } from '@/domain/variant';
-import { kindIcon, TONE_CLASS } from '@/ui/common/nearbyTone';
+import { NearbyIcon } from '@/ui/common/NearbyIcon';
+import { TONE_CLASS } from '@/ui/common/nearbyTone';
 import { NotableChip } from './NotableChip';
 
 /** One list row: kind icon, name and size, attitude chip; distance and trend below (the bearing is the group's heading). */
@@ -42,8 +43,8 @@ export function NearbyItem({
         aria-label={`${nearbyKindLabel(entry.kind)} ${title}, ${direction}, ${attitude}${trend ? `, ${trend}` : ''}${notable ? `, ${NOTABLE_LABEL}` : ''}${entry.engageable ? ', 전투 가능' : ''}${fresh ? ', 새로 드러남' : ''}. 자세히`}
         className={`flex min-h-11 w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-neutral-800 ${highlighted ? 'bg-amber-300/10 ring-1 ring-amber-300' : ''}`}
       >
-        <span aria-hidden className="w-6 shrink-0 text-center text-lg">
-          {kindIcon(entry.kind)}
+        <span aria-hidden className="flex w-8 shrink-0 justify-center text-lg">
+          <NearbyIcon kind={entry.kind} />
         </span>
         <span aria-hidden className="flex min-w-0 flex-1 flex-col">
           <span className="flex min-w-0 items-center gap-1.5 text-sm">
