@@ -11,6 +11,9 @@ import type { BattleFrame, Vec2 } from './types';
 /** A hit effect or hit reaction is kept this long (ms on the tick timeline), longer than any sheet. */
 export const EFFECT_WINDOW_MS = 1000;
 
+/** A skill-name bubble stays up this long (ms on the tick timeline), long enough to read. */
+export const SKILL_BUBBLE_MS = 1600;
+
 /** Frames up to and including `current`, oldest first (the buffer may hold newer ones). */
 function upTo(history: readonly BattleFrame[], current: BattleFrame): BattleFrame[] {
   const seen = history.filter((f) => f.tick < current.tick);
@@ -137,6 +140,43 @@ export function critPops(
           target: e.target,
           pos,
           damage: e.damage,
+          elapsedMs: ms,
+        });
+    });
+  }
+  return out;
+}
+
+/** The name of a skill a unit just used (`unit_skill_used`), shown as a bubble over the user. */
+export interface SkillBubble {
+  key: string;
+  unit: EntityId;
+  skill: string;
+  /** Where the user stood in the frame of the event. */
+  pos: Vec2;
+  elapsedMs: number;
+}
+
+/** `unit_skill_used` events of the recent frames still within the bubble window. */
+export function skillBubbles(
+  history: readonly BattleFrame[],
+  current: BattleFrame,
+  renderTick: number,
+  tickMs: number,
+): SkillBubble[] {
+  const out: SkillBubble[] = [];
+  for (const f of upTo(history, current)) {
+    const ms = sinceMs(renderTick, f.tick - 1, tickMs);
+    if (ms >= SKILL_BUBBLE_MS) continue;
+    f.events.forEach((e, i) => {
+      if (e.type !== 'unit_skill_used') return;
+      const pos = f.units.find((u) => u.id === e.unit)?.pos;
+      if (pos)
+        out.push({
+          key: `${f.tick}:${i}:${e.unit}`,
+          unit: e.unit,
+          skill: e.skill,
+          pos,
           elapsedMs: ms,
         });
     });

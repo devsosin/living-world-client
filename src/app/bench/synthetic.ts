@@ -106,6 +106,14 @@ export class SyntheticBattle {
         this.y[i] = Math.min(this.height - 1, Math.max(1, this.y[i]! + (this.rand() - 0.5) * 0.8));
       } else if (r < 0.9) {
         this.state[i] = STATE_CODE.attacking;
+        // A few attackers fire a skill, so the bench draws skill-name bubbles too (CLT-73).
+        if (this.rand() < 0.03)
+          events.push({
+            type: 'unit_skill_used',
+            unit: i === 0 ? 1 : 1000 + i,
+            skill: 'pack_hunt',
+            tick: this.tick,
+          });
         const t = Math.floor(this.rand() * this.n);
         if (t !== i && this.side[t] !== this.side[i] && this.state[t] !== STATE_CODE.defeated) {
           const hit = this.rand() < 0.8;

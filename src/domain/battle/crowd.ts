@@ -1,5 +1,5 @@
 import type { EntityId } from '../types';
-import { EFFECT_WINDOW_MS } from './animation';
+import { EFFECT_WINDOW_MS, SKILL_BUBBLE_MS } from './animation';
 import { FRAME_BUFFER_SIZE, TickClock } from './timeline';
 import { UNIT_STATES, type BattleFrame, type BattleStartInfo, type UnitState } from './types';
 
@@ -44,6 +44,11 @@ export interface CritRec extends HitRec {
   damage: number;
 }
 
+/** A skill-name bubble to show over its user. */
+export interface SkillRec extends HitRec {
+  skill: string;
+}
+
 /** Records kept at most, however many hits a big fight reports (the oldest go first). */
 const MAX_RECORDS = 600;
 
@@ -74,6 +79,7 @@ export class CrowdTimeline {
   readonly hitStart: Float64Array;
   hits: HitRec[] = [];
   crits: CritRec[] = [];
+  skills: SkillRec[] = [];
 
   /** The blended positions of the last `sample()`, by slot. */
   readonly x: Float32Array;
@@ -122,6 +128,12 @@ export class CrowdTimeline {
       }
     }
     for (const e of frame.events) {
+      if (e.type === 'unit_skill_used') {
+        const user = this.slotOf.get(e.unit);
+        if (user !== undefined)
+          this.skills.push({ slot: user, startTick: frame.tick - 1, skill: e.skill });
+        continue;
+      }
       if (e.type !== 'attacked' || !e.hit) continue;
       const slot = this.slotOf.get(e.target);
       if (slot === undefined) continue;
@@ -131,6 +143,7 @@ export class CrowdTimeline {
     }
     if (this.hits.length > MAX_RECORDS) this.hits = this.hits.slice(-MAX_RECORDS);
     if (this.crits.length > MAX_RECORDS) this.crits = this.crits.slice(-MAX_RECORDS);
+    if (this.skills.length > MAX_RECORDS) this.skills = this.skills.slice(-MAX_RECORDS);
     this.snaps.push(snap);
     if (this.snaps.length > FRAME_BUFFER_SIZE) this.snaps.shift();
   }
@@ -174,6 +187,9 @@ export class CrowdTimeline {
     const alive = (r: HitRec) => (tick - r.startTick) * this.tickMs < EFFECT_WINDOW_MS;
     if (this.hits.length && !alive(this.hits[0]!)) this.hits = this.hits.filter(alive);
     if (this.crits.length && !alive(this.crits[0]!)) this.crits = this.crits.filter(alive);
+    const bubbleAlive = (r: HitRec) => (tick - r.startTick) * this.tickMs < SKILL_BUBBLE_MS;
+    if (this.skills.length && !bubbleAlive(this.skills[0]!))
+      this.skills = this.skills.filter(bubbleAlive);
     return true;
   }
 

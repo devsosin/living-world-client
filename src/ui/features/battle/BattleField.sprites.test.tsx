@@ -37,6 +37,7 @@ const unit = (id: number, over: Partial<UnitMarker>): UnitMarker => ({
   casting: false,
   fleeing: false,
   cooldowns: [],
+  cooldownTicks: 0,
   description: `unit ${id}`,
   ...over,
 });
@@ -48,6 +49,7 @@ const view = (units: UnitMarker[], effects: BattleFieldView['effects'] = []): Ba
   flash: null,
   effects,
   crits: [],
+  skills: [],
 });
 const draw = (v: BattleFieldView, m: AssetManifest | null = manifest) =>
   render(
