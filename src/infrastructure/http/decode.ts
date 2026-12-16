@@ -119,6 +119,11 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
           Array.isArray(body.character.class_options))),
     'snapshot.character PHASE 2 fields',
   );
+  need(
+    body.special_actions === undefined || Array.isArray(body.special_actions),
+    'snapshot.special_actions',
+  );
+  need(body.exploration === undefined || isObject(body.exploration), 'snapshot.exploration');
   const nearby = body.nearby === undefined ? undefined : decodeNearby(body.nearby);
   need(body.nearby === undefined || nearby !== null, 'snapshot.nearby');
   return {

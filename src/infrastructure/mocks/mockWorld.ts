@@ -16,6 +16,8 @@ import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
+import { activeSpecials, investigate, offerSpecial } from './discovery';
+import type { SpecialAction } from '@/domain/specialActions';
 import { mockCodexRev } from './codex';
 import { growTamed } from './growth';
 import { addMercenary, settleUpkeep, upkeepPreview } from './upkeep';
@@ -217,6 +219,11 @@ export class MockWorld {
     grantItem(this.ctx.state, item, count, 'battle');
   }
 
+  /** Dev/test shortcut: the server marks a special action (`special_action_offered`, no `state_version` bump). */
+  offerSpecialAction(action: SpecialAction): void {
+    offerSpecial(this.ctx.state, action);
+  }
+
   /** `GET path_preview`: read-only, the world is unchanged. */
   previewPath(
     target: MapPoint | undefined,
@@ -284,6 +291,9 @@ export class MockWorld {
       dungeon_entrances: entrances(this.ctx),
       shop: atShop(this.ctx) ? structuredClone(MOCK_SHOP) : null,
       ...(atTavern(this.ctx) ? { tavern: tavernView(s) } : {}),
+      ...(activeSpecials(s).length > 0
+        ? { special_actions: structuredClone(activeSpecials(s)) }
+        : {}),
     };
   }
 
@@ -413,7 +423,7 @@ export class MockWorld {
       case 'dismiss_unit':
         return dismissUnit(this.ctx, req.target_id);
       case 'investigate_sign':
-        return reject(s, 'INVALID_ACTION', '이 목에서는 아직 지원하지 않는 행동이다.');
+        return investigate(this.ctx, req.target_id);
     }
   }
 }

@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { createHandlers } from '@/infrastructure/mocks/handlers';
 import { MockWorld } from '@/infrastructure/mocks/mockWorld';
 import { server } from '@/infrastructure/mocks/server';
-import { actionLabel, railActions } from '@/domain/actionView';
+import { actionLabel } from '@/domain/actionView';
+import { specialActions } from '@/domain/specialActions';
 import { createWrapper } from '@/test/queryWrapper';
 import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 
@@ -17,13 +18,13 @@ function setup() {
 }
 
 describe('unit card actions (CLT-100)', () => {
-  it('feed_unit has a label and never lands in the action rail', () => {
+  it('feed_unit has a label and is not a special action', () => {
     expect(actionLabel('feed_unit')).toBe('급식');
     const world = new MockWorld({ slotLimit: 2 });
     world.settleTamed([{ id: 1, species: 'wolf', hp: 40, max_hp: 40 }]);
     const snap = world.snapshot();
     expect(snap.available_actions).toContain('feed_unit');
-    expect(railActions(snap)).not.toContain('feed_unit');
+    expect(specialActions(snap)).toEqual([]);
   });
 
   it('feeds a captured monster from its card (bond rises after the server confirms)', async () => {

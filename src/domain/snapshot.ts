@@ -10,6 +10,7 @@ import type { Nearby } from './nearby';
 import type { WorldView } from './world';
 import type { Encounter, Movement } from './movement';
 import type { PausedMove, Rest } from './rest';
+import type { Exploration, SpecialAction } from './specialActions';
 import type { EventSeq, StateVersion } from './types';
 
 /** Full confirmed world state for this player (`GET /worlds/{id}/snapshot`). */
@@ -51,4 +52,8 @@ export interface WorldSnapshot {
   /** Present only where there is a shop / tavern. */
   shop?: Shop | null;
   tavern?: Tavern | null;
+  /** Server-marked special actions (design/29); omitted when empty, then the action panel is hidden. */
+  special_actions?: SpecialAction[];
+  /** Automatic discovery hint for the current area; omitted when none. */
+  exploration?: Exploration;
 }

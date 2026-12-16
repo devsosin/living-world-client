@@ -1,5 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { resetWithSpecialAction } from '@/test/specialRail';
 import { MOBILE_TABS } from '@/domain/tabs';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
@@ -18,7 +19,10 @@ const selected = () =>
     .map((t) => t.textContent);
 
 describe('AppShell', () => {
-  beforeEach(() => uiStore.setState({ mobileTab: 'play', refTab: 'news', railOpen: true }));
+  beforeEach(() => {
+    uiStore.setState({ mobileTab: 'play', refTab: 'news', railOpen: true });
+    resetWithSpecialAction(); // the rail shows only special actions
+  });
 
   it('has the designed mobile tabs: play, character, map, army, bestiary', () => {
     renderShell();

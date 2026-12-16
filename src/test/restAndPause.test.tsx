@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
@@ -7,7 +7,7 @@ import type { WorldEvent } from '@/domain/events';
 import { server } from '@/infrastructure/mocks/server';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
-import { ActionRail } from '@/ui/features/actions/ActionRail';
+import { WorldMap } from '@/ui/features/map/WorldMap';
 import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
@@ -150,20 +150,31 @@ describe('paused move card (CLT-35)', () => {
 });
 
 describe('continue after battle toggle and resumed log (CLT-35)', () => {
+  beforeAll(() => {
+    const identity = { inverse: () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }) };
+    Object.defineProperty(SVGElement.prototype, 'getScreenCTM', { value: () => identity });
+  });
   beforeEach(() => {
     mockWorld.reset();
     uiStore.setState({ railOpen: true, continueAfterBattle: true });
   });
 
+  const pickNorthForest = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: /북쪽 숲, 탐험 지역/ }));
+    const confirm = await screen.findByRole('button', { name: '이동 확인' });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    return confirm;
+  };
+
   it('is on by default and not sent; switched off it sends continue_after_battle: false with the location move', async () => {
     const submit = vi.spyOn(mockWorld, 'submit');
-    setup(<ActionRail />);
-    await userEvent.click(await screen.findByRole('button', { name: '이동' }));
+    setup(<WorldMap />);
+    const confirm = await pickNorthForest();
     const toggle = screen.getByRole('checkbox', { name: '전투 후 계속 이동' });
     expect(toggle).toBeChecked();
     await userEvent.click(toggle);
     expect(toggle).not.toBeChecked();
-    await userEvent.click(await screen.findByRole('button', { name: /북쪽 숲/ }));
+    fireEvent.click(confirm);
     await waitFor(() => expect(submit).toHaveBeenCalled());
     expect(submit.mock.calls[0]![0]).toMatchObject({
       action_id: 'move_to_location',
@@ -173,9 +184,8 @@ describe('continue after battle toggle and resumed log (CLT-35)', () => {
 
   it('left on, the field is omitted (the server default is on)', async () => {
     const submit = vi.spyOn(mockWorld, 'submit');
-    setup(<ActionRail />);
-    await userEvent.click(await screen.findByRole('button', { name: '이동' }));
-    await userEvent.click(await screen.findByRole('button', { name: /북쪽 숲/ }));
+    setup(<WorldMap />);
+    fireEvent.click(await pickNorthForest());
     await waitFor(() => expect(submit).toHaveBeenCalled());
     expect(submit.mock.calls[0]![0]).not.toHaveProperty('continue_after_battle');
   });
