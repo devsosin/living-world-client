@@ -4,7 +4,6 @@ import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { StatusBar } from '@/ui/features/character/StatusBar';
-import { CANCEL_CONFIRM_MS } from '@/ui/features/character/CancelMoveButton';
 import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { SNAPSHOT_KEY } from '@/ui/hooks/useSnapshot';
@@ -61,33 +60,13 @@ describe('place card and move cancel (CLT-99)', () => {
     expect(within(card).getByRole('heading')).toBeInTheDocument();
   });
 
-  it('is gone while moving; the status bar then has the only cancel, and it needs a second tap', async () => {
-    const user = userEvent.setup();
+  it('is gone while moving, and the status bar no longer has a cancel (CLT-119)', async () => {
     const { queryClient } = setup();
     await screen.findByRole('region', { name: '장소' });
     startMove();
     await act(() => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }));
     await waitFor(() => expect(screen.queryByRole('region', { name: '장소' })).toBeNull());
     const bar = screen.getByRole('banner', { name: '상태 바' });
-    await user.click(within(bar).getByRole('button', { name: '이동 취소' }));
-    expect(mockWorld.snapshot().movement).not.toBeNull(); // first tap only arms
-    await user.click(within(bar).getByRole('button', { name: '정말 취소?' }));
-    await waitFor(() => expect(mockWorld.snapshot().movement).toBeNull());
+    expect(within(bar).queryByRole('button', { name: '이동 취소' })).toBeNull();
   });
-
-  it('the armed cancel reverts after 3 s without a second tap', async () => {
-    const user = userEvent.setup();
-    const { queryClient } = setup();
-    await screen.findByRole('region', { name: '장소' });
-    startMove();
-    await act(() => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }));
-    const bar = await screen.findByRole('banner', { name: '상태 바' });
-    await user.click(await within(bar).findByRole('button', { name: '이동 취소' }));
-    await within(bar).findByRole('button', { name: '정말 취소?' });
-    await waitFor(
-      () => expect(within(bar).getByRole('button', { name: '이동 취소' })).toBeInTheDocument(),
-      { timeout: CANCEL_CONFIRM_MS + 1500 },
-    );
-    expect(mockWorld.snapshot().movement).not.toBeNull();
-  }, 10_000);
 });
