@@ -41,6 +41,14 @@ export function PlayLog({ className }: { className?: string }) {
     >
       <PausedMoveCard />
       {card && <CatchUpCard catchUp={card.payload} onDismiss={() => dismiss(card.seq)} />}
+      {special.current && (
+        <SpecialEventBanner
+          key={special.current.seq}
+          event={special.current}
+          phase={special.phase}
+          onDismiss={special.dismiss}
+        />
+      )}
       <div
         ref={ref}
         onScroll={onScroll}
@@ -69,14 +77,6 @@ export function PlayLog({ className }: { className?: string }) {
           </ol>
         )}
       </div>
-      {special.current && (
-        <SpecialEventBanner
-          key={special.current.seq}
-          event={special.current}
-          phase={special.phase}
-          onDismiss={special.dismiss}
-        />
-      )}
     </section>
   );
 }
