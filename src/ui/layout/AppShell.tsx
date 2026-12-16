@@ -89,11 +89,8 @@ export function AppShell() {
                   aria-labelledby="play-tab-log"
                   className={`${playTab === 'log' || !desktop ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
                 >
-<<<<<<< HEAD
-                  <TravelScene />
-=======
                   <ClassOfferNotice />
->>>>>>> origin/develop
+                  <TravelScene />
                   <PlaceCard />
                   <PlayLog className="flex-1" />
                   <DiscoveryToast />
