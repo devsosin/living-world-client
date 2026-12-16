@@ -16,6 +16,8 @@ import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { ClassOfferNotice } from '@/ui/features/character/ClassOfferNotice';
+import { BattleRecordsSheet } from '@/ui/features/replay/BattleRecordsSheet';
+import { ReplayScreen } from '@/ui/features/replay/ReplayScreen';
 import { DialogueSheet } from '@/ui/features/dialogue/DialogueSheet';
 import { TavernSheet } from '@/ui/features/tavern/TavernSheet';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
@@ -137,6 +139,8 @@ export function AppShell() {
       <ShopSheet />
       <TavernSheet />
       <DialogueSheet />
+      <BattleRecordsSheet />
+      <ReplayScreen />
       <nav className="pb-[env(safe-area-inset-bottom)] lg:hidden">
         <MobileTabs />
       </nav>

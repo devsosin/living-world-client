@@ -1,6 +1,13 @@
 import type { GameMap } from './map';
 import type { NearbyEntry } from './nearby';
-import { layoutMarkers, placeMarker, sceneIdFor, terrainAt, type RingBox } from './sceneView';
+import {
+  layoutMarkers,
+  outskirtsSceneId,
+  placeMarker,
+  sceneIdFor,
+  terrainAt,
+  type RingBox,
+} from './sceneView';
 
 const box: RingBox = { cx: 0.5, cy: 0.5, rx: 0.4, ry: 0.3 };
 const north = { kind: 'north' } as const;
@@ -114,5 +121,61 @@ describe('sceneIdFor', () => {
     expect(sceneIdFor(m, { x: 15, y: 15 }, 'dungeon')).toBe('scene_terrain_dungeon_01');
     expect(sceneIdFor(map(undefined), { x: 1, y: 1 })).toBeNull();
     expect(sceneIdFor(map(undefined), { x: 1, y: 1 }, 'dungeon')).toBe('scene_terrain_dungeon_01');
+  });
+});
+
+describe('outskirtsSceneId (D-119 B: 10 km, D-120 A: by heading)', () => {
+  const m: GameMap = {
+    terrain: { size: 100, base: 'plain', rects: [] },
+    regions: [],
+    routes: [],
+    locations: [
+      {
+        id: 'gate',
+        name: '성문',
+        region: 'arden_kingdom',
+        kind: 'settlement',
+        danger: 0,
+        encounter_table: null,
+        point: { x: 30, y: 70 },
+      },
+      {
+        id: 'camp',
+        name: '야영지',
+        region: 'gray_borderlands',
+        kind: 'settlement',
+        danger: 0,
+        encounter_table: null,
+        point: { x: 60, y: 70 },
+      },
+    ],
+  };
+  const S = 180;
+  const W = 270;
+  const N = 0;
+  const E = 90;
+
+  it('coming down from the north (more south than west) shows 01', () => {
+    expect(outskirtsSceneId(m, { x: 30, y: 62 }, S)).toBe('scene_kingdom_outskirts_01');
+  });
+
+  it('coming in from the east (more west than south) shows 02', () => {
+    expect(outskirtsSceneId(m, { x: 38, y: 70 }, W)).toBe('scene_kingdom_outskirts_02');
+  });
+
+  it('walking away, or sideways, shows no outskirts', () => {
+    expect(outskirtsSceneId(m, { x: 30, y: 62 }, N)).toBeNull();
+    expect(outskirtsSceneId(m, { x: 38, y: 70 }, E)).toBeNull();
+    expect(outskirtsSceneId(m, { x: 38, y: 62 }, 135 + 0)).toBeNull();
+  });
+
+  it('only within 10 km, and only for kingdom settlements', () => {
+    expect(outskirtsSceneId(m, { x: 30, y: 59 }, S)).toBeNull();
+    expect(outskirtsSceneId(m, { x: 30, y: 60.5 }, S)).not.toBeNull();
+    expect(outskirtsSceneId(m, { x: 55, y: 70 }, E)).toBeNull();
+  });
+
+  it('standing still (no heading) shows none', () => {
+    expect(outskirtsSceneId(m, { x: 30, y: 65 }, null)).toBeNull();
   });
 });

@@ -3,6 +3,7 @@ import { lineText } from '@/domain/battle';
 import { battleSummaryText, type LogRow } from '@/domain/logGroups';
 import { useBattleLogStore } from '@/ui/hooks/useBattleLogStore';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+import { useUiStore } from '@/ui/hooks/useUiStore';
 
 type BattleRow = Extract<LogRow, { type: 'battle' }>;
 
@@ -16,6 +17,8 @@ export function BattleSummaryEntry({ row }: { row: BattleRow }) {
   const lines = useBattleLogStore((s) => s.logs[row.battleId]);
   const skills = useSnapshot().data?.catalog?.skills;
   const live = row.ended === null;
+  const openReplay = useUiStore((s) => s.openReplay);
+  const replayable = row.ended?.payload.replay_available === true;
   const server = [row.encounter, row.ended, ...row.loot].filter((e) => e !== null);
   return (
     <li className="py-1">
@@ -35,6 +38,15 @@ export function BattleSummaryEntry({ row }: { row: BattleRow }) {
           </span>
         )}
       </button>
+      {replayable && (
+        <button
+          type="button"
+          onClick={() => openReplay(row.battleId)}
+          className="mt-0.5 min-h-9 rounded border border-neutral-500 bg-neutral-800 px-2 text-xs hover:bg-neutral-700"
+        >
+          다시 보기
+        </button>
+      )}
       {open && (
         <div id={id} className="mt-1 border-l-2 border-neutral-700 pl-3 text-xs text-neutral-300">
           {server.map((e) => (

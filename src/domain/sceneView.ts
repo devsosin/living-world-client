@@ -189,3 +189,40 @@ export function sceneIdFor(
   }
   return TERRAIN_SCENE[here] ?? null;
 }
+
+/** Regions that are a kingdom: their `settlement` locations are where the outskirts paintings apply (D-119). Only one exists so far. */
+export const KINGDOM_REGIONS: readonly string[] = ['arden_kingdom'];
+/** Distance (km, 1 map unit = 1 km) to a kingdom settlement within which the outskirts painting shows (D-119 B). */
+export const OUTSKIRTS_REACH_KM = 10;
+
+/**
+ * Kingdom outskirts painting (owner 2026-12-16, D-119 B, D-120 A): while the character walks TOWARD a kingdom
+ * settlement within `OUTSKIRTS_REACH_KM`, the painting depends on the heading: a heading with more south than
+ * west in it (coming down from the north) shows `_01` (castle far across farmland), otherwise `_02` (the capital
+ * gate). "Toward" = the heading is less than 90 degrees off the bearing to the nearest such settlement. Walking
+ * away, standing still (`heading` null) or being farther off gives null: the usual terrain scene applies.
+ */
+export function outskirtsSceneId(
+  map: GameMap,
+  point: MapPoint,
+  heading: number | null,
+): string | null {
+  if (heading === null) return null;
+  let best: { km: number; bearing: number } | null = null;
+  for (const loc of map.locations) {
+    if (loc.kind !== 'settlement' || !KINGDOM_REGIONS.includes(loc.region)) continue;
+    const dx = loc.point.x - point.x;
+    const dy = loc.point.y - point.y;
+    const km = Math.hypot(dx, dy);
+    if (km === 0 || km > OUTSKIRTS_REACH_KM) continue;
+    if (!best || km < best.km)
+      best = { km, bearing: ((Math.atan2(dx, -dy) * 180) / Math.PI + 360) % 360 };
+  }
+  if (!best) return null;
+  const off = Math.abs(((((heading - best.bearing) % 360) + 540) % 360) - 180);
+  if (off >= 90) return null;
+  const rad = (heading * Math.PI) / 180;
+  const south = -Math.cos(rad);
+  const west = -Math.sin(rad);
+  return south > west ? 'scene_kingdom_outskirts_01' : 'scene_kingdom_outskirts_02';
+}

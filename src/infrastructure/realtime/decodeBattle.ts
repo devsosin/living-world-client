@@ -145,5 +145,11 @@ export function decodeBattleEnd(p: Record<string, unknown>): BattleEnd | null {
     if (!t) return null;
     tamed.push(t);
   }
-  return { battle_id: p.battle_id, tick: p.tick, result: p.result as BattleEnd['result'], tamed };
+  return {
+    battle_id: p.battle_id,
+    tick: p.tick,
+    result: p.result as BattleEnd['result'],
+    tamed,
+    ...(p.replay_available === true ? { replay_available: true as const } : {}),
+  };
 }
