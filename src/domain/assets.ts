@@ -54,6 +54,13 @@ export interface BattlefieldImage {
   size: [number, number];
 }
 
+/** Painted third-person scene background (design/25 장면 배경): 16:9, id `scene_<terrain|kingdom_outskirts>_<nn>`. */
+export interface SceneImage {
+  /** Path under `/assets/`. */
+  src: string;
+  size: [number, number];
+}
+
 export interface AssetManifest {
   version: number;
   icons: Record<string, IconAtlas>;
@@ -64,6 +71,8 @@ export interface AssetManifest {
   map?: Record<string, MapCover>;
   /** Battle backgrounds by `setting.terrain` key. */
   battlefields?: Record<string, BattlefieldImage>;
+  /** Scene backgrounds by id (`scene_terrain_forest_01`); the nearby tab and the travel view pick one per terrain. */
+  scenes?: Record<string, SceneImage>;
   /** Art pixels per battle-map unit (design/25 `scale`). */
   artPxPerUnit?: number;
 }
@@ -204,6 +213,15 @@ export function parseManifest(raw: unknown): AssetManifest | null {
         out.battlefields[id] = { src: f.src, size: f.size };
     }
   }
+  const scenes = (raw as { scenes?: unknown }).scenes;
+  if (typeof scenes === 'object' && scenes !== null) {
+    out.scenes = {};
+    for (const [id, v] of Object.entries(scenes)) {
+      const f = v as Partial<SceneImage> | null;
+      if (f && typeof f.src === 'string' && isSize(f.size))
+        out.scenes[id] = { src: f.src, size: f.size };
+    }
+  }
   if (num(full.scale?.art_px_per_map_unit, 1)) out.artPxPerUnit = full.scale.art_px_per_map_unit;
   return out;
 }
@@ -214,4 +232,12 @@ export function speciesSheet(
   id: string,
 ): SpriteSheet | null {
   return manifest?.sprites?.monsters?.[id] ?? manifest?.sprites?.bosses?.[id] ?? null;
+}
+
+/** Scene background by id, or null (no manifest, unknown id): the caller paints a flat colour instead. */
+export function sceneOf(
+  manifest: AssetManifest | null | undefined,
+  id: string | undefined,
+): SceneImage | null {
+  return id && manifest?.scenes && Object.hasOwn(manifest.scenes, id) ? manifest.scenes[id]! : null;
 }

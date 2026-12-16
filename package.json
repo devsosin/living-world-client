@@ -19,6 +19,7 @@
     "e2e": "playwright test",
     "bench:battle": "node scripts/bench/battle-bench.mjs",
     "assets:import": "node scripts/assets/import-assets.mjs",
+    "assets:scenes": "node scripts/assets/import-scenes.mjs",
     "assets:palette": "node scripts/assets/make-palette.mjs",
     "e2e:real": "scripts/e2e-real.sh",
     "e2e:live": "scripts/e2e-live.sh"
