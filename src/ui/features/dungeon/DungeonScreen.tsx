@@ -1,13 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  dungeonControls,
-  isRetryChoice,
-  roomKindGlyph,
-  roomKindLabel,
-  runLog,
-} from '@/domain/dungeonView';
+import { dungeonControls, isRetryChoice, roomKindLabel, runLog } from '@/domain/dungeonView';
 import type { DungeonRun } from '@/domain/places';
 import { AtlasIcon } from '@/ui/common/AtlasIcon';
+import { RoomIcon } from '@/ui/common/RoomIcon';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -103,7 +98,7 @@ export function DungeonScreen({ run, className }: { run: DungeonRun; className?:
         className="rounded border border-neutral-600 bg-neutral-900 p-3 text-sm"
       >
         <h3 className="mb-1 flex items-center gap-1.5 font-semibold">
-          <span aria-hidden>{roomKindGlyph(room.kind)}</span>
+          <RoomIcon kind={room.kind} />
           {roomKindLabel(room.kind)}
         </h3>
         <p className="text-neutral-200">{room.text}</p>
@@ -160,7 +155,7 @@ export function DungeonScreen({ run, className }: { run: DungeonRun; className?:
                 >
                   <span className="font-semibold">{n.label}</span>
                   <span className="text-xs text-neutral-400">
-                    <span aria-hidden>{roomKindGlyph(n.kind)} </span>
+                    <RoomIcon kind={n.kind} />{' '}
                     {n.kind === 'unknown' ? '기척: 알 수 없음' : roomKindLabel(n.kind)}
                     {isRetryChoice(run, n) && ' · 전투가 바로 시작된다'}
                   </span>

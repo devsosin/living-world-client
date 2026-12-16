@@ -1,4 +1,5 @@
-import { dungeonMapView, roomKindGlyph, roomKindLabel } from '@/domain/dungeonView';
+import { dungeonMapView, roomKindLabel } from '@/domain/dungeonView';
+import { RoomIcon } from '@/ui/common/RoomIcon';
 import type { DungeonRun } from '@/domain/places';
 
 /** Simple room line: ✓ cleared rooms, ● the room you are in, then how many ways lead on. */
@@ -29,7 +30,7 @@ export function RoomMap({ run }: { run: DungeonRun }) {
               aria-current="step"
               className="flex h-8 items-center gap-1 rounded border border-amber-300 bg-amber-300/10 px-2 font-semibold text-amber-200"
             >
-              <span aria-hidden>{roomKindGlyph(s.kind ?? 'unknown')}</span>
+              <RoomIcon kind={s.kind ?? 'unknown'} />
               현재 · {roomKindLabel(s.kind ?? 'unknown')}
               {s.done && ' ✓'}
             </span>
