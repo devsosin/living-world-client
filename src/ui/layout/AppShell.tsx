@@ -25,6 +25,7 @@ import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { useEventHistory } from '@/ui/hooks/useEventLog';
+import { useStagingRefresh } from '@/ui/hooks/useStagingRefresh';
 import { useRealtime } from '@/ui/hooks/useRealtime';
 import { useDungeonScreen } from '@/ui/hooks/useDungeonScreen';
 import { useDesktop } from '@/ui/hooks/useDesktop';
@@ -41,6 +42,7 @@ const SCROLL_ON_PHONE =
 export function AppShell() {
   useRealtime();
   useEventHistory();
+  useStagingRefresh();
   const selected = useUiStore((s) => s.mobileTab);
   const setTab = useUiStore((s) => s.setMobileTab);
   const refTab = useUiStore((s) => s.refTab);

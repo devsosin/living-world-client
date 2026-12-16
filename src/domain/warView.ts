@@ -1,3 +1,4 @@
+import { eventDisplayText } from './ai';
 import type { WorldEvent } from './events';
 import type { Faction, WarReport } from './world';
 
@@ -29,7 +30,8 @@ export function wars(log: readonly WorldEvent[]): War[] {
   for (const e of log) {
     if (e.kind !== 'war_report') continue;
     const list = byWar.get(e.payload.event_id) ?? [];
-    if (!list.some((p) => p.seq === e.seq)) list.push({ ...e.payload, seq: e.seq, text: e.text });
+    if (!list.some((p) => p.seq === e.seq))
+      list.push({ ...e.payload, seq: e.seq, text: eventDisplayText(e) });
     byWar.set(e.payload.event_id, list);
   }
   const result: War[] = [];

@@ -11,6 +11,7 @@ import { BattleSummaryEntry } from './BattleSummaryEntry';
 import { GrowthSummaryEntry } from './GrowthSummaryEntry';
 import { UpkeepSummaryEntry } from './UpkeepSummaryEntry';
 import { TradeSummaryEntry } from './TradeSummaryEntry';
+import { AiDegradedNote } from './AiDegradedNote';
 import { LogEntry } from './LogEntry';
 import { SpecialEventBanner } from './SpecialEventBanner';
 import { useSpecialEvents } from './useSpecialEvents';
@@ -56,6 +57,7 @@ export function PlayLog({ className }: { className?: string }) {
         tabIndex={0}
         className={`min-h-0 flex-1 overflow-y-auto px-3 pb-16 ${card ? 'pt-2' : 'pt-3 lg:pt-10'}`}
       >
+        <AiDegradedNote />
         <button
           type="button"
           onClick={() => setRecordsOpen(true)}

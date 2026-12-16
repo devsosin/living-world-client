@@ -94,3 +94,23 @@ export interface AiProposals {
   /** Oldest first. */
   recent: ProposalDecided[];
 }
+
+/** Event kinds the server stages with an AI text (server #336: world events and war reports). */
+const STAGED_KINDS: ReadonlySet<string> = new Set([
+  'world_event_started',
+  'world_event_updated',
+  'world_event_resolved',
+  'war_report',
+]);
+
+/**
+ * True while an AI text may still arrive for this event: a stageable kind whose `staging` is not
+ * (yet) `ai`. The server does not push the late text (server #338 undecided), so the client
+ * re-reads the event page on snapshot refresh while this holds.
+ */
+export function awaitsStaging(e: { kind: string; staging?: EventStaging }): boolean {
+  return STAGED_KINDS.has(e.kind) && e.staging?.source !== 'ai';
+}
+
+/** Re-reads per event before giving up (one per snapshot refresh ≈ 30 s); the template stays. */
+export const STAGING_MAX_ATTEMPTS = 6;
