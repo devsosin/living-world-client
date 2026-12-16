@@ -42,3 +42,41 @@ describe('narration cap', () => {
     expect(merged.at(-1)?.seq).toBe(100 + MAX_NARRATION_ENTRIES + 29);
   });
 });
+
+describe('staging_updated', () => {
+  const late = (seq: number, target: number, text: string): WorldEvent => ({
+    seq,
+    state_version: 1,
+    text: 'x',
+    kind: 'staging_updated',
+    payload: { event_seq: target, staging: { text, source: 'ai' } },
+  });
+  const line = (seq: number): WorldEvent => ({
+    seq,
+    state_version: 1,
+    text: '템플릿',
+    kind: 'dialogue_line',
+    payload: {
+      dialogue_id: 'd',
+      npc_id: 'n',
+      line: { text: '템플릿', source: 'template' },
+      choices: [],
+    },
+  });
+
+  it('swaps the staging into the named event and keeps the update out of the log', () => {
+    const merged = mergeEvents([ev(1), line(2)], [late(3, 1, 'AI')]);
+    expect(merged.map((e) => e.seq)).toEqual([1, 2]);
+    expect(merged[0]?.staging).toEqual({ text: 'AI', source: 'ai' });
+  });
+
+  it('also rewrites the line of a dialogue_line', () => {
+    const merged = mergeEvents([line(2)], [late(3, 2, '대사')]);
+    const e = merged[0];
+    expect(e?.kind === 'dialogue_line' && e.payload.line).toEqual({ text: '대사', source: 'ai' });
+  });
+
+  it('drops an update whose target is not in the log', () => {
+    expect(mergeEvents([ev(1)], [late(9, 5, 'AI')]).map((e) => e.seq)).toEqual([1]);
+  });
+});

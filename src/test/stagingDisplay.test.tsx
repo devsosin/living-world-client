@@ -5,8 +5,9 @@ import { server } from '@/infrastructure/mocks/server';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import type { WorldEvent } from '@/domain/events';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
-import { useEventHistory } from '@/ui/hooks/useEventLog';
-import { SNAPSHOT_KEY } from '@/ui/hooks/useSnapshot';
+import { EVENT_LOG_KEY, useEventHistory } from '@/ui/hooks/useEventLog';
+import { mergeEvents } from '@/domain/eventLog';
+import { uiStore } from '@/state/uiStore';
 import { useStagingRefresh } from '@/ui/hooks/useStagingRefresh';
 
 const incident = {
@@ -71,8 +72,36 @@ describe('event staging display (CLT-40)', () => {
     await screen.findByText(/기본 문구로 이어 갑니다/);
   });
 
-  it('picks up a late AI text by re-reading the page while the AI is on', async () => {
-    mockWorld.setAi({ mode: 'mock', degraded: false });
+  it('applies a live staging_updated to the line in place, without a re-read', async () => {
+    let calls = 0;
+    server.use(
+      http.get('/api/worlds/:id/events', () => {
+        calls += 1;
+        return page(started({ text: '국경 너머에서 북소리가 들려왔다.', source: 'template' }));
+      }),
+    );
+    const { Wrapper, queryClient } = createWrapper();
+    render(<Probe />, { wrapper: Wrapper });
+    await screen.findByText('국경 너머에서 북소리가 들려왔다.');
+    act(() =>
+      queryClient.setQueryData<WorldEvent[]>(EVENT_LOG_KEY, (cur = []) =>
+        mergeEvents(cur, [
+          {
+            seq: 31,
+            state_version: 130,
+            text: '연출 서술이 갱신됐다.',
+            kind: 'staging_updated',
+            payload: { event_seq: 30, staging: { text: '늦게 온 AI 문장.', source: 'ai' } },
+          },
+        ]),
+      ),
+    );
+    await waitFor(() => expect(screen.getByText('늦게 온 AI 문장.')).toBeInTheDocument());
+    expect(screen.queryByText('연출 서술이 갱신됐다.')).toBeNull();
+    expect(calls).toBe(1);
+  });
+
+  it('re-reads the page once when the connection comes back', async () => {
     let calls = 0;
     server.use(
       http.get('/api/worlds/:id/events', () => {
@@ -84,27 +113,12 @@ describe('event staging display (CLT-40)', () => {
         );
       }),
     );
-    const { Wrapper, queryClient } = createWrapper();
-    render(<Probe />, { wrapper: Wrapper });
-    await screen.findByText('국경 너머에서 북소리가 들려왔다.');
-    // The next snapshot refresh (every 30 s in the app) is the retry tick.
-    await act(() => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }));
-    await waitFor(() => expect(screen.getByText('늦게 온 AI 문장.')).toBeInTheDocument());
-    expect(calls).toBe(2);
-  });
-
-  it('never re-reads while the AI is off', async () => {
-    let calls = 0;
-    server.use(
-      http.get('/api/worlds/:id/events', () => {
-        calls += 1;
-        return page(started({ text: '북소리.', source: 'template' }));
-      }),
-    );
     const { Wrapper } = createWrapper();
     render(<Probe />, { wrapper: Wrapper });
-    await screen.findByText('북소리.');
-    await new Promise((r) => setTimeout(r, 100));
-    expect(calls).toBe(1);
+    await screen.findByText('국경 너머에서 북소리가 들려왔다.');
+    act(() => uiStore.setState({ connection: 'reconnecting' }));
+    act(() => uiStore.setState({ connection: 'open' }));
+    await waitFor(() => expect(screen.getByText('늦게 온 AI 문장.')).toBeInTheDocument());
+    expect(calls).toBe(2);
   });
 });

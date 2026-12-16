@@ -36,6 +36,7 @@ const EVENT_KINDS = new Set([
   'move_paused',
   'narration',
   'catch_up_completed',
+  'staging_updated',
   // PHASE 2
   'item_gained',
   'loot_pending',
@@ -135,9 +136,11 @@ export function decodeEvent(body: unknown): WorldEvent | null {
       body.kind !== 'catch_up_completed' &&
       body.kind !== 'dialogue_line' &&
       body.kind !== 'dialogue_ended' &&
+      body.kind !== 'staging_updated' &&
       !isSeq(body.state_version)) ||
     !isObject(body.payload) ||
     typeof body.text !== 'string' ||
+    (body.kind === 'staging_updated' && !hasStagingShape(body.payload)) ||
     (body.kind === 'battle_started' && !isBattleStart(body.payload)) ||
     !hasDialogueShape(body.kind, body.payload)
   ) {
@@ -152,6 +155,13 @@ export function decodeEvent(body: unknown): WorldEvent | null {
     return payload ? ({ ...body, payload } as unknown as WorldEvent) : null;
   }
   return body as unknown as WorldEvent;
+}
+
+/** `staging_updated` names the event (`event_seq`) and carries the new staged text. */
+function hasStagingShape(p: Record<string, unknown>): boolean {
+  return (
+    isSeq(p.event_seq) && isObject(p.staging) && isStr(p.staging.text) && isStr(p.staging.source)
+  );
 }
 
 const isStr = (v: unknown): v is string => typeof v === 'string';

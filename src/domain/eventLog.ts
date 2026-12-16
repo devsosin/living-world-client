@@ -1,3 +1,4 @@
+import type { EventStaging } from './ai';
 import type { CatchUp, CatchUpHighlight, EventKind, StateChangeCause, WorldEvent } from './events';
 
 /** Keep the log bounded; older entries scroll out of memory, not out of the server's record. */
@@ -13,7 +14,17 @@ export function mergeEvents(
   incoming: readonly WorldEvent[],
 ): WorldEvent[] {
   const bySeq = new Map<number, WorldEvent>();
-  for (const e of [...log, ...incoming]) bySeq.set(e.seq, e);
+  const restagings: Array<Extract<WorldEvent, { kind: 'staging_updated' }>> = [];
+  for (const e of [...log, ...incoming]) {
+    if (e.kind === 'staging_updated') restagings.push(e);
+    else bySeq.set(e.seq, e);
+  }
+  // `staging_updated` is not a log line: it swaps the late AI text into the event it names.
+  // Unknown target (outside the window): dropped; a re-read of the page carries the text instead.
+  for (const r of restagings) {
+    const target = bySeq.get(r.payload.event_seq);
+    if (target) bySeq.set(target.seq, restage(target, r.payload.staging));
+  }
   const sorted = [...bySeq.values()].sort((a, b) => a.seq - b.seq);
   const keepNarration = new Set(
     sorted
@@ -22,6 +33,18 @@ export function mergeEvents(
       .map((e) => e.seq),
   );
   return sorted.filter((e) => !isNarration(e) || keepNarration.has(e.seq)).slice(-MAX_LOG_ENTRIES);
+}
+
+function restage(e: WorldEvent, staging: EventStaging): WorldEvent {
+  // A talk line's own text follows the staged sentence (server contract).
+  if (e.kind === 'dialogue_line') {
+    return {
+      ...e,
+      staging,
+      payload: { ...e.payload, line: { text: staging.text, source: staging.source } },
+    };
+  }
+  return { ...e, staging } as WorldEvent;
 }
 
 const KIND_LABELS: Record<EventKind, string> = {
@@ -39,6 +62,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   territory_changed: '영토',
   war_report: '전황',
   narration: '길',
+  staging_updated: '연출',
   catch_up_completed: '요약',
   move_mode_changed: '이동 수단',
   chief_action: '세력',
