@@ -61,6 +61,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   trail_progressed: '단서',
   place_discovered: '발견',
   special_action_offered: '눈에 띔',
+  exploration_hint: '낌새',
   dungeon_entered: '던전',
   dungeon_room_entered: '던전',
   dungeon_room_resolved: '던전',
@@ -116,6 +117,9 @@ const CAUSE_LABELS: Partial<Record<StateChangeCause['type'], string>> = {
 export function eventTag(event: WorldEvent): string {
   // The server continued a move after a won battle.
   if (event.kind === 'move_started' && event.payload.resumed) return '이동을 이어 간다';
+  // The server sends the clue count of a trail it already showed the player (n of m).
+  if (event.kind === 'trail_progressed')
+    return `단서 ${event.payload.clues}/${event.payload.needed}`;
   if (event.kind === 'state_changed') {
     return CAUSE_LABELS[event.payload.cause.type] ?? eventLabel(event.kind);
   }

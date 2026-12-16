@@ -117,6 +117,7 @@ function LoadedMap({
       <div className="relative min-h-[18rem] flex-1">
         <MapSvg
           view={view}
+          hint={snapshot.exploration?.hint}
           controls={
             <div className="flex flex-wrap items-start gap-1">
               <LayerToggles hasWorld={world !== undefined} />

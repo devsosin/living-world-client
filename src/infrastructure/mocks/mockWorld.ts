@@ -16,7 +16,7 @@ import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
-import { activeSpecials, investigate, offerSpecial } from './discovery';
+import { activeSpecials, advanceDiscovery, investigate, offerSpecial } from './discovery';
 import type { SpecialAction } from '@/domain/specialActions';
 import { mockCodexRev } from './codex';
 import { growTamed } from './growth';
@@ -224,6 +224,11 @@ export class MockWorld {
     offerSpecial(this.ctx.state, action);
   }
 
+  /** Dev/test shortcut: one step of the server's automatic discovery (hint → bearing → trace → reached). */
+  advanceDiscovery(): boolean {
+    return advanceDiscovery(this.ctx.state);
+  }
+
   /** `GET path_preview`: read-only, the world is unchanged. */
   previewPath(
     target: MapPoint | undefined,
@@ -291,6 +296,7 @@ export class MockWorld {
       dungeon_entrances: entrances(this.ctx),
       shop: atShop(this.ctx) ? structuredClone(MOCK_SHOP) : null,
       ...(atTavern(this.ctx) ? { tavern: tavernView(s) } : {}),
+      ...(s.discovery.hint ? { exploration: { hint: { ...s.discovery.hint } } } : {}),
       ...(activeSpecials(s).length > 0
         ? { special_actions: structuredClone(activeSpecials(s)) }
         : {}),

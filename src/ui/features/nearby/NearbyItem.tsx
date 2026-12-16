@@ -5,7 +5,16 @@ import { kindIcon, TONE_CLASS } from './tone';
 import { NotableChip } from './NotableChip';
 
 /** One list row: kind icon, name and size, attitude chip; direction, distance and trend below. */
-export function NearbyItem({ entry, onOpen }: { entry: NearbyEntry; onOpen: () => void }) {
+export function NearbyItem({
+  entry,
+  onOpen,
+  fresh = false,
+}: {
+  entry: NearbyEntry;
+  onOpen: () => void;
+  /** A trace the player has not seen yet: fades in with a ● mark. */
+  fresh?: boolean;
+}) {
   const title = entryTitle(entry);
   const direction = directionText(entry);
   const attitude = attitudeLabel(entry.attitude);
@@ -13,11 +22,11 @@ export function NearbyItem({ entry, onOpen }: { entry: NearbyEntry; onOpen: () =
   const arrow = trendArrow(entry.trend);
   const notable = isNotable(entry);
   return (
-    <li>
+    <li className={fresh ? 'sign-fade-in' : undefined} data-fresh={fresh || undefined}>
       <button
         type="button"
         onClick={onOpen}
-        aria-label={`${nearbyKindLabel(entry.kind)} ${title}, ${direction}, ${attitude}${trend ? `, ${trend}` : ''}${notable ? `, ${NOTABLE_LABEL}` : ''}. 자세히`}
+        aria-label={`${nearbyKindLabel(entry.kind)} ${title}, ${direction}, ${attitude}${trend ? `, ${trend}` : ''}${notable ? `, ${NOTABLE_LABEL}` : ''}${entry.engageable ? ', 전투 가능' : ''}${fresh ? ', 새로 드러남' : ''}. 자세히`}
         className="flex min-h-11 w-full items-center gap-2 rounded px-2 py-1 text-left hover:bg-neutral-800"
       >
         <span aria-hidden className="w-6 shrink-0 text-center text-lg">
@@ -27,6 +36,11 @@ export function NearbyItem({ entry, onOpen }: { entry: NearbyEntry; onOpen: () =
           <span className="flex min-w-0 items-center gap-1.5 text-sm">
             <span className="truncate">{title}</span>
             {notable && <NotableChip />}
+            {fresh && (
+              <span aria-hidden className="text-amber-300">
+                ●
+              </span>
+            )}
           </span>
           <span className="truncate text-xs text-neutral-400">
             {direction}
@@ -39,6 +53,15 @@ export function NearbyItem({ entry, onOpen }: { entry: NearbyEntry; onOpen: () =
         >
           {attitude}
         </span>
+        {entry.engageable && (
+          <span
+            aria-hidden
+            data-engageable
+            className="shrink-0 rounded border border-red-400 bg-red-700 px-1.5 py-0.5 text-xs font-semibold text-white"
+          >
+            ▲ 전투 가능
+          </span>
+        )}
       </button>
     </li>
   );

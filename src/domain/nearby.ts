@@ -43,6 +43,8 @@ export interface NearbyEntry {
   location_id?: LocationId;
   /** Near monster groups only (D-045 B): the group holds a notable individual. Never on far entries or signs. */
   notable?: boolean;
+  /** A hostile monster group close enough to start a fight (server decides; absent = false). */
+  engageable?: boolean;
 }
 
 export interface Nearby {

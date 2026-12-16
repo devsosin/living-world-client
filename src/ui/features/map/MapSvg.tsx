@@ -10,6 +10,8 @@ import {
 import type { LocationKind, MapPoint } from '@/domain/map';
 import type { LocationId } from '@/domain/types';
 import { Fixed } from './Fixed';
+import { HintArrow } from './HintArrow';
+import type { ExplorationHint } from '@/domain/specialActions';
 import { PathLayer } from './PathLayer';
 import { IncidentPins } from './IncidentPins';
 import { CoverLayer } from './CoverLayer';
@@ -36,6 +38,8 @@ interface Props {
    */
   popup?: (placement: PopupPlacement) => ReactNode;
   popupAnchor?: MapPoint | null;
+  /** Automatic-discovery hint (`exploration.hint`); step 2 draws a dotted arrow from the player. */
+  hint?: ExplorationHint;
 }
 
 export interface PopupPlacement {
@@ -216,6 +220,7 @@ export function MapSvg({
   controls,
   popup,
   popupAnchor,
+  hint,
 }: Props) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [placement, setPlacement] = useState<PopupPlacement>({ anchor: null, width: 0, height: 0 });
@@ -335,6 +340,7 @@ export function MapSvg({
               <Fixed>
                 <PlayerPin />
               </Fixed>
+              <HintArrow hint={hint} />
             </g>
           )}
         </g>

@@ -4,9 +4,11 @@ import { MockWorld } from '../mockWorld';
 import { discoveryFixtures as fx } from './index';
 
 describe('auto-discovery contract (server fixtures, PR #267)', () => {
-  it('the offered event decodes as confirmed events', () => {
-    expect(decodeEvent(fx.eventOffered)).not.toBeNull();
-    expect(decodeServerMessage(JSON.stringify(fx.eventOffered)).type).toBe('event');
+  it('both events decode as confirmed events', () => {
+    for (const body of [fx.eventHint, fx.eventOffered]) {
+      expect(decodeEvent(body)).not.toBeNull();
+      expect(decodeServerMessage(JSON.stringify(body)).type).toBe('event');
+    }
   });
 
   it('every special action fixture offers an action the client knows how to send', () => {
@@ -31,5 +33,18 @@ describe('auto-discovery contract (server fixtures, PR #267)', () => {
     const after = world.snapshot();
     expect(after.seq).toBe(before.seq + 1);
     expect(after.state_version).toBe(before.state_version);
+  });
+
+  it('the mock hint and sign copy the server shapes (no gauge values, only step and bearing)', () => {
+    const world = new MockWorld();
+    world.advanceDiscovery();
+    expect(world.snapshot().exploration).toEqual(fx.hintStep1);
+    world.advanceDiscovery();
+    expect(world.snapshot().exploration).toEqual(fx.hintStep2);
+    world.advanceDiscovery();
+    expect(world.snapshot()).not.toHaveProperty('exploration');
+    expect(world.snapshot().nearby!.entries.some((e) => e.tier === 'sign' && e.id === 'rm_9')).toBe(
+      true,
+    );
   });
 });

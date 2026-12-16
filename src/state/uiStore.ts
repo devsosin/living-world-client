@@ -27,6 +27,9 @@ export interface UiState {
   /** Special action ids the player has seen (opened the panel on); drives the ● badge. UI-only. */
   seenSpecialIds: readonly string[];
   markSpecialSeen(ids: readonly string[]): void;
+  /** Nearby `sign` entry ids the player has seen in the 주변 panel; drives the ● on its header. UI-only. */
+  seenSignIds: readonly string[];
+  markSignsSeen(ids: readonly string[]): void;
   /** Place card folded to its title row (phone: keeps the log in view). */
   placeCardFolded: boolean;
   setPlaceCardFolded(folded: boolean): void;
@@ -73,6 +76,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setSheetTab: (sheetTab) => set({ sheetTab }),
   railOpen: false,
   setRailOpen: (railOpen) => set({ railOpen }),
+  seenSignIds: [],
+  markSignsSeen: (seenSignIds) => set({ seenSignIds }),
   seenSpecialIds: [],
   markSpecialSeen: (seenSpecialIds) => set({ seenSpecialIds }),
   placeCardFolded: false,

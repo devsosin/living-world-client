@@ -4,6 +4,7 @@ import type { EquipSlot, WeaponType } from './items';
 import type { DiscoveredPlace, DungeonRoom, DungeonSummary, Trail } from './places';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { MapPoint } from './map';
+import type { Bearing } from './nearby';
 import type { SpecialAction } from './specialActions';
 import type { Stats } from './stats';
 import type { MoveMode, MoveSwitch } from './path';
@@ -149,6 +150,8 @@ export type EventBody =
   | { kind: 'class_chosen'; payload: { to: Job } }
   | { kind: 'class_advanced'; payload: { from: Job; to: Job } }
   | { kind: 'trail_progressed'; payload: Trail }
+  /** Automatic discovery hint: step 1 = vague feeling, step 2 = bearing (design/29 6.6). Narration only, no state change. */
+  | { kind: 'exploration_hint'; payload: { step: number; bearing?: Bearing; text: string } }
   | { kind: 'special_action_offered'; payload: { action: SpecialAction } }
   | { kind: 'place_discovered'; payload: { place: DiscoveredPlace } }
   | { kind: 'dungeon_entered'; payload: { dungeon_id: string; name: string } }
