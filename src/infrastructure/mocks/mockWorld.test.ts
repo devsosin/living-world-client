@@ -54,7 +54,12 @@ describe('MockWorld', () => {
       path: { total_seconds: 9000, segments: [{ seconds: 9000 }] },
     });
     expect(mid.character.position).toMatchObject({ type: 'on_route', departed_at: start });
-    expect(mid.available_actions).toEqual(['cancel_move', 'set_move_mode', 'set_tactic', 'set_formation']);
+    expect(mid.available_actions).toEqual([
+      'cancel_move',
+      'set_move_mode',
+      'set_tactic',
+      'set_formation',
+    ]);
 
     advance(750);
     const end = world.snapshot();
@@ -69,7 +74,9 @@ describe('MockWorld', () => {
       'encounter_started',
     ]);
     expect(confirmed[1]).toMatchObject({ payload: { location: 'north_forest' } });
-    expect(world.events.every((e) => e.text.length > 0)).toBe(true);
+    expect(
+      world.events.filter((e) => e.kind !== 'move_started').every((e) => e.text.length > 0),
+    ).toBe(true);
   });
 
   it('cancel_move stops on the path (at_point) and emits move_cancelled { point }', () => {
@@ -93,7 +100,7 @@ describe('MockWorld', () => {
   });
 
   it('rejects moves with the server error codes', () => {
-    const { send } = setup();
+    const { send, world } = setup();
     expect(send({ action_id: 'move_to_location', target_id: 'nowhere' })).toMatchObject({
       status: 404,
       body: { code: 'TARGET_NOT_FOUND' },
@@ -103,10 +110,9 @@ describe('MockWorld', () => {
       body: { code: 'NOT_ADJACENT' },
     });
     send({ action_id: 'move_to_location', target_id: 'north_forest' });
-    expect(send({ action_id: 'move_to_location', target_id: 'gate' })).toMatchObject({
-      status: 422,
-      body: { code: 'ALREADY_MOVING' },
-    });
+    // While moving a location move is accepted as a point move (path only, no route).
+    expect(send({ action_id: 'move_to_location', target_id: 'gate' }).status).toBe(200);
+    expect(world.snapshot().movement?.route).toBeUndefined();
   });
 
   it('auto-enlists a capture while a slot is free, with the unit_enlisted event', () => {

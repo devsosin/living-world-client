@@ -1,8 +1,7 @@
 import type { MoveMode, PathView } from '@/domain/path';
 import { beginMove, tickRun } from './runMode';
 import { routeTravel } from '@/domain/routeTravel';
-import { cancelPointMove, settlePointMove } from './pointMoves';
-import { moveStartedText } from './narration';
+import { cancelPointMove, settlePointMove, startPointMove } from './pointMoves';
 import { MOCK_MAP, TIME_SCALE } from './seed';
 import { accept, confirm, reject, type Ctx } from './worldState';
 import type { MockResponse } from './idempotency';
@@ -15,7 +14,8 @@ export function startMove(
 ): MockResponse {
   const target = MOCK_MAP.locations.find((l) => l.id === targetId);
   if (!target) return reject(state, 'TARGET_NOT_FOUND', '목적지를 찾을 수 없습니다.');
-  if (state.movement) return reject(state, 'ALREADY_MOVING', '이미 이동 중입니다.');
+  // While moving this is a point move to the location (path only, no route), like the server.
+  if (state.movement) return startPointMove({ state, gameSeconds }, target.point, mode);
   const here = state.character.position;
   const route =
     here.type === 'at_node'
@@ -57,7 +57,7 @@ export function startMove(
     departed_at: start,
   };
   state.encounter = null;
-  confirm(state, { kind: 'move_started', payload: movement }, moveStartedText(target.name));
+  confirm(state, { kind: 'move_started', payload: movement }, '');
   return accept(state, { start, end }, (end - start) / TIME_SCALE);
 }
 

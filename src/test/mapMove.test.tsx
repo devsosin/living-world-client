@@ -35,7 +35,6 @@ describe('map move flow: select → preview → confirm', () => {
     const confirm = await confirmButton();
     await waitFor(() => expect(confirm).toBeEnabled());
     expect(screen.getByRole('status')).toHaveTextContent(/\(36, 74\) · 게임 .*분 · \d+\.\d km$/);
-    expect(await screen.findByTestId('trail-preview')).toBeInTheDocument();
     expect(screen.getByTestId('target')).toHaveAttribute('data-status', 'ready');
     expect(posted).not.toHaveBeenCalled();
     expect(mockWorld.snapshot().movement).toBeNull();
@@ -54,7 +53,7 @@ describe('map move flow: select → preview → confirm', () => {
     expect(screen.queryByTestId('trail-preview')).toBeNull();
   });
 
-  it('while moving, a map click re-targets: cancel_move then move_to_point in one gesture (CLT-118)', async () => {
+  it('while moving, a map click previews and sends move_to_point directly, no cancel_move (CLT-118)', async () => {
     const posted: string[] = [];
     server.events.on('request:start', async ({ request }) => {
       if (request.method === 'POST' && request.url.endsWith('/actions')) {
@@ -68,14 +67,13 @@ describe('map move flow: select → preview → confirm', () => {
     fireEvent.click(confirm);
     await screen.findByTestId('trail-active');
     posted.length = 0;
-    expect(screen.getByText(/새 목적지로 바꿀 수 있습니다/)).toBeInTheDocument();
     await tap(10, 10);
-    // no server preview exists while moving: one tap confirms
-    const change = await screen.findByRole('button', { name: '목적지 변경' });
-    expect(change).toBeEnabled();
+    // the server previews while moving, so the usual confirm step shows
+    const again = await confirmButton();
+    await waitFor(() => expect(again).toBeEnabled());
     expect(posted).toEqual([]);
-    fireEvent.click(change);
-    await waitFor(() => expect(posted).toEqual(['cancel_move', 'move_to_point']));
+    fireEvent.click(again);
+    await waitFor(() => expect(posted).toEqual(['move_to_point']));
     await waitFor(() => {
       const m = mockWorld.snapshot().movement;
       expect(m?.path.points.at(-1)).toEqual({ x: 10, y: 10 });

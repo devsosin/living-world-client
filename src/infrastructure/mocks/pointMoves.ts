@@ -9,7 +9,7 @@ import { findPath } from './path/findPath';
 import { TerrainGrid } from './path/terrainGrid';
 import type { MockResponse } from './idempotency';
 import { ENCOUNTER_AT, MOCK_MAP, SPECIES, TIME_SCALE } from './seed';
-import { arrivedText, encounterText, moveStartedText, moveStoppedText } from './narration';
+import { arrivedText, encounterText } from './narration';
 import { accept, confirm, reject, type Ctx, type WorldState } from './worldState';
 
 const GRID = new TerrainGrid(MOCK_MAP);
@@ -32,6 +32,9 @@ const inBounds = (p: MapPoint | undefined): p is MapPoint =>
   p.y <= 100;
 
 function currentPoint({ state, gameSeconds }: Ctx): MapPoint | null {
+  // Moving: where the marker is now, so a re-target starts from there.
+  const m = state.movement;
+  if (m) return pointAtFraction(m.path, progressAt(state, m, gameSeconds()));
   return placePlayer(MOCK_MAP, state.character.position, gameSeconds())?.point ?? null;
 }
 
@@ -41,7 +44,6 @@ type Plan = { path: PathView } | { error: MockResponse };
 function plan(ctx: Ctx, target: MapPoint | undefined): Plan {
   const { state } = ctx;
   if (!inBounds(target)) return { error: reject(state, 'INVALID_ACTION', '지도 밖의 좌표입니다.') };
-  if (state.movement) return { error: reject(state, 'ALREADY_MOVING', '이미 이동 중입니다.') };
   const from = currentPoint(ctx);
   const path = from && findPath(GRID, from, target);
   if (!path) return { error: reject(state, 'UNREACHABLE', '그곳에는 갈 수 없습니다.') };
@@ -87,13 +89,17 @@ export function startPointMove(
   if ('error' in planned) return planned.error;
   const path = planned.path;
   const start = gameSeconds();
+  // Re-target while moving: one `move_started` with `redirected` (no cancel event, like the server).
+  const redirected = state.movement !== null;
   state.narrated = new Set();
   state.narratedUntil = start;
   state.movement = beginMove(state, path, start, mode);
   const end = state.movement.arrives_at_seconds;
   state.character.position = { type: 'on_path', departed_at: start, to: path.points.at(-1)! };
   state.encounter = null;
-  confirm(state, { kind: 'move_started', payload: state.movement }, moveStartedText(PLACE));
+  // The server sends no text for move events (the map shows the move).
+  const payload = redirected ? { ...state.movement, redirected } : state.movement;
+  confirm(state, { kind: 'move_started', payload }, '');
   return accept(state, { start, end }, (end - start) / TIME_SCALE);
 }
 
@@ -111,7 +117,7 @@ export function cancelPointMove({ state, gameSeconds }: Ctx, m: Movement): void 
   state.character.position = { type: 'at_point', point };
   state.movement = null;
   endMove(state);
-  confirm(state, { kind: 'move_cancelled', payload: { point } }, moveStoppedText(PLACE));
+  confirm(state, { kind: 'move_cancelled', payload: { point } }, '');
 }
 
 /** Ends the move at `point`: on a location's coordinates the character is at that node. */
