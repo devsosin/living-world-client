@@ -43,7 +43,7 @@ export interface Inventory {
 }
 
 /** `adventurer` until a class is chosen; later values appear as the server unlocks them. */
-export type Job = 'adventurer' | 'warrior' | 'mage' | 'scout' | 'ranger' | 'merchant';
+export type Job = 'adventurer' | 'warrior' | 'mage' | 'scout' | 'ranger' | 'merchant' | 'sentinel';
 
 /** A class the player may take now (`choose_class` from the adventurer, `advance_class` afterwards). */
 export interface ClassOption {

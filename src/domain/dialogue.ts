@@ -37,6 +37,12 @@ export interface DialogueLine {
 export type DialogueOutcome =
   'completed' | 'left' | 'interrupted' | (string & Record<never, never>);
 
+/**
+ * `snapshot.dialogue` (server SRV-173 fixture `snapshot_dialogue.json`): the conversation that is open right now,
+ * same shape as `dialogue_line` minus `ends`. Null/absent = none. Not yet used to restore the sheet on reload.
+ */
+export type OpenDialogue = Omit<DialogueLine, 'ends'>;
+
 /** Payload of the `dialogue_ended` event; a missing `outcome` means an unknown reason. */
 export interface DialogueEnded {
   dialogue_id: string;

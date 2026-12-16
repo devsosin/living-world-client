@@ -73,6 +73,7 @@ const JOBS: Record<string, string> = {
   scout: '정찰자',
   ranger: '사수',
   merchant: '상인',
+  sentinel: '파수꾼',
 };
 const RARITIES: Record<string, string> = { common: '일반', uncommon: '고급', rare: '희귀' };
 const ITEM_KINDS: Record<string, string> = {

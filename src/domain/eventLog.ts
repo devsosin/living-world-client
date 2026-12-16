@@ -62,6 +62,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   dialogue_ended: '대화',
   class_offer_available: '전직',
   class_offer_withdrawn: '전직',
+  npc_event_completed: '의뢰',
   trail_progressed: '단서',
   place_discovered: '발견',
   special_action_offered: '눈에 띔',

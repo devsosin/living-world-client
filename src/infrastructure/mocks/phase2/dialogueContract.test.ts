@@ -13,7 +13,7 @@ const keys = (o: unknown) => Object.keys(o as object).sort();
 
 describe('dialogue contract (server fixtures)', () => {
   it('has the whole fixture set', () => {
-    expect(Object.keys(files)).toHaveLength(9);
+    expect(Object.keys(files)).toHaveLength(12);
   });
 
   it.each(['talk_npc', 'dialogue_choose', 'dialogue_end'])(
@@ -52,6 +52,30 @@ describe('dialogue contract (server fixtures)', () => {
     expect(snap.npcs_here?.[1]).toMatchObject({ role: 'watch', can_talk: false });
     expect(snap.class_offers?.[0]).toMatchObject({ from_npc_id: 'class_instructor' });
     expect(snap.class_offers).toHaveLength(2);
+  });
+
+  it('decodes the event-job offer notice and the NPC task event (server fixtures)', () => {
+    const offer = decodeEvent(fx('event_class_offer_available_event'));
+    expect(offer).toMatchObject({
+      kind: 'class_offer_available',
+      payload: { class_id: 'sentinel', source: 'event', source_kind: 'template' },
+    });
+    expect(offer?.text).toContain('전직이 가능합니다');
+    const done = fx('event_npc_event_completed');
+    expect(decodeEvent(done)).toMatchObject({
+      kind: 'npc_event_completed',
+      payload: { event_id: 'gate_patrol', npc_id: 'gate_captain' },
+    });
+    expect(decodeServerMessage(JSON.stringify(done)).type).toBe('event');
+  });
+
+  it('keeps the open dialogue of a snapshot', () => {
+    const snap = decodeSnapshot({
+      ...JSON.parse(JSON.stringify(new MockWorld().snapshot())),
+      dialogue: fx('snapshot_dialogue'),
+    });
+    expect(snap.dialogue).toMatchObject({ dialogue_id: 'dlg_7', npc_id: 'class_instructor' });
+    expect(snap.dialogue?.choices.map((c) => c.choice_id)).toEqual(['ask_offer', 'bye']);
   });
 
   it('the mock speaks the same shapes as the server', () => {

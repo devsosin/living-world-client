@@ -54,6 +54,7 @@ const EVENT_KINDS = new Set([
   'dialogue_ended',
   'class_offer_available',
   'class_offer_withdrawn',
+  'npc_event_completed',
   'trail_progressed',
   'place_discovered',
   'special_action_offered',

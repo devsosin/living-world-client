@@ -160,6 +160,8 @@ export type EventBody =
   | { kind: 'dialogue_ended'; payload: DialogueEnded }
   | { kind: 'class_offer_available'; payload: ClassOfferAvailable }
   | { kind: 'class_offer_withdrawn'; payload: ClassOfferWithdrawn }
+  /** An NPC's task was accepted through a dialogue choice (e.g. `gate_patrol` for the gate captain); state-changing. */
+  | { kind: 'npc_event_completed'; payload: { event_id: string; npc_id: string } }
   | { kind: 'trail_progressed'; payload: Trail }
   /** Automatic discovery hint: step 1 = vague feeling, step 2 = bearing (design/29 6.6). Narration only, no state change. */
   | { kind: 'exploration_hint'; payload: { step: number; bearing?: Bearing; text: string } }
