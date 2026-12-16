@@ -1,5 +1,5 @@
 import { SKILL_BUBBLE_MS, type SkillBubble } from '@/domain/battle';
-import { skillName } from '@/domain/labels';
+import { useSkillLabel } from '@/ui/hooks/skillLabelContext';
 
 /** How far the bubble rises over its life, in map units. */
 const RISE = 0.8;
@@ -18,7 +18,7 @@ export function SkillBubbleFx({
   at: readonly [number, number];
 }) {
   const k = Math.min(1, bubble.elapsedMs / SKILL_BUBBLE_MS);
-  const text = skillName(bubble.skill);
+  const text = useSkillLabel()(bubble.skill);
   const w = text.length * FONT * 1.05 + 1;
   const y = at[1] - 2.9 - RISE * k;
   return (

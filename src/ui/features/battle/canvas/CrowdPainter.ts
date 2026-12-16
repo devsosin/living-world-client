@@ -1,7 +1,13 @@
 import type { AssetManifest, SpriteSheet } from '@/domain/assets';
 import {
+  BattleFocus,
   EFFECT_WINDOW_MS,
+  MAX_CROWD_POPS,
+  MAX_SKILL_BUBBLES,
   SKILL_BUBBLE_MS,
+  pickTop,
+  skillLabeler,
+  type SkillLabel,
   FLEE_ZONE_WIDTH,
   STATE_CODE,
   findUnitSheet,
@@ -15,7 +21,6 @@ import {
   type CrowdTimeline,
   type Vec2,
 } from '@/domain/battle';
-import { skillName } from '@/domain/labels';
 import { variantView, type VariantRarity } from '@/domain/variant';
 import { insideFieldAt } from '../fieldFit';
 import { BODY_UNITS, LOD_UNITS, PAD, backgroundOf, fieldScale } from '../fieldMetrics';
@@ -38,8 +43,6 @@ const FULL_BARS_MAX = 150;
 const MAX_SPARKS = 150;
 /** Newest floating damage/crit/miss texts drawn at most (a 1000 v 1000 fight reports hundreds a tick). */
 const MAX_POPS = 24;
-/** Newest skill-name bubbles drawn at most (a 1000 v 1000 fight fires many). */
-const MAX_BUBBLES = 16;
 const SKY = '#bae6fd';
 /** Where the spark's centre sits above the unit position, in art pixels (about mid-body). */
 const SPARK_LIFT_ART_PX = 12;
@@ -83,6 +86,8 @@ export class CrowdPainter {
   flash: { pos: Vec2; success: boolean; text: string } | null = null;
   /** Display names by slot; only the player's is drawn. */
   playerLabel = '나';
+  /** Names for skill bubbles (the snapshot catalog's); set by the owning component. */
+  skillLabel: SkillLabel = skillLabeler();
 
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D | null;
@@ -101,11 +106,16 @@ export class CrowdPainter {
   private ox = 0;
   private oy = 0;
   private scale: ReturnType<typeof fieldScale>;
+  /** Who gets a bubble or a number when the fight is too big to show everything. */
+  private readonly focus: BattleFocus;
+  private readonly playerSlot: number;
 
   constructor({ canvas, start, timeline, manifest }: PainterOptions) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.start = start;
+    this.focus = new BattleFocus(start);
+    this.playerSlot = start.units.findIndex((u) => u.is_player);
     this.tl = timeline;
     this.manifest = manifest;
     this.scale = fieldScale(0, start.units.length, manifest?.artPxPerUnit ?? 16, this.maxZoom());
@@ -463,7 +473,13 @@ export class CrowdPainter {
         );
       }
     }
-    for (const c of tl.pops.slice(-MAX_POPS)) {
+    const units = this.start.units;
+    const pops = pickTop(
+      tl.pops,
+      (c) => this.focus.popRank(units[c.slot]!.id, c.kind),
+      this.focus.crowd ? MAX_CROWD_POPS : MAX_POPS,
+    );
+    for (const c of pops) {
       if (!tl.cur?.present[c.slot]) continue;
       const k = Math.min(1, ((tl.renderTick - c.startTick) * tl.tickMs) / EFFECT_WINDOW_MS);
       const st = POP_STYLE[c.kind];
@@ -477,12 +493,19 @@ export class CrowdPainter {
         st.bold,
       );
     }
-    for (const b of tl.skills.slice(-MAX_BUBBLES)) {
+    const me: Vec2 | undefined =
+      this.playerSlot >= 0 ? [tl.x[this.playerSlot]!, tl.y[this.playerSlot]!] : undefined;
+    const bubbles = pickTop(
+      tl.skills,
+      (b) => this.focus.bubbleRank(units[b.slot]!.id, [tl.x[b.slot]!, tl.y[b.slot]!], me),
+      MAX_SKILL_BUBBLES,
+    );
+    for (const b of bubbles) {
       if (!tl.cur?.present[b.slot]) continue;
       const k = Math.min(1, ((tl.renderTick - b.startTick) * tl.tickMs) / SKILL_BUBBLE_MS);
       ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
       const size = 0.9 * px;
-      const name = skillName(b.skill);
+      const name = this.skillLabel(b.skill);
       ctx.font = `bold ${size}px sans-serif`;
       const w = ctx.measureText(name).width + size;
       const X = ox + tl.x[b.slot]! * px;

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReplayPlayer } from '@/domain/battle';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
+import { useSkillLabel } from '@/ui/hooks/skillLabelContext';
 import { CrowdPainter } from '@/ui/features/battle/canvas/CrowdPainter';
 import { LOD_UNITS } from '@/ui/features/battle/fieldMetrics';
 
@@ -17,6 +18,11 @@ export function ReplayCanvas({
   onProgress: () => void;
 }) {
   const manifest = useAssetManifest();
+  const skillLabel = useSkillLabel();
+  const label = useRef(skillLabel);
+  useEffect(() => {
+    label.current = skillLabel;
+  });
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const painter = useRef<CrowdPainter | null>(null);
@@ -51,6 +57,7 @@ export function ReplayCanvas({
       player.advance(dt);
       p.setTimeline(player.timeline);
       p.playerLabel = '나';
+      p.skillLabel = label.current;
       p.draw(player.timeMs);
       const tick = Math.floor(player.tick);
       if (tick !== shownTick || player.playing !== wasPlaying) {

@@ -1,5 +1,5 @@
 import { memo, type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
-import { battleNames, type BattleFrame, type BattleStartInfo } from '@/domain/battle';
+import { battleNames, skillLabeler, type BattleFrame, type BattleStartInfo } from '@/domain/battle';
 import type { EntityId } from '@/domain/types';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { saveBattleLog } from '@/ui/hooks/useBattleLogStore';
@@ -11,6 +11,7 @@ import { CanvasField } from './CanvasField';
 import { fieldRendererFor } from './fieldRenderer';
 import { BattleHud } from './BattleHud';
 import { hudPlayerOf } from './hudPlayer';
+import { SkillLabelContext } from '@/ui/hooks/skillLabelContext';
 import { TextLog } from './TextLog';
 import { SkillBar } from './SkillBar';
 import { useBattleControls } from './useBattleControls';
@@ -49,6 +50,7 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
     () => battleNames(start, { playerName: snapshot?.character.name, army: snapshot?.army.units }),
     [start, snapshot?.character.name, snapshot?.army.units],
   );
+  const skillLabel = useMemo(() => skillLabeler(snapshot?.catalog), [snapshot?.catalog]);
   const log = useBattleLog(start, current, names, snapshot?.catalog?.skills);
   // Keep the text log once the battle ends: the play log's summary line expands to it.
   useEffect(() => {
@@ -90,62 +92,72 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   );
 
   return (
-    <section aria-label="전투 화면" className={`relative flex min-h-0 flex-col ${className ?? ''}`}>
-      {inDungeon && (
-        <p
-          className={`px-3 pt-2 text-sm font-semibold ${boss ? 'text-red-300' : 'text-neutral-300'}`}
-        >
-          {boss ? '던전 · 우두머리 전투' : '던전 · 전투'}
-        </p>
-      )}
-      {/* Phone: the box is as tall as the field's aspect ratio needs, so the controls sit right under
-          it (no empty band). lg and up: the field takes the free height. */}
-      <div className="relative min-h-0 p-2 max-lg:shrink-0 lg:flex-1">
-        <div
-          style={{ '--field-ar': `${start.map.width} / ${start.map.height}` } as CSSProperties}
-          data-testid="battle-field-box"
-          className="relative h-full max-lg:h-auto max-lg:[aspect-ratio:var(--field-ar)]"
-        >
-          <LiveField start={start} names={names} moveTarget={controls.target} onMoveTo={onMoveTo} />
-        </div>
-        {phase === 'ended' && end && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
-            <BattleResult
-              end={end}
-              fledEnemies={fledSeen}
-              inDungeon={inDungeon}
-              catalog={snapshot?.catalog}
-              onDismiss={clear}
-            >
-              <GrowthSummary
-                rows={growth}
-                army={snapshot?.army.units ?? []}
-                unitSkills={snapshot?.catalog?.unit_skills}
-              />
-            </BattleResult>
-          </div>
+    <SkillLabelContext value={skillLabel}>
+      <section
+        aria-label="전투 화면"
+        className={`relative flex min-h-0 flex-col ${className ?? ''}`}
+      >
+        {inDungeon && (
+          <p
+            className={`px-3 pt-2 text-sm font-semibold ${boss ? 'text-red-300' : 'text-neutral-300'}`}
+          >
+            {boss ? '던전 · 우두머리 전투' : '던전 · 전투'}
+          </p>
         )}
-      </div>
-      <BattleHud start={start} frame={current} player={hudPlayer} ended={phase === 'ended'} />
-      {active && (
-        <SkillBar
-          buttons={buttons}
-          pending={controls.pending}
-          manual={controls.manual}
-          error={controls.error}
-          onUse={onUse}
-          onAuto={onAuto}
+        {/* Phone: the box is as tall as the field's aspect ratio needs, so the controls sit right under
+          it (no empty band). lg and up: the field takes the free height. */}
+        <div className="relative min-h-0 p-2 max-lg:shrink-0 lg:flex-1">
+          <div
+            style={{ '--field-ar': `${start.map.width} / ${start.map.height}` } as CSSProperties}
+            data-testid="battle-field-box"
+            className="relative h-full max-lg:h-auto max-lg:[aspect-ratio:var(--field-ar)]"
+          >
+            <LiveField
+              start={start}
+              names={names}
+              moveTarget={controls.target}
+              onMoveTo={onMoveTo}
+            />
+          </div>
+          {phase === 'ended' && end && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
+              <BattleResult
+                end={end}
+                fledEnemies={fledSeen}
+                inDungeon={inDungeon}
+                catalog={snapshot?.catalog}
+                onDismiss={clear}
+              >
+                <GrowthSummary
+                  rows={growth}
+                  army={snapshot?.army.units ?? []}
+                  unitSkills={snapshot?.catalog?.unit_skills}
+                />
+              </BattleResult>
+            </div>
+          )}
+        </div>
+        <BattleHud start={start} frame={current} player={hudPlayer} ended={phase === 'ended'} />
+        {active && (
+          <SkillBar
+            buttons={buttons}
+            pending={controls.pending}
+            manual={controls.manual}
+            error={controls.error}
+            onUse={onUse}
+            onAuto={onAuto}
+          />
+        )}
+        <VariantLegend start={start} names={names} traitDefs={snapshot?.catalog?.unit_traits} />
+        <TameStatus />
+        <UnitList start={start} frame={current} names={names} />
+        <TextLog
+          lines={log}
+          skills={snapshot?.catalog?.skills}
+          className="max-h-24 shrink-0 px-2 pb-2 lg:max-h-36"
         />
-      )}
-      <VariantLegend start={start} names={names} traitDefs={snapshot?.catalog?.unit_traits} />
-      <TameStatus />
-      <UnitList start={start} frame={current} names={names} />
-      <TextLog
-        lines={log}
-        skills={snapshot?.catalog?.skills}
-        className="max-h-24 shrink-0 px-2 pb-2 lg:max-h-36"
-      />
-    </section>
+      </section>
+    </SkillLabelContext>
   );
 }
 
