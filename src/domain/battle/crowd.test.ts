@@ -106,4 +106,17 @@ describe('CrowdTimeline', () => {
     tl.ingest(many, 5000);
     expect(tl.hits.length).toBeLessThanOrEqual(600);
   });
+
+  it('keeps a skill bubble for its user and drops it after the bubble window', () => {
+    const tl = new CrowdTimeline(start);
+    tl.ingest(
+      frame(5, 10, 'idle', [{ type: 'unit_skill_used', unit: 20, skill: 'pack_hunt', tick: 5 }]),
+      1000,
+    );
+    tl.sample(1100);
+    expect(tl.skills).toMatchObject([{ slot: 1, skill: 'pack_hunt', startTick: 4 }]);
+    tl.ingest(frame(60, 10), 6000);
+    tl.sample(6200);
+    expect(tl.skills).toEqual([]);
+  });
 });

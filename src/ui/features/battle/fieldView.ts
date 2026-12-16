@@ -1,6 +1,8 @@
 import {
   FLEE_ZONE_WIDTH,
   critPops,
+  skillBubbles,
+  type SkillBubble,
   hitEffects,
   type CritPop,
   renderTickOf,
@@ -43,6 +45,8 @@ export interface UnitMarker {
   casting: boolean;
   fleeing: boolean;
   cooldowns: Cooldown[];
+  /** Ticks left on the longest cooldown; 0 when no skill is cooling down. */
+  cooldownTicks: number;
   /** Text for assistive tech. */
   description: string;
   /** What the unit looks like; picks its sprite sheet. */
@@ -72,6 +76,8 @@ export interface BattleFieldView {
   effects: HitEffect[];
   /** Critical-hit numbers still floating. */
   crits: CritPop[];
+  /** Skill names a unit just used (`unit_skill_used`), drawn as bubbles over the user. */
+  skills: SkillBubble[];
 }
 
 /** Frame history and tick period, for animation clocks (`start.tick_ms`). */
@@ -178,6 +184,7 @@ export function buildBattleView(
         casting: u.state === 'casting',
         fleeing: !defeated && u.state === 'fleeing',
         cooldowns: u.cd,
+        cooldownTicks: u.cd.reduce((m, c) => Math.max(m, c.ticks), 0),
         description: `${SIDE_LABEL[meta.side]} ${label}: HP ${u.hp}/${meta.max_hp}, ${STATE_LABEL[u.state]}${variant ? `, 특이한 개체 ${variantSummary(variant)}${variant.traits.length ? ` (${variant.traits.map((t) => t.name).join(', ')})` : ''}` : ''}`,
         variant,
         appearance: meta.appearance,
@@ -196,5 +203,6 @@ export function buildBattleView(
     flash: tameFlash(attempts, previous, current, labels),
     effects: timing ? hitEffects(timing.history, current, renderTick, timing.tickMs) : [],
     crits: timing ? critPops(timing.history, current, renderTick, timing.tickMs) : [],
+    skills: timing ? skillBubbles(timing.history, current, renderTick, timing.tickMs) : [],
   };
 }

@@ -1,6 +1,7 @@
 import type { AssetManifest, SpriteSheet } from '@/domain/assets';
 import {
   EFFECT_WINDOW_MS,
+  SKILL_BUBBLE_MS,
   FLEE_ZONE_WIDTH,
   STATE_CODE,
   findUnitSheet,
@@ -12,6 +13,7 @@ import {
   type CrowdTimeline,
   type Vec2,
 } from '@/domain/battle';
+import { skillName } from '@/domain/labels';
 import { variantView, type VariantRarity } from '@/domain/variant';
 import { insideFieldAt } from '../fieldFit';
 import { BODY_UNITS, LOD_UNITS, PAD, backgroundOf, fieldScale } from '../fieldMetrics';
@@ -33,6 +35,9 @@ const FULL_BARS_MAX = 150;
 /** Newest hit sparks and critical numbers drawn at most. */
 const MAX_SPARKS = 150;
 const MAX_CRITS = 12;
+/** Newest skill-name bubbles drawn at most (a 1000 v 1000 fight fires many). */
+const MAX_BUBBLES = 16;
+const SKY = '#bae6fd';
 /** Where the spark's centre sits above the unit position, in art pixels (about mid-body). */
 const SPARK_LIFT_ART_PX = 12;
 
@@ -434,6 +439,25 @@ export class CrowdPainter {
         AMBER,
         true,
       );
+    }
+    for (const b of tl.skills.slice(-MAX_BUBBLES)) {
+      if (!tl.cur?.present[b.slot]) continue;
+      const k = Math.min(1, ((tl.renderTick - b.startTick) * tl.tickMs) / SKILL_BUBBLE_MS);
+      ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
+      const size = 0.9 * px;
+      const name = skillName(b.skill);
+      ctx.font = `bold ${size}px sans-serif`;
+      const w = ctx.measureText(name).width + size;
+      const X = ox + tl.x[b.slot]! * px;
+      const Y = oy + (tl.y[b.slot]! - 2.9 - 0.8 * k) * px;
+      ctx.fillStyle = '#171717';
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 0.1 * px;
+      ctx.fillRect(X - w / 2, Y - size * 1.05, w, size * 1.5);
+      ctx.strokeRect(X - w / 2, Y - size * 1.05, w, size * 1.5);
+      ctx.fillStyle = SKY;
+      ctx.textAlign = 'center';
+      ctx.fillText(name, X, Y);
     }
     ctx.globalAlpha = 1;
   }
