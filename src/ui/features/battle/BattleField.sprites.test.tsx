@@ -52,7 +52,7 @@ const view = (units: UnitMarker[], effects: BattleFieldView['effects'] = []): Ba
   units,
   flash: null,
   effects,
-  crits: [],
+  pops: [],
   skills: [],
 });
 const draw = (v: BattleFieldView, m: AssetManifest | null = manifest) =>

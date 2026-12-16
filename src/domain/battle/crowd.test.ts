@@ -79,7 +79,7 @@ describe('CrowdTimeline', () => {
     const a = unitAnimation(20, frames.slice(0, 2), frames[2]!, tl.renderTick, 100)!;
     expect(tl.sinceMs(1)).toBeCloseTo(a.sinceMs, 6);
     expect(tl.hitSinceMs(1)).toBeCloseTo(a.hitSinceMs!, 6);
-    expect(tl.crits).toMatchObject([{ slot: 1, damage: 7 }]);
+    expect(tl.pops).toMatchObject([{ slot: 1, kind: 'crit', text: '치명타 -7' }]);
   });
 
   it('shows a unit that is defeated in the first frame as long fallen', () => {

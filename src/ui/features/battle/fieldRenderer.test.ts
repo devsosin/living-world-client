@@ -30,7 +30,7 @@ describe('fieldScale', () => {
 });
 
 describe('describeFrame in a big fight', () => {
-  it('turns only the newest events into lines', () => {
+  it('turns only the newest meaningful events into lines, never one per hit', () => {
     const start = {
       battle_id: 1,
       map: { width: 48, height: 32 },
@@ -45,17 +45,24 @@ describe('describeFrame in a big fight', () => {
       battle_id: 1,
       tick: 9,
       units: [],
-      events: Array.from({ length: 800 }, (_, i) => ({
-        type: 'attacked' as const,
-        attacker: 1,
-        target: 2,
-        hit: true,
-        damage: i,
-        target_hp: 1,
-      })),
+      events: [
+        ...Array.from({ length: 800 }, () => ({
+          type: 'attacked' as const,
+          attacker: 1,
+          target: 2,
+          hit: true,
+          damage: 5,
+          target_hp: 1,
+        })),
+        ...Array.from({ length: 800 }, (_, i) => ({
+          type: 'defeated' as const,
+          unit: i === 799 ? 2 : 1,
+        })),
+      ],
     };
     const lines = describeFrame(start, frame);
     expect(lines).toHaveLength(LOG_LIMIT);
-    expect(lines.at(-1)?.text).toContain('피해 799');
+    expect(lines.every((l) => l.text.endsWith('쓰러짐'))).toBe(true);
+    expect(lines.at(-1)?.text).toContain('적 1');
   });
 });

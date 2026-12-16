@@ -32,15 +32,12 @@ function describe(
   skills: Skills | undefined,
   hostile: ReadonlySet<EntityId>,
   noted: Set<string>,
-): LogLine {
+): LogLine | null {
   const plain = (text: string): LogLine => ({ tick, text });
   switch (event.type) {
     case 'attacked':
-      return plain(
-        event.hit
-          ? `${name(event.attacker)} → ${name(event.target)} ${event.critical ? '치명타!' : '공격,'} 피해 ${event.damage} (HP ${event.target_hp})`
-          : `${name(event.attacker)} → ${name(event.target)} 공격이 빗나감`,
-      );
+      // Per-hit damage floats over the unit instead (DamageFx); a line per hit buries the lines that matter.
+      return null;
     case 'defeated':
       return plain(`${name(event.unit)} 쓰러짐`);
     case 'skill_used':
@@ -74,8 +71,9 @@ export function describeFrame(
   const noted = new Set(alreadyNoted);
   // Only the newest lines can stay on screen; a big fight reports hundreds of events per tick.
   return frame.events
+    .filter((e) => e.type !== 'attacked')
     .slice(-LOG_LIMIT)
-    .map((e) => describe(frame.tick, e, name, skills, hostile, noted));
+    .flatMap((e) => describe(frame.tick, e, name, skills, hostile, noted) ?? []);
 }
 
 export function appendLog(log: LogLine[], lines: LogLine[]): LogLine[] {
