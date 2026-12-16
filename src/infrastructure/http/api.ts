@@ -4,6 +4,7 @@ import { newUuid } from './uuid';
 import { decodeCodexIndex, decodeCodexTable } from './decodeCodex';
 import {
   decodeAccepted,
+  decodeAiStatus,
   decodePathPreview,
   decodeBattleAccepted,
   decodeEventsPage,
@@ -65,6 +66,9 @@ export function createHttpApi(worldId: string): ApiPort {
     },
     async getCodexIndex() {
       return decodeCodexIndex(await apiFetch('/codex'));
+    },
+    async getAiStatus() {
+      return decodeAiStatus(await apiFetch('/ai/status'));
     },
     async getCodexTable(table) {
       return decodeCodexTable(await apiFetch(`/codex/${encodeURIComponent(table)}`));
