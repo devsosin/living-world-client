@@ -140,7 +140,12 @@ function UnitGlyphView({ unit, nudge, label, onHover, sprite }: GlyphProps) {
 const cellKey = ({ unit, sprite }: GlyphProps): string => {
   if (!sprite) return '';
   const cell = pickCell(sprite.sheet, unit.animation ?? { state: unit.state, sinceMs: 0 });
-  return cell ? `${cell.name}:${cell.col}:${cell.row}` : '';
+  const w = sprite.weapon
+    ? pickCell(sprite.weapon, unit.animation ?? { state: unit.state, sinceMs: 0 })
+    : null;
+  return cell
+    ? `${cell.name}:${cell.col}:${cell.row}${w ? `|${w.name}:${w.col}:${w.row}` : ''}`
+    : '';
 };
 
 function sameGlyph(a: GlyphProps, b: GlyphProps): boolean {
@@ -167,6 +172,7 @@ function sameGlyph(a: GlyphProps, b: GlyphProps): boolean {
     a.label.fontSize === b.label.fontSize &&
     a.label.visible === b.label.visible &&
     a.sprite?.sheet === b.sprite?.sheet &&
+    a.sprite?.weapon === b.sprite?.weapon &&
     a.sprite?.unitsPerArtPx === b.sprite?.unitsPerArtPx &&
     cellKey(a) === cellKey(b)
   );

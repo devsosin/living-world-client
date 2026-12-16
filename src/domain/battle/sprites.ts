@@ -38,6 +38,20 @@ export function findUnitSheet(
   return null;
 }
 
+/**
+ * The weapon overlay sheet drawn over a player body (design/25 무기 오버레이): only for a unit
+ * the server describes with a `weapon_type` and that is drawn from a character sheet (no species,
+ * no mercenary), and only when the manifest has a sheet for that weapon. Otherwise `null`.
+ */
+export function findWeaponSheet(
+  manifest: AssetManifest | null | undefined,
+  appearance: UnitAppearance | undefined,
+): SpriteSheet | null {
+  const type = appearance?.weapon_type;
+  if (!type || appearance?.species || appearance?.mercenary) return null;
+  return manifest?.sprites?.weapons?.[type] ?? null;
+}
+
 /** The row for `name`, with the design/25 fallbacks; null when the sheet has no idle row either. */
 export function animationDef(sheet: SpriteSheet, name: AnimName): AnimationDef | null {
   const a = sheet.animations;
