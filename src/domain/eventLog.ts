@@ -60,6 +60,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   class_advanced: '전직',
   trail_progressed: '단서',
   place_discovered: '발견',
+  special_action_offered: '눈에 띔',
   dungeon_entered: '던전',
   dungeon_room_entered: '던전',
   dungeon_room_resolved: '던전',
@@ -98,6 +99,7 @@ export function isHighlighted(kind: EventKind): boolean {
     kind === 'class_chosen' ||
     kind === 'class_advanced' ||
     kind === 'loot_pending' ||
+    kind === 'special_action_offered' ||
     kind === 'dungeon_cleared' ||
     kind === 'dungeon_failed' ||
     kind === 'unit_deserted'

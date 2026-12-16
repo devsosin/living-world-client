@@ -5,6 +5,7 @@ import type { BattleEnd } from '@/domain/battle';
 import { BattleStream } from '@/infrastructure/mocks/battle/BattleStream';
 import { MockBattle } from '@/infrastructure/mocks/battle/MockBattle';
 import { battleFixtures } from '@/infrastructure/mocks/battle/fixtures';
+import { resetWithSpecialAction } from '@/test/specialRail';
 import { battleStore } from '@/state/battleStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { createRealtimeHandlers } from '@/ui/hooks/realtimeHandlers';
@@ -12,6 +13,7 @@ import { AppShell } from '@/ui/layout/AppShell';
 import { uiStore } from '@/state/uiStore';
 
 function setup() {
+  resetWithSpecialAction(); // the rail shows only special actions
   const { Wrapper, queryClient } = createWrapper();
   render(<AppShell />, { wrapper: Wrapper });
   const handlers = createRealtimeHandlers({ queryClient, sink: () => {}, setConnection: () => {} });

@@ -5,8 +5,10 @@ import type { Character } from '@/domain/character';
 import type { EventBody, Narration, WorldEvent } from '@/domain/events';
 import type { WorldView } from '@/domain/world';
 import type { Encounter, Movement } from '@/domain/movement';
+import type { SpecialAction } from '@/domain/specialActions';
 import type { PausedMove, Rest } from '@/domain/rest';
 import { canApproach } from './nearbyWorld';
+import { specialActionIds } from './discovery';
 import { phase2Actions } from './phase2/available';
 import { createP2, withPhase2, type P2State, type Scenario } from './phase2/state';
 import { Idempotency, type MockResponse } from './idempotency';
@@ -62,6 +64,8 @@ export interface WorldState {
   warPhase: number;
   /** Confirmed events, kept for the WebSocket mock (client#2). */
   events: WorldEvent[];
+  /** Special actions the server marked (design/29). */
+  specials: SpecialAction[];
   /** PHASE 2: bag loot, discovered skills, dungeon run (the rest is in `character`). */
   p2: P2State;
 }
@@ -114,6 +118,7 @@ export function createState(
     world: structuredClone(MOCK_WORLD),
     warPhase: 0,
     events: [],
+    specials: [],
     p2: createP2(scenario),
   };
 }
@@ -144,7 +149,9 @@ export function narrate(state: WorldState, payload: Narration): void {
 }
 
 export function availableActions(state: WorldState): ActionId[] {
-  return [...baseActions(state), ...phase2Actions(state)];
+  const base = [...baseActions(state), ...phase2Actions(state)];
+  // A special action's `action_id` is always offered too (design/29 3.1).
+  return [...base, ...specialActionIds(state).filter((id) => !base.includes(id))];
 }
 
 function baseActions(state: WorldState): ActionId[] {

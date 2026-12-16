@@ -1,11 +1,10 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { WorldEvent } from '@/domain/events';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import chiefAction from '@/infrastructure/mocks/world/fixtures/event_chief_action.json';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
-import { ActionRail } from '@/ui/features/actions/ActionRail';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { StatusBar } from '@/ui/features/character/StatusBar';
 import { WorldMap } from '@/ui/features/map/WorldMap';
@@ -50,14 +49,9 @@ describe('run toggle (CLT-27)', () => {
     expect(screen.getByLabelText('스태미나', { selector: 'span' })).toHaveTextContent('80/100');
   });
 
-  it('is offered only while moving; the rail button sends set_move_mode and the mode changes after the server confirms', async () => {
-    const { queryClient } = setup(
-      <>
-        <ActionRail />
-        <CharacterPanel />
-      </>,
-    );
-    await screen.findByRole('button', { name: '이동' });
+  it('is offered only while moving; the status bar button sends set_move_mode and the mode changes after the server confirms', async () => {
+    const { queryClient } = setup(<StatusBar />);
+    await screen.findByRole('banner', { name: '상태 바' });
     expect(screen.queryByRole('button', { name: '달리기로 전환' })).toBeNull();
     expect(screen.queryByLabelText('이동 수단')).toBeNull();
 
@@ -66,17 +60,12 @@ describe('run toggle (CLT-27)', () => {
     const group = await screen.findByLabelText('이동 수단');
     expect(group).toHaveTextContent('걷기 중');
 
-    const rail = within(screen.getByRole('region', { name: '행동' }));
-    await userEvent.click(rail.getByRole('button', { name: '달리기로 전환' }));
+    await userEvent.click(screen.getByRole('button', { name: '달리기로 전환' }));
     await waitFor(() => expect(mockWorld.snapshot().movement?.mode).toBe('run'));
     expect(await screen.findByLabelText('이동 수단')).toHaveTextContent('달리기 중');
     expect(screen.getByLabelText('이동 수단')).toHaveTextContent('흔적을 놓치기 쉽습니다');
     expect(screen.getByLabelText('이동 수단')).toHaveTextContent('스태미나가 떨어지면 걷기로 바뀜');
-    expect(
-      within(screen.getByRole('region', { name: '행동' })).getByRole('button', {
-        name: '걷기로 전환',
-      }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '걷기로 전환' })).toBeInTheDocument();
   });
 
   it('on a phone the toggle shows once: the character panel hides its copy below lg', async () => {
