@@ -9,42 +9,47 @@ import { join, resolve } from 'node:path';
 import { argv, env, exit } from 'node:process';
 import { pathToFileURL } from 'node:url';
 
-export const SCENE_SIZE = [1280, 720];
 export const SCENE_QUALITY = 0.8;
-/** Scene ids (design/30 naming). An original that is not listed here is an error. */
-export const SCENE_IDS = [
-  'scene_terrain_forest_01',
-  'scene_terrain_plain_01',
-  'scene_terrain_hills_01',
-  'scene_terrain_mountains_01',
-  'scene_terrain_swamp_01',
-  'scene_terrain_waterside_01',
-  'scene_terrain_trade_road_01',
-  'scene_terrain_dungeon_01',
-  'scene_kingdom_outskirts_01',
-  'scene_kingdom_outskirts_02',
-];
+export const SCENE_GROUP = 'scenes';
+
+/**
+ * The `scenes` group of docs `design/prompts/assets.json` (the single definition, design/25): ids and web size.
+ * @returns {{ids: string[], size: [number, number]}}
+ */
+export function loadSceneDef(docsDir) {
+  const defPath = join(resolve(docsDir), 'design/prompts/assets.json');
+  if (!existsSync(defPath)) throw new Error(`assets.json not found: ${defPath}`);
+  return sceneDefOf(JSON.parse(readFileSync(defPath, 'utf8')));
+}
+
+/** Reads the `scenes` group out of a parsed assets.json; a missing group is an error (no built-in list). */
+export function sceneDefOf(def) {
+  const g = def.groups?.[SCENE_GROUP];
+  if (!g || !Array.isArray(g.entries) || !Array.isArray(g.size))
+    throw new Error('assets.json has no "scenes" group (update the docs checkout)');
+  return { ids: g.entries.map((e) => e.id), size: [g.size[0], g.size[1]] };
+}
 
 /** Manifest `scenes` group: the ids whose webp exists under outDir (a missing one makes the client fall back to flat colour). */
-export function sceneManifest(outDir) {
+export function sceneManifest(outDir, { ids, size }) {
   const out = {};
-  for (const id of SCENE_IDS) {
+  for (const id of ids) {
     if (existsSync(join(outDir, 'scenes', `${id}.webp`)))
-      out[id] = { src: `scenes/${id}.webp`, size: SCENE_SIZE };
+      out[id] = { src: `scenes/${id}.webp`, size };
   }
   return out;
 }
 
-/** Original files that are not in SCENE_IDS (typos, unplanned scenes). */
-export function unknownScenes(srcDir) {
+/** Original files whose id is not in the scenes group (typos, unplanned scenes). */
+export function unknownScenes(srcDir, ids) {
   if (!existsSync(srcDir)) return [];
   return readdirSync(srcDir)
     .filter((f) => f.endsWith('.png'))
     .map((f) => f.slice(0, -4))
-    .filter((id) => !SCENE_IDS.includes(id));
+    .filter((id) => !ids.includes(id));
 }
 
-async function encode(page, png) {
+async function encode(page, png, size) {
   const b64 = await page.evaluate(
     async ([data, w, h, q]) => {
       const img = new Image();
@@ -65,19 +70,24 @@ async function encode(page, png) {
         s += String.fromCharCode(...buf.subarray(i, i + 0x8000));
       return btoa(s);
     },
-    [png.toString('base64'), SCENE_SIZE[0], SCENE_SIZE[1], SCENE_QUALITY],
+    [png.toString('base64'), size[0], size[1], SCENE_QUALITY],
   );
   return Buffer.from(b64, 'base64');
 }
 
-export async function importScenes({ docsDir, outDir, log = console.log }) {
+export async function importScenes({
+  docsDir,
+  outDir,
+  def = loadSceneDef(docsDir),
+  log = console.log,
+}) {
   const srcDir = join(resolve(docsDir), 'design/assets/src/scenes');
   let errors = 0;
-  for (const id of unknownScenes(srcDir)) {
-    log(`error scenes/${id}.png: id is not in SCENE_IDS`);
+  for (const id of unknownScenes(srcDir, def.ids)) {
+    log(`error scenes/${id}.png: id is not in assets.json scenes`);
     errors++;
   }
-  const todo = SCENE_IDS.filter((id) => existsSync(join(srcDir, `${id}.png`)));
+  const todo = def.ids.filter((id) => existsSync(join(srcDir, `${id}.png`)));
   if (!todo.length) {
     log('no scene originals found');
     return { written: 0, errors };
@@ -90,7 +100,7 @@ export async function importScenes({ docsDir, outDir, log = console.log }) {
   try {
     for (const id of todo) {
       try {
-        const webp = await encode(page, readFileSync(join(srcDir, `${id}.png`)));
+        const webp = await encode(page, readFileSync(join(srcDir, `${id}.png`)), def.size);
         mkdirSync(join(outDir, 'scenes'), { recursive: true });
         writeFileSync(join(outDir, 'scenes', `${id}.webp`), webp);
         written++;
@@ -109,11 +119,12 @@ export async function importScenes({ docsDir, outDir, log = console.log }) {
 if (argv[1] && import.meta.url === pathToFileURL(argv[1]).href) {
   const docsDir = env.LW_DOCS_DIR ?? '../docs';
   const outDir = 'public/assets';
-  const r = await importScenes({ docsDir, outDir });
+  const def = loadSceneDef(docsDir);
+  const r = await importScenes({ docsDir, outDir, def });
   // Only the `scenes` group of manifest.json changes here; the rest is the PNG importer's.
   const mp = join(outDir, 'manifest.json');
   const m = JSON.parse(readFileSync(mp, 'utf8'));
-  m.scenes = sceneManifest(outDir);
+  m.scenes = sceneManifest(outDir, def);
   writeFileSync(mp, JSON.stringify(m, null, 2) + '\n');
   exit(r.errors ? 1 : 0);
 }
