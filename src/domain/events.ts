@@ -4,6 +4,12 @@ import type { EquipSlot, WeaponType } from './items';
 import type { DiscoveredPlace, DungeonRoom, DungeonSummary, Trail } from './places';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { MapPoint } from './map';
+import type {
+  ClassOfferAvailable,
+  ClassOfferWithdrawn,
+  DialogueEnded,
+  DialogueLine,
+} from './dialogue';
 import type { Bearing } from './nearby';
 import type { SpecialAction } from './specialActions';
 import type { Stats } from './stats';
@@ -149,6 +155,11 @@ export type EventBody =
   | { kind: 'starting_weapon_chosen'; payload: { weapon: string } }
   | { kind: 'class_chosen'; payload: { to: Job } }
   | { kind: 'class_advanced'; payload: { from: Job; to: Job } }
+  // NPC dialogue and class offers (design/15; server SRV-171)
+  | { kind: 'dialogue_line'; payload: DialogueLine }
+  | { kind: 'dialogue_ended'; payload: DialogueEnded }
+  | { kind: 'class_offer_available'; payload: ClassOfferAvailable }
+  | { kind: 'class_offer_withdrawn'; payload: ClassOfferWithdrawn }
   | { kind: 'trail_progressed'; payload: Trail }
   /** Automatic discovery hint: step 1 = vague feeling, step 2 = bearing (design/29 6.6). Narration only, no state change. */
   | { kind: 'exploration_hint'; payload: { step: number; bearing?: Bearing; text: string } }

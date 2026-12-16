@@ -33,7 +33,12 @@ export function PlaceCard({ className }: { className?: string }) {
   if (!view) return null;
   const entrance = view?.dungeons.find((d) => d.dungeon_id === entering);
   const hasButtons =
-    view.canMove || view.canRest || view.canShop || view.canTavern || view.dungeons.length > 0;
+    view.canMove ||
+    view.canRest ||
+    view.canShop ||
+    view.canTavern ||
+    view.npcs.length > 0 ||
+    view.dungeons.length > 0;
   return (
     <section
       aria-label="장소"
@@ -95,6 +100,17 @@ export function PlaceCard({ className }: { className?: string }) {
               주점
             </button>
           )}
+          {view.npcs.map((n) => (
+            <button
+              key={n.npc_id}
+              type="button"
+              disabled={pending}
+              onClick={() => submit({ action_id: 'talk_npc', target_id: n.npc_id })}
+              className={button}
+            >
+              대화<span className="text-neutral-400"> · {n.name}</span>
+            </button>
+          ))}
           {view.dungeons.map((d) => (
             <button
               key={d.dungeon_id}

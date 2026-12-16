@@ -50,6 +50,10 @@ const EVENT_KINDS = new Set([
   'starting_weapon_chosen',
   'class_chosen',
   'class_advanced',
+  'dialogue_line',
+  'dialogue_ended',
+  'class_offer_available',
+  'class_offer_withdrawn',
   'trail_progressed',
   'place_discovered',
   'special_action_offered',
@@ -125,12 +129,16 @@ export function decodeEvent(body: unknown): WorldEvent | null {
   if (
     !isSeq(body.seq) ||
     // narration and catch-up summaries do not bump state_version, so it is not required there
+    // dialogue lines are read-only too (design/15): they do not bump it
     (body.kind !== 'narration' &&
       body.kind !== 'catch_up_completed' &&
+      body.kind !== 'dialogue_line' &&
+      body.kind !== 'dialogue_ended' &&
       !isSeq(body.state_version)) ||
     !isObject(body.payload) ||
     typeof body.text !== 'string' ||
-    (body.kind === 'battle_started' && !isBattleStart(body.payload))
+    (body.kind === 'battle_started' && !isBattleStart(body.payload)) ||
+    !hasDialogueShape(body.kind, body.payload)
   ) {
     return null;
   }
@@ -143,6 +151,31 @@ export function decodeEvent(body: unknown): WorldEvent | null {
     return payload ? ({ ...body, payload } as unknown as WorldEvent) : null;
   }
   return body as unknown as WorldEvent;
+}
+
+const isStr = (v: unknown): v is string => typeof v === 'string';
+
+/** Dialogue and class-offer payloads (design/15): a frame missing what the UI needs is dropped. */
+function hasDialogueShape(kind: string, p: Record<string, unknown>): boolean {
+  switch (kind) {
+    case 'dialogue_line':
+      return (
+        isStr(p.dialogue_id) &&
+        isStr(p.npc_id) &&
+        isObject(p.line) &&
+        isStr(p.line.text) &&
+        Array.isArray(p.choices) &&
+        p.choices.every((c) => isObject(c) && isStr(c.choice_id) && isStr(c.label))
+      );
+    case 'dialogue_ended':
+      return isStr(p.dialogue_id);
+    case 'class_offer_available':
+      return isStr(p.offer_id) && isStr(p.class_id) && isStr(p.text);
+    case 'class_offer_withdrawn':
+      return isStr(p.offer_id);
+    default:
+      return true;
+  }
 }
 
 /** Summary payload; malformed highlight items are dropped, a missing list is empty. Null if unusable. */

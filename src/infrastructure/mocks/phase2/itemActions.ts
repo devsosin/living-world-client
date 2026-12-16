@@ -1,4 +1,5 @@
 import type { Character, Job } from '@/domain/character';
+import { withdrawOffer } from './dialogue';
 import { slotsFor } from '@/domain/bagView';
 import type { EquipSlot } from '@/domain/items';
 import { EQUIP_SLOTS } from '@/domain/items';
@@ -213,13 +214,17 @@ export function chooseClass(
   advancing: boolean,
 ): MockResponse {
   const c = state.character;
-  const option = c.class_options?.find((o) => o.job === job);
+  // An open offer names a class the character may take even when `class_options` is empty.
+  const option =
+    c.class_options?.find((o) => o.job === job) ??
+    (state.p2.offers.some((o) => o.class_id === job) ? { job: job as Job } : undefined);
   if (!option || (c.job === 'adventurer') === advancing) {
     return reject(state, 'CLASS_REQUIREMENT_NOT_MET', '아직 그 길에 설 수 없다.');
   }
   const from: Job = c.job;
   c.job = option.job;
   c.class_options = [];
+  const withdrawn = state.p2.offers.map((o) => o.offer_id);
   confirm(
     state,
     advancing
@@ -227,6 +232,8 @@ export function chooseClass(
       : { kind: 'class_chosen', payload: { to: option.job } },
     advancing ? '새로운 길에 올랐다.' : '직업의 길을 택했다.',
   );
+  // The job changed, so every open offer's requirement is re-checked: none survives in the mock.
+  for (const id of withdrawn) withdrawOffer(state, id);
   return accept(state, null, 0);
 }
 
