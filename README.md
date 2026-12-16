@@ -54,7 +54,8 @@ tests/e2e/           # Playwright
 | `pnpm typecheck`     | `tsc -b`                                                                                  |
 | `pnpm test`          | Vitest 단위·컴포넌트 테스트                                                               |
 | `pnpm e2e`           | Playwright 스모크 테스트 (데스크톱·모바일)                                                |
-| `pnpm e2e:real`      | 실서버(world-engine) 연결 PHASE 0~2 시나리오 (아래 "실서버 e2e")                            |
+| `pnpm e2e:real`      | 실서버(world-engine) 연결 PHASE 0~2 시나리오 (아래 "실서버 e2e")                          |
+| `pnpm e2e:ai`        | 서버 e2e 스택(엔진+ai-worker+scheduler-worker) 연결 PHASE 3 시나리오 (아래 "PHASE 3 e2e") |
 | `pnpm assets:import` | docs 원본 → `public/assets` + `manifest.json` (아래 "자산 가져오기")                      |
 | `pnpm format`        | Prettier 적용                                                                             |
 | `scripts/verify.sh`  | typecheck, lint, test, build 일괄 실행 (`--e2e` Playwright, `--e2e-real` 실서버 e2e 포함) |
@@ -86,6 +87,15 @@ tests/e2e/           # Playwright
 - phase2 레인은 엔진을 1000배속(`WORLD_ENGINE_TIME_SCALE_PHASE2`, 기본 1000)으로 띄웁니다. 특수 행동 제안은 게임 2시간(1000배속에서 실제 7초)만 유지돼서, 배율을 3000배로 올리면(2.4초) 브라우저 클릭이 제안 만료와 경쟁해 불안정했습니다. 다른 레인은 `WORLD_ENGINE_TIME_SCALE`(기본 600).
 - 환경변수: `SERVER_DIR`(서버 체크아웃, 기본 `../server`; 깨끗한 `develop` 권장), `CARGO_TARGET_DIR`(서버 빌드 캐시), `WORLD_ENGINE_BIN`(빌드 생략), `CHROMIUM_PATH`(번들 Chromium 이 없을 때 미리 설치된 Chromium 실행 파일). 추가 인자는 `playwright test` 로 전달됩니다(예: `pnpm e2e:real --project=desktop`).
 - 실패 시 스크린샷·trace 는 `test-results/real/` 에, 서버 이벤트 기록은 테스트 출력(`trail`)에 남습니다. 단계별 스크린샷도 같은 폴더에 저장됩니다(커밋하지 않음).
+
+### PHASE 3 e2e (서버 e2e 스택, AI 켠 시나리오)
+
+`pnpm e2e:ai` (`scripts/e2e-ai.sh`, CLT-41) 는 서버 저장소의 `scripts/e2e-server.sh`(일회용 PostgreSQL + world-engine + ai-worker + scheduler-worker, 시간 배율 2000, 포트 8710)를 띄우고 Vite 개발 서버를 그쪽에 붙여 Playwright 를 돌린 뒤 스택을 내립니다. docker 와 `cargo` 가 필요하고 `verify.sh` 기본 실행에는 들어가지 않습니다. 소유자 서버(8701)는 스크립트와 설정이 거부합니다.
+
+- 시나리오(`tests/e2e-ai/phase3.spec.ts`, 직렬, 약 1분): mock AI 상태 → NPC 대화(템플릿 대사로 열림, 서버가 AI 대사로 바꾼 뒤 다시 불러오면 ✎, 대답은 템플릿) → NPC 의뢰 제안 거절·수락 → 연출 문구 지연 도착(서버 계약) → AI 장애 한 줄 안내 → 이동 장면·주변 장면 → 실제 전투의 떠오르는 전투 글자(피해·스킬 피해·빗나감)와 결과 패널.
+- 새 월드로 시작할 때만 결정적입니다. 이미 떠 있는 스택을 쓰려면 `E2E_AI_URL` 을 줍니다(그 월드의 상태가 이어집니다).
+- 건너뛴 것: 녹화가 필요한 항목(재생 모드의 실제 AI 대사, 재생 미스로 인한 실제 장애)은 server#374, 전투 다시 보기는 서버가 전투 기록을 저장하지 않아(server#380) fixme, 실시간 `staging_updated` 적용은 client#287 때문에 fixme 입니다. AI 장애 줄은 스냅샷 응답의 `ai.degraded` 를 고쳐서 확인합니다(스택을 장애로 만들 수 없음).
+- 환경변수: `SERVER_DIR`(서버 체크아웃, 기본 `../server`), `E2E_AI_MODE`(mock 기본, replay), `E2E_AI_URL`, `E2E_SHOT_DIR`, `CHROMIUM_PATH`. 추가 인자는 `playwright test` 로 전달됩니다.
 
 ### 테스트 서버(8702) 대상 PHASE 2 e2e
 
