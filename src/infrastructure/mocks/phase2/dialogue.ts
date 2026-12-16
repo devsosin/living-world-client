@@ -22,6 +22,8 @@ interface TreeChoice {
 interface TreeNode {
   id: string;
   text: string;
+  /** A line the AI phrased (design/15: the server template picks the request, the AI only words it). */
+  source?: 'ai';
   choices: TreeChoice[];
 }
 interface MockNpc extends NpcHere {
@@ -71,6 +73,7 @@ const NPCS: MockNpc[] = [
         choices: [
           { id: 'about_road', label: '바깥 길은 안전한가?', next: 'road' },
           { id: 'about_orcs', label: '붉은엄니 부족에 대해 아는 것이 있나?', next: 'orcs' },
+          { id: 'about_request', label: '도울 일이 있나?', next: 'request' },
           BYE,
         ],
       },
@@ -84,6 +87,18 @@ const NPCS: MockNpc[] = [
         text: '동쪽 협곡 너머에 붉은엄니 부족이 터를 잡았다. 아직 성문까지 온 적은 없지만, 식량이 떨어지면 어떻게 나올지 모른다.',
         choices: [BACK, BYE],
       },
+      // NPC new proposal (server SRV-178 #312, not built): the contract has no quest model yet, so the
+      // mock offers it as plain choices. The choice ids are this mock's guess, see client#230.
+      {
+        id: 'request',
+        source: 'ai',
+        text: '마침 잘 왔네. 숲 가장자리를 도는 순찰이 하나 비었어. 맡아 주겠나? 보수는 성문 금고에서 정해진 만큼 나간다.',
+        choices: [
+          { id: 'request_accept', label: '맡겠다.', next: 'accepted' },
+          { id: 'request_decline', label: '지금은 곤란하다.', next: 'start' },
+        ],
+      },
+      { id: 'accepted', text: '고맙네. 순찰을 마치면 다시 찾아오게.', choices: [] },
     ],
   },
   // Stands somewhere else: `talk_npc` on it from the gate is `NOT_AT_NPC`.
@@ -152,7 +167,7 @@ function say(state: WorldState, d: MockDialogue, node: string, logged: boolean):
       payload: {
         dialogue_id: d.id,
         npc_id: d.npcId,
-        line: { text: v.text, source: 'template' },
+        line: { text: v.text, source: 'source' in v && v.source ? v.source : 'template' },
         choices: choicesOf(state, d),
         ...(ends ? { ends: true } : {}),
       },

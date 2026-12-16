@@ -1,3 +1,4 @@
+import { StagingMark } from '@/ui/common/StagingMark';
 import { useEffect, useRef } from 'react';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { activeDialogue, canAnswer, speakerName, type ActiveDialogue } from '@/domain/dialogueView';
@@ -88,6 +89,7 @@ export function DialogueBody({
         )}
         <p aria-live="polite" className="text-sm leading-relaxed">
           {current.line.text}
+          <StagingMark staging={current.line} />
         </p>
         {answerable ? (
           <ul aria-label="대답" className="flex flex-col gap-2">
