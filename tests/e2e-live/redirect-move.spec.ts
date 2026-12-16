@@ -38,7 +38,7 @@ test('a second map click while moving re-routes from the current position, no mo
     const p = await mapPointToClient(page, x, y);
     await page.mouse.click(p.x, p.y);
     await expect(page.getByRole('status').filter({ hasText: /km/ })).toBeVisible();
-    const confirm = page.getByRole('button', { name: '이동 확인' });
+    const confirm = page.getByRole('button', { name: '여기로 이동' });
     await expect(confirm).toBeEnabled();
     return confirm;
   };
