@@ -4,7 +4,7 @@ import { kindIcon } from '@/ui/common/nearbyTone';
 
 /**
  * Kind icon of a nearby entry: the `nearby` atlas frame (32x32), or the emoji for kinds without one
- * (traveller, sign, landmark: their originals are not usable yet).
+ * (landmark: no original yet).
  */
 export function NearbyIcon({ kind, scale = 1 }: { kind: NearbyEntry['kind']; scale?: number }) {
   return (

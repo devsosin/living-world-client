@@ -89,7 +89,7 @@ function layerRules() {
 }
 
 export default tseslint.config(
-  { ignores: ['dist', 'dist-bench', '.asset-import', 'node_modules', 'test-results', 'playwright-report'] },
+  { ignores: ['dist', '.worktrees', 'dist-bench', '.asset-import', 'node_modules', 'test-results', 'playwright-report'] },
   js.configs.recommended,
   { files: ['scripts/**/*.mjs'], languageOptions: { globals: globals.node } },
   ...tseslint.configs.recommended,
