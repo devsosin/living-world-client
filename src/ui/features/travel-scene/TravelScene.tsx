@@ -1,10 +1,10 @@
 import { canApproach } from '@/domain/nearbyView';
 import { timeOfDay } from '@/domain/clock';
-import { findLocation, placePlayer } from '@/domain/mapPosition';
+import { placePlayer } from '@/domain/mapPosition';
 import type { NearbyEntry } from '@/domain/nearby';
-import { layoutMarkers, sceneIdFor, type RingBox, type SceneFrame } from '@/domain/sceneView';
+import { layoutMarkers, type RingBox, type SceneFrame } from '@/domain/sceneView';
 import type { WorldSnapshot } from '@/domain/snapshot';
-import { bearingBetween, headingAtFraction, travelLine } from '@/domain/travelView';
+import { headingOfPlace, sceneIdForPlace, travelLine } from '@/domain/travelView';
 import { SceneBackdrop } from '@/ui/common/scene/SceneBackdrop';
 import { SceneCharacter } from '@/ui/common/scene/SceneCharacter';
 import { SceneMarker } from '@/ui/common/scene/SceneMarker';
@@ -53,14 +53,8 @@ function Moving({
   const { submit, pending, rejection } = useGuardedSubmit();
   const place = placePlayer(map, character.position, now, movement, clock.game_time_seconds);
   const fraction = place && place.kind !== 'node' && place.kind !== 'point' ? place.fraction : 0;
-  const sceneId = place ? sceneIdFor(map, place.point) : null;
-  let heading: number | null = null;
-  if (place?.kind === 'path') heading = headingAtFraction(place.path, fraction);
-  else if (place?.kind === 'route') {
-    const from = findLocation(map, place.from)?.point;
-    const to = findLocation(map, place.to)?.point;
-    heading = from && to ? bearingBetween(from, to) : null;
-  }
+  const sceneId = place ? sceneIdForPlace(map, place) : null;
+  const heading = headingOfPlace(map, place);
   // No usable leg: keep north up rather than guessing.
   const frame: SceneFrame =
     heading === null ? { kind: 'north' } : { kind: 'heading', degrees: heading };
