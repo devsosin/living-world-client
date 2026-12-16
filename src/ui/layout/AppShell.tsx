@@ -11,6 +11,7 @@ import { DungeonSummary } from '@/ui/features/dungeon/DungeonSummary';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { SurroundingsPanel } from '@/ui/features/surroundings/SurroundingsPanel';
 import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
+import { TravelScene } from '@/ui/features/travel-scene/TravelScene';
 import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
@@ -86,6 +87,7 @@ export function AppShell() {
                   aria-labelledby="play-tab-log"
                   className={`${playTab === 'log' || !desktop ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
                 >
+                  <TravelScene />
                   <PlaceCard />
                   <PlayLog className="flex-1" />
                   <DiscoveryToast />

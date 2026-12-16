@@ -182,11 +182,26 @@ body {
 }
 @media (prefers-reduced-motion: no-preference) {
   .scene-shake {
-    animation: scene-shake 0.5s ease-in-out infinite;
+    animation: scene-shake var(--scene-shake, 0.5s) ease-in-out infinite;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .scene-sprite {
+    animation: none !important;
+  }
+}
+
+/* A new scene painting fades in over the old one (0.6 s); reduced motion swaps it at once. */
+@keyframes scene-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.scene-fade-in {
+  animation: scene-fade-in 0.6s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene-fade-in {
     animation: none !important;
   }
 }

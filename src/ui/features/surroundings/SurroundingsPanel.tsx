@@ -22,7 +22,8 @@ const FRESH_MS = 4000;
 export function SurroundingsPanel({ className }: { className?: string }) {
   const { data } = useSnapshot();
   const [sheetId, setSheetId] = useState<string | null>(null);
-  const [pickedId, setPickedId] = useState<string | null>(null);
+  const pickedId = useUiStore((s) => s.pickedNearbyId);
+  const setPickedId = useUiStore((s) => s.pickNearby);
   const { submit, pending, rejection } = useGuardedSubmit();
   const alerts = useSurroundingsAlerts();
   const desktop = useDesktop();

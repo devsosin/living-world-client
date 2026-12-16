@@ -25,11 +25,17 @@ export function SceneCharacter({
   x,
   y,
   moving,
+  run = false,
+  fps: fpsOverride,
   className = '',
 }: {
   x: number;
   y: number;
   moving: boolean;
+  /** Moving fast: the walk plays 1.5x faster and the fallback shake doubles. */
+  run?: boolean;
+  /** Frame rate of the moving row, instead of the sheet's own. */
+  fps?: number;
   className?: string;
 }) {
   const art = useSceneSheet();
@@ -51,7 +57,7 @@ export function SceneCharacter({
   const anim = sheet.animations[moving ? 'move' : 'idle'] ?? sheet.animations.idle;
   const row = anim?.row ?? 0;
   const frames = anim?.frames ?? 1;
-  const fps = anim?.fps ?? 6;
+  const fps = ((moving && fpsOverride) || anim?.fps || 6) * (moving && run ? 1.5 : 1);
   // Without a back sheet the side walk gets a CSS up-down shake instead (the back sheet bobs inside its frames).
   const shake = moving && !art.back;
   return (
@@ -61,7 +67,8 @@ export function SceneCharacter({
       aria-hidden
       className={`absolute -translate-x-1/2 ${shake ? 'scene-shake' : moving ? '' : 'scene-breathe'} ${className}`}
       style={{
-        ...pos,
+        ...(pos as CSSProperties),
+        ...({ '--scene-shake': run ? '0.25s' : '0.5s' } as CSSProperties),
         width: fw * SCALE,
         height: fh * SCALE,
         marginTop: -(sheet.anchor[1] * SCALE),

@@ -45,6 +45,12 @@ export interface UiState {
   /** Trace ids listed when the first data came in (a reload must not flag them as new); null = not read yet. */
   signBaseline: readonly string[] | null;
   setSignBaseline(ids: readonly string[]): void;
+  /** Entry picked on a scene (travel view or 주변 tab): the 주변 list highlights it. UI-only. */
+  pickedNearbyId: string | null;
+  pickNearby(id: string | null): void;
+  /** Travel scene folded to its progress line. */
+  travelSceneFolded: boolean;
+  setTravelSceneFolded(folded: boolean): void;
   /** Key of the exploration hint the player has seen in the 주변 tab (clears its dot). */
   seenHintKey: string;
   setSeenHintKey(key: string): void;
@@ -96,6 +102,10 @@ export const uiStore = createStore<UiState>()((set) => ({
   },
   signBaseline: null,
   setSignBaseline: (signBaseline) => set({ signBaseline }),
+  pickedNearbyId: null,
+  pickNearby: (pickedNearbyId) => set({ pickedNearbyId }),
+  travelSceneFolded: false,
+  setTravelSceneFolded: (travelSceneFolded) => set({ travelSceneFolded }),
   seenHintKey: '',
   setSeenHintKey: (seenHintKey) => set({ seenHintKey }),
   newsOpen: false,

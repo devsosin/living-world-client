@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { sceneOf } from '@/domain/assets';
 import type { TimeOfDay } from '@/domain/clock';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
@@ -21,27 +21,51 @@ export function SceneBackdrop({
   sceneId,
   time,
   className,
+  freeHeight = false,
   children,
   ...rest
 }: {
   sceneId: string | null;
   time: TimeOfDay;
   className?: string;
+  /** No 16:9 box: the caller sets the height (the painting is cropped to fit). */
+  freeHeight?: boolean;
   children?: ReactNode;
 } & Omit<React.HTMLAttributes<HTMLDivElement>, 'className' | 'children'>) {
   const scene = sceneOf(useAssetManifest(), sceneId ?? undefined);
+  const src = scene?.src ?? null;
+  // A new painting fades in (0.6 s) over the old one, which stays underneath until the fade is done.
+  const [shown, setShown] = useState<{ src: string | null; prev: string | null }>({
+    src,
+    prev: null,
+  });
+  if (shown.src !== src) setShown({ src, prev: shown.src });
+  useEffect(() => {
+    if (shown.prev === null) return;
+    const t = setTimeout(() => setShown((s) => ({ ...s, prev: null })), 650);
+    return () => clearTimeout(t);
+  }, [shown.prev]);
   return (
     <div
       {...rest}
       data-scene={scene ? sceneId : 'flat'}
-      className={`relative aspect-video w-full overflow-hidden bg-gradient-to-b from-sky-950 to-emerald-950 ${className ?? ''}`}
+      className={`relative ${freeHeight ? '' : 'aspect-video'} w-full overflow-hidden bg-gradient-to-b from-sky-950 to-emerald-950 ${className ?? ''}`}
     >
-      {scene && (
+      {shown.prev && (
         <img
-          src={`/assets/${scene.src}`}
+          src={`/assets/${shown.prev}`}
           alt=""
           draggable={false}
           className="absolute inset-0 h-full w-full object-cover"
+        />
+      )}
+      {src && (
+        <img
+          key={src}
+          src={`/assets/${src}`}
+          alt=""
+          draggable={false}
+          className={`absolute inset-0 h-full w-full object-cover ${shown.prev ? 'scene-fade-in' : ''}`}
         />
       )}
       <div
