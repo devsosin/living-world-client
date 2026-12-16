@@ -26,3 +26,8 @@ export const encounterText = (name: string): string => `${withParticle(name)} �
 export function withObject(name: string): string {
   return `${name}${hasBatchim(name) ? '을' : '를'}`;
 }
+
+/** `이`/`가` after `name`. */
+export function withSubject(name: string): string {
+  return `${name}${hasBatchim(name) ? '이' : '가'}`;
+}
