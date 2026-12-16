@@ -24,7 +24,7 @@ const tap = async (x: number, y: number) => {
   const map = await screen.findByRole('group', { name: '월드 지도' });
   fireEvent.click(map, { clientX: x, clientY: y });
 };
-const confirmButton = () => screen.findByRole('button', { name: '이동 확인' });
+const confirmButton = () => screen.findByRole('button', { name: '여기로 이동' });
 
 describe('map move flow: select → preview → confirm', () => {
   it('shows a preview with time and distance, and sends nothing until confirmed', async () => {
@@ -86,7 +86,7 @@ describe('map move flow: select → preview → confirm', () => {
     await tap(60, 50);
     expect(await screen.findByRole('alert')).toHaveTextContent('그곳에는 갈 수 없습니다.');
     expect(screen.getByTestId('target')).toHaveAttribute('data-status', 'blocked');
-    expect(screen.getByRole('button', { name: '이동 확인' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '여기로 이동' })).toBeDisabled();
     expect(screen.queryByTestId('trail-preview')).toBeNull();
   });
 
@@ -95,7 +95,7 @@ describe('map move flow: select → preview → confirm', () => {
     const node = await screen.findByRole('button', { name: /북쪽 숲, 탐험 지역/ });
     fireEvent.keyDown(node, { key: 'Enter' }); // keyboard works too
     expect(await screen.findByText(/북쪽 숲 · /)).toBeInTheDocument();
-    const confirm = screen.getByRole('button', { name: '이동 확인' });
+    const confirm = screen.getByRole('button', { name: '여기로 이동' });
     await waitFor(() => expect(confirm).toBeEnabled());
     expect(node).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(confirm);
@@ -110,7 +110,7 @@ describe('map move flow: select → preview → confirm', () => {
     const node = await screen.findByRole('button', { name: /회색 협곡, 분쟁 지역/ });
     fireEvent.click(node);
     expect(await screen.findByText(/\(32, 55\)/)).toBeInTheDocument();
-    const confirm = screen.getByRole('button', { name: '이동 확인' });
+    const confirm = screen.getByRole('button', { name: '여기로 이동' });
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     await waitFor(() => expect(mockWorld.snapshot().movement).not.toBeNull());
@@ -136,7 +136,7 @@ describe('map move flow: select → preview → confirm', () => {
     expect(popup.parentElement).toBe(
       screen.getByRole('group', { name: '월드 지도' }).parentElement,
     );
-    expect(within(popup).getByRole('button', { name: '이동 확인' })).toBeInTheDocument();
+    expect(within(popup).getByRole('button', { name: '여기로 이동' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('move-popup')).toBeNull();
   });
@@ -195,9 +195,13 @@ describe('cancel move on the map (CLT-119)', () => {
     const user = userEvent.setup();
     const { queryClient } = renderMap();
     await svg();
+    await tap(36, 74);
+    await confirmButton();
     expect(screen.queryByRole('button', { name: '이동 취소' })).toBeNull();
     startMove();
     await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
+    await tap(40, 70);
+    expect(await confirmButton()).toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: '이동 취소' }));
     expect(mockWorld.snapshot().movement).not.toBeNull();
     await user.click(await screen.findByRole('button', { name: '정말 취소?' }));
@@ -211,6 +215,7 @@ describe('cancel move on the map (CLT-119)', () => {
     await svg();
     startMove();
     await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
+    await tap(40, 70);
     await user.click(await screen.findByRole('button', { name: '이동 취소' }));
     await screen.findByRole('button', { name: '정말 취소?' });
     await waitFor(
@@ -221,6 +226,18 @@ describe('cancel move on the map (CLT-119)', () => {
     );
     expect(mockWorld.snapshot().movement).not.toBeNull();
   }, 10_000);
+});
+
+describe('move popup dismissal', () => {
+  it('closes on a tap outside the popup and the map, not on a tap inside it', async () => {
+    renderMap();
+    await tap(36, 74);
+    const popup = await screen.findByTestId('move-popup');
+    fireEvent.pointerDown(popup);
+    expect(screen.getByTestId('move-popup')).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(screen.queryByTestId('move-popup')).toBeNull());
+  });
 });
 
 describe('map move flow enablement', () => {

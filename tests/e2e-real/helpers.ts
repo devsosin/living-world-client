@@ -45,7 +45,7 @@ export async function moveTo(
   await openTab(page, '지도');
   const p = await mapPointToClient(page, x, y);
   await page.mouse.click(p.x, p.y);
-  const confirm = page.getByRole('button', { name: '이동 확인' });
+  const confirm = page.getByRole('button', { name: '여기로 이동' });
   await expect(page.getByRole('status').filter({ hasText: /km/ })).toBeVisible();
   await expect(confirm).toBeEnabled();
   if (opts.doubleClick) await confirm.dblclick();

@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { formatDistanceKm, formatTravelSeconds } from '@/domain/duration';
 import { MOVE_MODE_LABELS, RUN_TRACE_HINT } from '@/domain/moveMode';
 import type { MoveMode } from '@/domain/path';
+import { CancelMoveButton } from '@/ui/common/CancelMoveButton';
 import { ContinueAfterBattleToggle } from '@/ui/common/ContinueAfterBattleToggle';
 import type { PopupPlacement } from './MapSvg';
 import type { MoveFlow } from './useMoveFlow';
@@ -36,7 +37,7 @@ export function MoveHint({ flow }: { flow: MoveFlow }) {
 
 const CARD_W = 288;
 /** Maps narrower than this show the popup as a bottom sheet instead of a card by the node. */
-const SHEET_BELOW = 420;
+const SHEET_BELOW = 300;
 const GAP = 14;
 
 /**
@@ -47,8 +48,17 @@ export function MovePopup({
   flow,
   placement,
   children,
+  canCancel = false,
+  onCancel,
+  cancelDisabled = false,
+  cancelError = null,
 }: {
   flow: MoveFlow;
+  /** The server offers `cancel_move` (the character is moving): shown beside the move action. */
+  canCancel?: boolean;
+  onCancel?: () => void;
+  cancelDisabled?: boolean;
+  cancelError?: string | null;
   placement: PopupPlacement;
   /** Extra info about the chosen place, shown under the move controls. */
   children?: ReactNode;
@@ -60,6 +70,17 @@ export function MovePopup({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
+  }, [clear, sending]);
+  // A tap outside the popup and the map closes it (taps on the map re-target; drags never reach here).
+  useEffect(() => {
+    const onDown = (e: PointerEvent) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (sending || !el) return;
+      if (el.closest('[data-testid="move-popup"], [role="group"][aria-label="월드 지도"]')) return;
+      clear();
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
   }, [clear, sending]);
   const { anchor, width, height } = placement;
   const sheet = width < SHEET_BELOW || !anchor;
@@ -81,6 +102,16 @@ export function MovePopup({
       className={`absolute z-10 overflow-y-auto border border-neutral-600 bg-neutral-900/95 p-2 shadow-lg backdrop-blur-sm ${sheet ? 'inset-x-0 bottom-0 max-h-[70%] rounded-t-lg border-x-0 border-b-0' : 'max-h-[calc(100%-8px)] w-72 rounded-lg'}`}
     >
       <MoveDetails flow={flow} />
+      {canCancel && onCancel && (
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <CancelMoveButton disabled={cancelDisabled} onCancel={onCancel} />
+          {cancelError && (
+            <span role="alert" className="text-xs text-rose-300">
+              {cancelError}
+            </span>
+          )}
+        </div>
+      )}
       {children && <div className="mt-2 border-t border-neutral-700 pt-2">{children}</div>}
     </div>
   );
@@ -142,7 +173,7 @@ function MoveDetails({ flow }: { flow: MoveFlow }) {
         onClick={flow.confirm}
         className={`${button} border-amber-300 bg-amber-300/10 text-amber-200`}
       >
-        {sending ? '요청 중…' : '이동 확인'}
+        {sending ? '요청 중…' : '여기로 이동'}
       </button>
       <button
         type="button"
