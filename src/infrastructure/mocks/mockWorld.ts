@@ -124,7 +124,12 @@ export class MockWorld {
       mode: this.ai.mode,
       breaker: this.ai.degraded ? 'open' : 'closed',
       budget: { used: 0, limit: 0 },
-      by_layer: {},
+      by_layer: Object.fromEntries(
+        (['world', 'chief', 'individual'] as const).map((l) => [
+          l,
+          { calls: 0, tokens_in: 0, tokens_out: 0, fallbacks: 0, p95_ms: 0 },
+        ]),
+      ),
     };
   }
 
