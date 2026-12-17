@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { createHandlers } from '@/infrastructure/mocks/handlers';
 import { MockWorld } from '@/infrastructure/mocks/mockWorld';
 import { server } from '@/infrastructure/mocks/server';
+import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 
@@ -19,6 +20,18 @@ describe('starting weapon choice', () => {
     setup(new MockWorld());
     await screen.findByRole('region', { name: '캐릭터' });
     expect(screen.queryByRole('region', { name: '시작 무기 선택' })).not.toBeInTheDocument();
+  });
+
+  it('folds into one line on the 능력 tab so the stat points stay on the first screen (CLT-299)', async () => {
+    const user = userEvent.setup();
+    uiStore.setState({ sheetTab: 'stats' });
+    setup(new MockWorld({ scenario: 'fresh' }));
+    const card = await screen.findByRole('region', { name: '시작 무기 선택' });
+    expect(within(card).getAllByRole('button')).toHaveLength(1);
+    expect(within(card).queryByText('사냥 활')).toBeNull();
+    await user.click(within(card).getByRole('button', { name: '펼치기' }));
+    expect(within(card).getByText('사냥 활')).toBeInTheDocument();
+    uiStore.setState({ sheetTab: 'status' });
   });
 
   it('offers four weapons without any class guidance and keeps the job after choosing', async () => {

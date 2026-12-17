@@ -7,6 +7,7 @@ import { useItemHint } from '@/ui/common/ItemHint';
 import { ItemIcon } from '@/ui/common/ItemIcon';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+import { useUiStore } from '@/ui/hooks/useUiStore';
 
 function Option({
   option,
@@ -41,11 +42,17 @@ function Option({
   );
 }
 
-/** Four weapon cards; the choice is once only and does not decide a class (D-029 correction). */
+/**
+ * Four weapon cards; the choice is once only and does not decide a class (D-029 correction).
+ * On the 능력 tab it folds into one line (CLT-299) so the stat points and `+` buttons stay on the
+ * first phone screen; "펼치기" brings the cards back there. Other tabs show it open.
+ */
 export function StartingWeaponChoice() {
   const { data } = useSnapshot();
   const { submit, pending, rejection } = useGuardedSubmit();
   const [picked, setPicked] = useState<string | null>(null);
+  const onAbilityTab = useUiStore((s) => s.sheetTab) === 'stats';
+  const [unfolded, setUnfolded] = useState(false);
   const options: StartingWeaponOption[] | undefined = data?.character.starting_weapon_options;
   if (
     !data ||
@@ -58,6 +65,25 @@ export function StartingWeaponChoice() {
   const catalog: Catalog | undefined = data.catalog;
   const veteran = data.character.level > 1;
   const pickedName = itemById(catalog, picked)?.name ?? '';
+
+  if (onAbilityTab && !unfolded) {
+    return (
+      <section
+        aria-label="시작 무기 선택"
+        className="flex items-center gap-2 rounded border border-amber-300 bg-neutral-800 px-3 py-1"
+      >
+        <p className="min-w-0 flex-1 text-sm">시작 무기를 아직 고르지 않았다.</p>
+        <button
+          type="button"
+          aria-expanded={false}
+          onClick={() => setUnfolded(true)}
+          className="min-h-11 shrink-0 rounded border border-amber-300 px-3 font-semibold"
+        >
+          펼치기
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section
