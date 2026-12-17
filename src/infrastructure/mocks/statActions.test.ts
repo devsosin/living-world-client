@@ -36,29 +36,35 @@ describe('mock stat system (design/33)', () => {
     const { world, act } = setup();
     const before = world.snapshot().character;
     expect(world.snapshot().available_actions).toContain('allocate_stat');
-    expect(act({ action_id: 'allocate_stat', target_id: 'str', amount: 2 }).status).toBe(
-      'accepted',
-    );
+    expect(act({ action_id: 'allocate_stat', target_id: 'str' }).status).toBe('accepted');
     const after = world.snapshot().character;
-    expect(after.unspent_points).toBe(1);
-    expect(after.base_stats?.find((s) => s.id === 'str')).toMatchObject({ allocated: 2 });
-    expect(after.stats.attack).toBe(before.stats.attack + 2);
-    expect(world.events.at(-1)).toMatchObject({
+    expect(after.unspent_points).toBe(2);
+    expect(after.base_stats?.find((s) => s.id === 'str')).toMatchObject({ allocated: 1 });
+    expect(after.stats.attack).toBe(before.stats.attack + 1);
+    const event = world.events.at(-1);
+    expect(event).toMatchObject({
       kind: 'stat_allocated',
-      payload: { stat: 'str', amount: 2, total: 14, unspent_points: 1 },
+      payload: { stat: 'str', unspent_points: 2 },
     });
+    expect(event?.payload).not.toHaveProperty('amount');
+    const attack = before.attributes?.find((a) => a.id === 'attack')?.value ?? 0;
+    expect(event && 'changes' in event.payload ? event.payload.changes : []).toEqual([
+      { id: 'attack', before: attack, after: attack + 1 },
+    ]);
   });
 
-  it('refuses unknown stats, too many points, zero and battle', () => {
+  it('refuses unknown stats, an amount other than 1, no points and battle', () => {
     const { world, act } = setup();
     expect(act({ action_id: 'allocate_stat', target_id: 'luck' })).toMatchObject({
-      code: 'INVALID_ACTION',
+      code: 'TARGET_NOT_FOUND',
     });
-    expect(act({ action_id: 'allocate_stat', target_id: 'str', amount: 4 })).toMatchObject({
-      code: 'NO_UNSPENT_POINTS',
-    });
-    expect(act({ action_id: 'allocate_stat', target_id: 'str', amount: 0 })).toMatchObject({
-      code: 'INVALID_ACTION',
+    for (const amount of [0, 2, 4]) {
+      expect(act({ action_id: 'allocate_stat', target_id: 'str', amount })).toMatchObject({
+        code: 'INVALID_ACTION',
+      });
+    }
+    expect(act({ action_id: 'allocate_stat', target_id: 'str', amount: 1 })).toMatchObject({
+      status: 'accepted',
     });
     world['ctx'].state.encounter = { kind: 'monster' } as never;
     expect(act({ action_id: 'allocate_stat', target_id: 'str' })).toMatchObject({
@@ -69,8 +75,11 @@ describe('mock stat system (design/33)', () => {
 
   it('offers nothing to allocate once the points are spent', () => {
     const { world, act } = setup();
-    act({ action_id: 'allocate_stat', target_id: 'vit', amount: 3 });
+    for (let i = 0; i < 3; i += 1) act({ action_id: 'allocate_stat', target_id: 'vit' });
     expect(world.snapshot().available_actions).not.toContain('allocate_stat');
+    expect(act({ action_id: 'allocate_stat', target_id: 'vit' })).toMatchObject({
+      code: 'NO_UNSPENT_POINTS',
+    });
   });
 
   it('several levels at once give one event and stop at the cap of 999', () => {
@@ -80,7 +89,7 @@ describe('mock stat system (design/33)', () => {
     expect([c.level, c.unspent_points]).toEqual([34, 33]);
     expect(world.events.at(-1)).toMatchObject({
       kind: 'stat_points_gained',
-      payload: { amount: 30, from_level: 4, to_level: 34 },
+      payload: { points: 30, unspent_points: 33 },
     });
     expect(world.gainLevels(5000)).toBe(true);
     const top = world.snapshot().character;
@@ -93,7 +102,14 @@ describe('mock stat system (design/33)', () => {
     act({ action_id: 'allocate_stat', target_id: 'agi' });
     world.gainLevels(2);
     const snap = decodeSnapshot(JSON.parse(JSON.stringify(world.snapshot())));
-    expect(snap.character.attributes?.length).toBeGreaterThan(5);
+    expect(snap.character.attributes?.map((a) => a.id)).toEqual([
+      'max_hp',
+      'max_mp',
+      'attack',
+      'defense',
+      'accuracy',
+      'evasion',
+    ]);
     for (const e of world.events.slice(-2)) {
       expect(decodeEvent(JSON.parse(JSON.stringify(e)))).not.toBeNull();
     }
@@ -122,15 +138,6 @@ describe('snapshot decoder: stats', () => {
     expect(c.base_stats).toHaveLength(4);
     expect(c.training).toEqual([]);
     expect(c.passives).toBeUndefined();
-  });
-
-  it('reads a `stats` list as the base stats and rebuilds the legacy object from effective_stats', () => {
-    const body = base();
-    body.character.stats = body.character.base_stats;
-    delete body.character.base_stats;
-    const c = decodeSnapshot(body).character;
-    expect(c.base_stats?.map((s) => s.id)).toEqual(['str', 'vit', 'agi', 'int']);
-    expect(c.stats.attack).toBe(body.character.effective_stats.attack);
   });
 
   it('rejects a non-list', () => {
