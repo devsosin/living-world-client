@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ERROR_STATUS } from '@/domain/actions';
 import type { Unit } from '@/domain/army';
-import { jobView, oddsText } from '@/domain/jobView';
+import { jobView } from '@/domain/jobView';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { decodeEvent } from '@/infrastructure/realtime/decode';
@@ -121,7 +121,7 @@ describe('promotion on the army card', () => {
   });
 });
 
-describe('tavern: odds before, reveal after (owner decision 2026-12-17)', () => {
+describe('tavern: nothing before, reveal after (owner decision 2026-12-17)', () => {
   beforeEach(() => {
     mockWorld.reset();
     mockWorld.setProgress(4, 500);
@@ -134,27 +134,23 @@ describe('tavern: odds before, reveal after (owner decision 2026-12-17)', () => 
     return { queryClient, ...render(<TavernBody data={data} />, { wrapper: Wrapper }) };
   }
 
-  it('shows the odds table and never a candidate rarity or job, even if the server sends them', () => {
-    const data: WorldSnapshot = {
+  it('shows no odds and no candidate rarity or job, even if an older server sends them', () => {
+    open({
       ...mockWorld.snapshot(),
-      tavern: {
-        ...(tavernView as unknown as NonNullable<WorldSnapshot['tavern']>),
-        rarity_odds: mockWorld.snapshot().tavern!.rarity_odds,
-      },
-    };
-    open(data);
-    const odds = screen.getByRole('region', { name: '희귀도 확률' });
-    expect(odds).toHaveTextContent('일반 75%');
-    expect(odds).toHaveTextContent('전설 0.5%');
+      tavern: tavernView as unknown as NonNullable<WorldSnapshot['tavern']>,
+    });
+    expect(screen.queryByRole('region', { name: /확률/ })).toBeNull();
+    expect(screen.queryByText(/%/)).toBeNull();
     const row = screen.getAllByRole('listitem').find((li) => li.textContent?.includes('약탈병'))!;
     expect(row).not.toHaveTextContent(/희귀|영웅|전설|검사/);
-    expect(oddsText({ rarity: 'epic', permille: 45 })).toBe('영웅 4.5%');
   });
 
-  it('hides the table when the server sends no odds', () => {
+  it('a candidate without stats (new server) renders name, fee and wage', () => {
     const snap = mockWorld.snapshot();
-    open({ ...snap, tavern: { ...snap.tavern!, rarity_odds: undefined } });
-    expect(screen.queryByRole('region', { name: '희귀도 확률' })).toBeNull();
+    open(snap);
+    for (const c of snap.tavern!.candidates) expect(c).not.toHaveProperty('stats');
+    expect(screen.getAllByText('방패병').length).toBeGreaterThan(0);
+    expect(screen.queryByText(/HP \d/)).toBeNull();
   });
 
   it('after a confirmed hire the new unit is revealed with rarity and job', async () => {

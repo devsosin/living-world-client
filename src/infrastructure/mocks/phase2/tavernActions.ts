@@ -1,3 +1,4 @@
+import type { Stats } from '@/domain/stats';
 import type { ErrorCode } from '@/domain/actions';
 import type { Unit } from '@/domain/army';
 import type { RecruitBlock, Tavern, TavernCandidate } from '@/domain/places';
@@ -8,7 +9,7 @@ import { withJob } from '../unitJobs';
 import { withUnitSheet } from '../unitStats';
 import { atShop } from './shopActions';
 
-type Preset = Omit<TavernCandidate, 'blocked'>;
+type Preset = Omit<TavernCandidate, 'blocked' | 'stats'> & { stats: Stats };
 
 const PRESETS: Preset[] = [
   {
@@ -43,16 +44,12 @@ function blockOf(state: WorldState, p: Preset): RecruitBlock | undefined {
 export function tavernView(state: WorldState): Tavern {
   return {
     tavern_id: 'gate_tavern',
-    // Overall odds only: a candidate's own rarity and job stay hidden until the hire (gacha feel).
-    rarity_odds: [
-      { rarity: 'common', permille: 750 },
-      { rarity: 'rare', permille: 200 },
-      { rarity: 'epic', permille: 45 },
-      { rarity: 'legendary', permille: 5 },
-    ],
     candidates: PRESETS.map((p) => {
       const blocked = blockOf(state, p);
-      return { ...structuredClone(p), ...(blocked ? { blocked } : {}) };
+      // Like the server: no stats, rarity, job or odds before the hire (they roll on the server at the hire).
+      const { stats: _hidden, ...visible } = structuredClone(p);
+      void _hidden;
+      return { ...visible, ...(blocked ? { blocked } : {}) };
     }),
   };
 }

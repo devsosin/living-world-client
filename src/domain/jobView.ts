@@ -1,7 +1,5 @@
 import type { Unit, UnitJob } from './army';
 import { formatCount } from './numberFormat';
-import type { RarityOdds } from './places';
-import { unitRarityLabel } from './unitStatView';
 
 export interface PromotionView {
   toName: string;
@@ -60,10 +58,4 @@ export function jobView(unit: Pick<Unit, 'job'>): JobView | null {
         }
       : null,
   };
-}
-
-/** "일반 75% · 희귀 20% · 영웅 4.5% · 전설 0.5%": permille to percent, a whole percent drops the decimal. */
-export function oddsText(o: RarityOdds): string {
-  const pct = o.permille / 10;
-  return `${unitRarityLabel(o.rarity)} ${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`;
 }

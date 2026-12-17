@@ -79,7 +79,8 @@ export type RecruitBlock = 'level_too_low' | 'squad_full' | 'not_enough_gold';
 export interface TavernCandidate {
   id: string;
   name: string;
-  stats: Stats;
+  /** Placeholder values; the server no longer sends them (owner 2026-12-17 12:22), so nothing may depend on them. */
+  stats?: Stats;
   /** Daily wage once hired. */
   wage: number;
   signing_fee: number;
@@ -88,22 +89,14 @@ export interface TavernCandidate {
   blocked?: RecruitBlock;
 }
 
-/** Chance of one rarity when a mercenary is hired, in 1/1000 (all four sum to 1000). */
-export interface RarityOdds {
-  rarity: string;
-  permille: number;
-}
-
 /**
  * Only while standing at a settlement with a tavern. A candidate's rarity and job are NOT shown
- * before hiring (owner decision 2026-12-17: gacha feel), so they are not typed here even where an
- * older server still sends them.
+ * before hiring (owner decision 2026-12-17: gacha feel) and neither are any odds: the roll lives on
+ * the server only, so neither is typed here.
  */
 export interface Tavern {
   tavern_id: string;
   candidates: TavernCandidate[];
-  /** Overall rarity odds of a hire; absent on servers that do not send them (the table then stays hidden). */
-  rarity_odds?: RarityOdds[];
 }
 
 /** `attempt` tries to disarm it, `ignore` walks past (server: design/22). */
