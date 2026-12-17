@@ -71,6 +71,7 @@ tests/e2e/           # Playwright
 - 콘솔의 `window.__mock` 으로 개발용 지름길을 부릅니다: `gainLevels(n)`, `growTamed(n)`, `winBattle()`, `setProgress(level, gold)`, `setSupplies(gold, food)`, `startBattle()`(목 전투 재생), `world`(`MockWorld` 전체: `discoverSkill`, `settleUpkeep` 등).
 - 폰 화면 확인: 브라우저 뷰포트를 390x844 로 두고 `pnpm dev:mock` 주소를 엽니다.
 - 새로고침하면 목 월드가 처음 상태로 돌아갑니다.
+- 스탯 배분 화면 확인: `__mock.gainLevels(3)` 한 번이면 스탯 포인트 알림과 능력 화면의 배분이 열립니다. 서버 e2e 스택에서는 같은 일에 사냥으로 경험치 280 가량(약 4분)이 필요합니다. 서버에 e2e 전용 지급 수단이 생기면(devsosin/living-world-server#473) `stats-allocation.spec.ts` 의 사냥 반복을 그 호출로 바꿉니다. 그 수단은 e2e 환경변수가 있을 때만 열려야 하며, 클라이언트에는 운영에서 닿는 경로를 만들지 않습니다.
 
 ## 자산 가져오기
 
