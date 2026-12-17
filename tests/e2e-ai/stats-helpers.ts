@@ -8,18 +8,7 @@ export interface CharLite {
   unspent_points?: number;
   base_stats?: Array<{ id: string; total: number }>;
   attributes?: Array<{ id: string; value: number }>;
-  training?: Array<{
-    stat: string;
-    progress: number;
-    next_at: number;
-    gained: number;
-    cap: number;
-    daily_left: number;
-  }>;
 }
-
-export const baseStatLabel = (id: string) =>
-  ({ str: '힘', vit: '체력', agi: '민첩', int: '지능' })[id as 'str'] ?? id;
 
 export const character = async (page: Page) =>
   ((await serverSnapshot(page)) as unknown as { character: CharLite }).character;

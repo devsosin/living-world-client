@@ -1,18 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
-  baseStatLabel,
   character as characterOf,
   chooseSwordIfOffered,
-  type CharLite,
   openAbilities as openAbilitiesOf,
   shotTo,
 } from './stats-helpers';
 
 /**
- * 스탯·수련 on the server's e2e stack (design/33, #273). One serial story against one world:
- * the derived values (치명타 · 이동 속도 · 공격 속도) are listed with their makeup, the training bar fills
- * to +1 through the dummy, a level-up leaves a stat point that is allocated after the server's preview.
- * Runs before phase3.spec.ts (file order): the dummy needs the settlement the character starts in.
+ * 스탯 on the server's e2e stack (design/33, #273). One serial story against one world:
+ * the derived values (치명타 · 이동 속도 · 공격 속도) are listed with their makeup (training: training-ground.spec.ts).
+ * Runs before phase3.spec.ts (file order).
  * Every wait polls what the server confirmed; the client computes nothing.
  */
 test.describe.configure({ mode: 'serial' });
@@ -59,61 +56,4 @@ test('능력치: 치명타·이동 속도·공격 속도가 서버 값 그대로
     await row.click();
   }
   await shot('attributes');
-});
-
-test('수련: 자동 수련을 켜면 막대가 차고, 가득 차면 서버가 스탯을 +1 한다', async () => {
-  test.setTimeout(360_000);
-  const sheet = await openAbilities();
-  const training = sheet.getByRole('region', { name: '수련' });
-  await expect(training).toBeVisible();
-  const before = await character();
-  const stat =
-    (before.training ?? []).find((t) => t.cap > t.gained && t.stat === 'str') ??
-    (before.training ?? []).find((t) => t.cap > t.gained);
-  expect(stat, 'a stat that can still gain from training').toBeTruthy();
-  const id = stat!.stat;
-  const total = (c: CharLite) => c.base_stats?.find((s) => s.id === id)?.total ?? 0;
-  const baseTotal = total(before);
-  const gained0 = stat!.gained;
-  const start = training.getByRole('button', { name: '자동 수련 시작' });
-  await expect(start).toBeEnabled();
-  await shot('training-start');
-  // The server runs the training (start_training; no 409, no retries): wait until it confirms +1. Stamina, the daily
-  // limit and the stop reasons are the server's; when it stops (stamina) the next poll starts it again.
-  await start.click();
-  await expect(training.getByRole('status', { name: '자동 수련 요약' })).toContainText(
-    '자동 수련 중',
-  );
-  const row = training
-    .getByRole('list', { name: '수련 진행' })
-    .getByRole('listitem')
-    .filter({ hasText: baseStatLabel(id) });
-  const gainedNow = async () =>
-    (await character()).training?.find((t) => t.stat === id)?.gained ?? 0;
-  await expect
-    .poll(
-      async () => {
-        if ((await gainedNow()) > gained0) return true;
-        // the server stops the training when the stamina is out (or at a cap): start it again once it is on offer
-        if (await start.isEnabled()) await start.click();
-        return false;
-      },
-      { timeout: 330_000, intervals: [600] },
-    )
-    .toBe(true);
-  const stop = training.getByRole('button', { name: '자동 수련 멈추기' });
-  if (await stop.isVisible()) await stop.click();
-  const after = await character();
-  expect(total(after)).toBe(baseTotal + 1);
-  // the bar and the counter in the panel show what the server confirmed
-  await expect(row).toContainText('수련 +1 /');
-  // the sheet shows the server's number, not a client guess
-  await expect(
-    sheet
-      .getByRole('list', { name: '스탯' })
-      .getByRole('listitem')
-      .filter({ hasText: new RegExp(`${String(total(after))}`) })
-      .first(),
-  ).toBeVisible();
-  await shot('training-plus-one');
 });
