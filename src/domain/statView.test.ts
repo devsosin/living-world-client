@@ -3,6 +3,7 @@ import {
   pointsJumpText,
   partLabel,
   partValueText,
+  knownAttributes,
   statComposition,
 } from './statView';
 
@@ -10,9 +11,17 @@ describe('stat view rules', () => {
   it('writes values with grouping and percent units', () => {
     expect(attributeText('max_hp', 12062)).toBe('12,062');
     expect(attributeText('attack_speed', 125)).toBe('125%');
-    expect(attributeText('crit_chance', 35.7)).toBe('35.7%');
+    expect(attributeText('crit_chance', 1970)).toBe('19.7%');
+    expect(attributeText('crit_chance', 4500)).toBe('45%');
+    expect(attributeText('crit_chance', 0)).toBe('0%');
+    expect(partValueText('crit_chance', 130)).toBe('+1.3%');
     expect(partValueText('attack', -2)).toBe('-2');
     expect(partValueText('attack_speed', 6)).toBe('+6%');
+  });
+
+  it('ignores attribute ids it does not know', () => {
+    const list = [{ id: 'crit_chance' }, { id: 'luck' }, { id: 'max_hp' }];
+    expect(knownAttributes(list).map((a) => a.id)).toEqual(['crit_chance', 'max_hp']);
   });
 
   it('labels the sources without ever showing a raw id', () => {

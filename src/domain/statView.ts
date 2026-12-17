@@ -36,15 +36,39 @@ export function mainStatOf(attribute: string, weapon?: WeaponType | null): strin
 }
 
 /** Attributes shown as a percent (the rest are plain points). */
-const PERCENT = new Set(['crit_chance', 'move_speed', 'attack_speed']);
+const PERCENT = new Set(['move_speed', 'attack_speed']);
 
-/** "1,234" or "125%" (a fraction keeps one decimal, e.g. crit 9.2%). */
+/** `crit_chance` arrives in 1/100 percent points (1970 = 19.7%). */
+const HUNDREDTHS = new Set(['crit_chance']);
+
+/** Attributes the ability screen lists; ids the client does not know are ignored. */
+export const KNOWN_ATTRIBUTES: readonly string[] = [
+  'max_hp',
+  'max_mp',
+  'attack',
+  'defense',
+  'accuracy',
+  'evasion',
+  'crit_chance',
+  'move_speed',
+  'attack_speed',
+];
+
+/** Keeps only the attributes the screen knows how to write; the server may add ids later. */
+export const knownAttributes = <T extends { id: string }>(list: readonly T[]): T[] =>
+  list.filter((a) => KNOWN_ATTRIBUTES.includes(a.id));
+
+/** "1,234", "125%" or "19.7%" (crit: 1/100 %p, one decimal, a whole number drops it). */
 export function attributeText(id: string, value: number): string {
+  if (HUNDREDTHS.has(id)) {
+    const pct = Math.round(value / 10) / 10;
+    return `${Number.isInteger(pct) ? formatCount(pct) : pct.toFixed(1)}%`;
+  }
   const shown = Number.isInteger(value) ? formatCount(value) : value.toFixed(1);
   return PERCENT.has(id) ? `${shown}%` : shown;
 }
 
-/** Signed part value in the unit of its attribute: "+14", "+3%". */
+/** Signed part value in the unit of its attribute: "+14", "+3%", "+19.7%". */
 export function partValueText(attributeId: string, value: number): string {
   const body = attributeText(attributeId, Math.abs(value));
   return `${value < 0 ? '-' : '+'}${body}`;

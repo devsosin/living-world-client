@@ -52,6 +52,27 @@ describe('ability sheet (CLT-153, design/33)', () => {
     expect(screen.getByText(/공격 16 =/)).toHaveTextContent('힘 기본식 +14 + 장비 낡은 검 +2');
   });
 
+  it('lists crit, move and attack speed with their units and ignores unknown ids', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('*/api/worlds/:id/snapshot', () => {
+        const snap = mockWorld.snapshot();
+        snap.character.attributes = [
+          ...(snap.character.attributes ?? []),
+          { id: 'luck', value: 7, parts: [] },
+        ];
+        return HttpResponse.json(snap);
+      }),
+    );
+    mount();
+    await screen.findByRole('list', { name: '스탯' });
+    expect(screen.queryByText('luck')).toBeNull();
+    expect(screen.getByRole('button', { name: /^치명타 확률\s*\d+(\.\d)?%/ })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^이동 속도\s*\d+%/ }));
+    expect(screen.getByText(/이동 속도 \d+% =/)).toHaveTextContent('민첩 기본식 +');
+    expect(screen.getByRole('button', { name: /^공격 속도\s*\d+%/ })).toBeInTheDocument();
+  });
+
   it('sends nothing before the confirm, then spends the points and shows the confirmed stat', async () => {
     const user = userEvent.setup();
     mount();
