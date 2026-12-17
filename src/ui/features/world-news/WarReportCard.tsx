@@ -55,8 +55,8 @@ export function WarReportCard({ war, title, factions, regionName }: Props) {
         <span className="ml-auto shrink-0 text-xs text-neutral-400">{latest.phase}단계</span>
       </div>
       <ul aria-label="양측 전황" className="mt-1 flex flex-col gap-0.5 text-xs">
-        {latest.sides.map((s) => (
-          <SideRow key={s.faction} side={s} factions={factions} />
+        {latest.sides.map((s, i) => (
+          <SideRow key={`${i}:${s.faction}`} side={s} factions={factions} />
         ))}
       </ul>
       {first && second && (
