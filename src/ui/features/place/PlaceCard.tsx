@@ -10,9 +10,8 @@ const button =
   'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-3 text-sm hover:bg-neutral-700 disabled:opacity-50';
 
 /**
- * Place card above the play log while the character stands (CLT-99): name of place, [이동] (opens
- * the map), [쉬기], [상점], [던전 입장]. A button shows only while the server offers its action; the
- * server's refusal appears inside the card. Folds to the title row to leave room for the log.
+ * Place card above the play log while the character stands (CLT-99): name of place, [쉬기], [상점], [던전 입장]. A button shows only while the server offers its action; the
+ * server's refusal appears inside the card. Movement is not here: it is all on the map (owner decision 2026-12-17). Folds to the title row to leave room for the log.
  */
 export function PlaceCard({ className }: { className?: string }) {
   const { data, dataUpdatedAt } = useSnapshot();
@@ -25,15 +24,12 @@ export function PlaceCard({ className }: { className?: string }) {
   const { submit, pending, rejection } = useGuardedSubmit();
   const folded = useUiStore((s) => s.placeCardFolded);
   const setFolded = useUiStore((s) => s.setPlaceCardFolded);
-  const setTab = useUiStore((s) => s.setMobileTab);
-  const setRefTab = useUiStore((s) => s.setRefTab);
   const setShopOpen = useUiStore((s) => s.setShopOpen);
   const setTavernOpen = useUiStore((s) => s.setTavernOpen);
   const view = data ? placeCardView(data) : null;
   if (!view) return null;
   const entrance = view?.dungeons.find((d) => d.dungeon_id === entering);
   const hasButtons =
-    view.canMove ||
     view.canRest ||
     view.canShop ||
     view.canTavern ||
@@ -60,18 +56,6 @@ export function PlaceCard({ className }: { className?: string }) {
       </div>
       {!folded && hasButtons && (
         <div className="flex flex-wrap gap-2">
-          {view.canMove && (
-            <button
-              type="button"
-              onClick={() => {
-                setTab('map');
-                setRefTab('map');
-              }}
-              className={button}
-            >
-              이동
-            </button>
-          )}
           {view.canRest && (
             <button
               type="button"

@@ -7,7 +7,6 @@ import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { BagPanel } from './bag/BagPanel';
 import { ClassSheet } from './ClassSheet';
 import { CharacterSheetTabs } from './CharacterSheetTabs';
-import { MoveModeToggle } from './MoveModeToggle';
 import { RestStatus } from './RestStatus';
 import { SkillsPanel } from './SkillsPanel';
 import { StatusSheet } from './StatusSheet';
@@ -73,8 +72,6 @@ export function CharacterPanel() {
       </div>
       <StartingWeaponChoice />
       {rest && <RestStatus rest={rest} now={now} />}
-      {/* Phone: the status bar above every tab already shows it. */}
-      <MoveModeToggle snapshot={data} className="max-lg:hidden" />
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         <dt className="text-neutral-400">골드</dt>
         <dd>
