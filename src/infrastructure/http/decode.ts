@@ -82,51 +82,23 @@ const isTraining = (v: unknown): boolean =>
   isNum(v.cap) &&
   isNum(v.daily_left);
 
-/** Legacy six-value `Stats` read from the attribute list (when `stats` came as the new list). */
-function legacyStatsFrom(attributes: unknown): Record<string, number> {
-  const out: Record<string, number> = {
-    max_hp: 0,
-    max_mp: 0,
-    attack: 0,
-    defense: 0,
-    accuracy: 0,
-    evasion: 0,
-  };
-  if (Array.isArray(attributes)) {
-    for (const a of attributes) {
-      if (isObject(a) && typeof a.id === 'string' && isNum(a.value) && a.id in out) {
-        out[a.id] = a.value;
-      }
-    }
-  }
-  return out;
-}
-
 /**
  * design/33 character fields. Each list drops entries missing a required field one by one; an
- * absent field stays absent (older servers). The contract says the base-stat list is `stats` while
- * the legacy object stays for one version, so a `stats` array is read as `base_stats` and the
- * legacy object is rebuilt from `effective_stats` / `attributes` (server batch to confirm, #269).
+ * absent field stays absent (older servers). The server sends the base stats as `base_stats`
+ * (`stats` stays the six-value object). Unknown attribute ids are kept; the screen ignores them.
  */
 function decodeCharacterStats(c: Record<string, unknown>): Record<string, unknown> {
   const list = (v: unknown, ok: (e: unknown) => boolean, what: string) => {
     need(v === undefined || Array.isArray(v), what);
     return Array.isArray(v) ? v.filter(ok) : undefined;
   };
-  const baseSource = Array.isArray(c.stats) ? c.stats : c.base_stats;
-  const base_stats = list(baseSource, isStatEntry, 'character.base_stats');
+  const base_stats = list(c.base_stats, isStatEntry, 'character.base_stats');
   const attributes = list(c.attributes, isAttributeEntry, 'character.attributes');
   const passives = list(c.passives, isPassive, 'character.passives');
   const training = list(c.training, isTraining, 'character.training');
   need(c.unspent_points === undefined || isNum(c.unspent_points), 'character.unspent_points');
-  const stats = Array.isArray(c.stats)
-    ? isObject(c.effective_stats)
-      ? c.effective_stats
-      : legacyStatsFrom(attributes)
-    : c.stats;
   return {
     ...c,
-    stats,
     ...(base_stats ? { base_stats } : {}),
     ...(attributes ? { attributes } : {}),
     ...(passives ? { passives } : {}),

@@ -11,7 +11,7 @@ import type {
 import { baseStatLabel } from '@/domain/labels';
 import type { MockResponse } from './idempotency';
 import { itemDef } from './phase2/catalog';
-import { refreshStats } from './phase2/itemActions';
+import { effectiveStats, refreshStats } from './phase2/itemActions';
 import { accept, confirm, reject, type Ctx, type WorldState } from './worldState';
 
 /** Server cap (design/33, D-132). The mock has no snapshot field for it yet. */
@@ -28,18 +28,8 @@ const ADVENTURER: readonly { id: string; base: number; growth: number }[] = [
 /** What the seed's legacy values hold beyond the formulas (class and passive bonuses of the mock). */
 const SEED_REMAINDER: Readonly<Record<string, number>> = { max_hp: 20, max_mp: 1 };
 
-/** Attributes the mock lists, in screen order. */
-const ATTRIBUTE_IDS = [
-  'max_hp',
-  'max_mp',
-  'attack',
-  'defense',
-  'accuracy',
-  'evasion',
-  'crit_chance',
-  'move_speed',
-  'attack_speed',
-] as const;
+/** Attributes the server lists today (crit, speeds follow with the battle work); the screen ignores unknown ids. */
+const ATTRIBUTE_IDS = ['max_hp', 'max_mp', 'attack', 'defense', 'accuracy', 'evasion'] as const;
 
 const weaponOf = (c: Character) => {
   const id = c.equipment?.weapon;
@@ -107,9 +97,6 @@ export function attributesView(c: Character, effective: Stats): AttributeEntry[]
       const gear = effective[key] - c.stats[key];
       if (gear) parts.push({ source: 'gear', ref: c.equipment?.weapon ?? 'gear', value: gear });
     }
-    if (id === 'attack_speed' && w === 'sword') {
-      parts.push({ source: 'mastery', ref: 'weapon_sword', value: 0 });
-    }
     const sum = parts.reduce((a, p) => a + p.value, 0);
     const cap = ATTRIBUTE_CAPS[id];
     return { id, value: cap === undefined ? sum : Math.min(cap, sum), parts };
@@ -121,7 +108,10 @@ function reclamp(c: Character): void {
   refreshStats(c);
 }
 
-/** `allocate_stat`: instant and final. Refused in battle, without points, or for a stat that is not listed. */
+/**
+ * `allocate_stat`: one point, instant and final. Like the server: unknown stat `TARGET_NOT_FOUND`,
+ * an `amount` other than 1 `INVALID_ACTION`, battle `IN_BATTLE`, no points `NO_UNSPENT_POINTS`.
+ */
 export function allocateStat(
   { state }: Ctx,
   statId: string | undefined,
@@ -129,30 +119,30 @@ export function allocateStat(
 ): MockResponse {
   const c = state.character;
   const entry = c.base_stats?.find((s) => s.id === statId);
-  const count = amount ?? 1;
-  if (!entry || !Number.isInteger(count) || count < 1) {
-    return reject(state, 'INVALID_ACTION', '그런 스탯은 없습니다.');
+  if (!entry) return reject(state, 'TARGET_NOT_FOUND', '그런 스탯은 없습니다.');
+  if (amount !== undefined && amount !== 1) {
+    return reject(state, 'INVALID_ACTION', '스탯은 한 번에 1포인트씩 올립니다.');
   }
-  if (state.encounter) return reject(state, 'IN_BATTLE', '전투 중에는 스탯을 올릴 수 없습니다.');
-  if ((c.unspent_points ?? 0) < count) {
-    return reject(state, 'NO_UNSPENT_POINTS', '쓸 수 있는 포인트가 모자랍니다.');
+  if (state.encounter) return reject(state, 'IN_BATTLE', '전투 중에는 월드 행동을 할 수 없다');
+  if ((c.unspent_points ?? 0) < 1) {
+    return reject(state, 'NO_UNSPENT_POINTS', '배분할 스탯 포인트가 모자라다');
   }
-  entry.allocated += count;
-  c.unspent_points = (c.unspent_points ?? 0) - count;
+  const before = attributesView(c, effectiveStats(c));
+  entry.allocated += 1;
+  c.unspent_points = (c.unspent_points ?? 0) - 1;
   recomputeTotals(c);
   reclamp(c);
+  const changes = attributesView(c, effectiveStats(c)).flatMap((a) => {
+    const was = before.find((x) => x.id === a.id)?.value;
+    return was === undefined || was === a.value ? [] : [{ id: a.id, before: was, after: a.value }];
+  });
   confirm(
     state,
     {
       kind: 'stat_allocated',
-      payload: {
-        stat: entry.id,
-        amount: count,
-        total: entry.total,
-        unspent_points: c.unspent_points,
-      },
+      payload: { stat: entry.id, unspent_points: c.unspent_points, changes },
     },
-    `${baseStatLabel(entry.id)}에 포인트 ${count}개를 썼다.`,
+    `${baseStatLabel(entry.id)} +1. 되돌릴 수 없다.`,
   );
   return accept(state, null, 0);
 }
@@ -180,10 +170,8 @@ export function gainLevels(state: WorldState, levels: number): boolean {
     {
       kind: 'stat_points_gained',
       payload: {
-        amount: gained,
+        points: gained,
         unspent_points: c.unspent_points,
-        from_level: from,
-        to_level: c.level,
       },
     },
     gained === 1
