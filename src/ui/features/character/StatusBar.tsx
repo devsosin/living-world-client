@@ -1,4 +1,5 @@
 import { positionLabel } from '@/domain/characterView';
+import { formatCount } from '@/domain/numberFormat';
 import { shownVitals } from '@/domain/rest';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -24,8 +25,11 @@ export function StatusBar({ className }: { className?: string }) {
             {positionLabel(data.character.position, data.map)}
           </span>
           <span aria-label="HP" className="whitespace-nowrap tabular-nums">
-            HP {shownVitals(data.character, data.rest, data.clock.game_time_seconds, now).hp}/
-            {data.character.stats.max_hp}
+            HP{' '}
+            {formatCount(
+              shownVitals(data.character, data.rest, data.clock.game_time_seconds, now).hp,
+            )}
+            /{formatCount(data.character.stats.max_hp)}
           </span>
           {data.character.stamina && (
             <span aria-label="스태미나" className="whitespace-nowrap tabular-nums">

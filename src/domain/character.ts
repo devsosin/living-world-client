@@ -61,6 +61,11 @@ export interface Character {
   job: Job;
   level: number;
   exp: number;
+  /** Highest level the server allows (999, D-132); absent on older servers: no cap is assumed. */
+  level_cap?: number;
+  /** Total exp at which the current level began / the next one begins (`null` at the cap). Absent: no exp bar. */
+  exp_level_start?: number;
+  exp_next_level?: number | null;
   hp: number;
   mp: number;
   stats: Stats;

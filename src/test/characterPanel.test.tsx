@@ -41,6 +41,21 @@ describe('CharacterPanel', () => {
     expect(screen.getByText(/부대원이 없습니다/)).toBeInTheDocument();
   });
 
+  it('draws the exp bar from the server thresholds and the level with grouping (CLT-159)', async () => {
+    const { queryClient } = setup();
+    await screen.findByRole('heading', { name: '레온' });
+    // Lv.4: exp 520 inside [450, 800).
+    expect(screen.getByRole('meter', { name: '경험치 70 / 350' })).toHaveAttribute(
+      'aria-valuenow',
+      '70',
+    );
+    mockWorld.gainLevels(5000);
+    await refetch(queryClient);
+    expect(await screen.findByText(/Lv\.999 모험가/)).toBeInTheDocument();
+    expect(screen.queryByText(/최고/)).toBeNull();
+    expect(screen.queryByRole('meter', { name: /경험치/ })).toBeNull();
+  });
+
   it('updates after a confirmed move: status and location change', async () => {
     const { queryClient } = setup();
     await screen.findByRole('heading', { name: '레온' });

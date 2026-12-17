@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatCount, formatSigned } from '@/domain/numberFormat';
 import { statLabel } from '@/domain/labels';
 import type { Stats } from '@/domain/stats';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
@@ -30,11 +31,11 @@ export function StatusSheet() {
             <div key={k} className="flex flex-col">
               <dt className="text-xs text-neutral-400">{statLabel(k)}</dt>
               <dd className="tabular-nums">
-                {effective[k]}
+                {formatCount(effective[k])}
                 {extra !== 0 && (
                   <span className={extra > 0 ? 'text-emerald-300' : 'text-red-300'}>
                     {' '}
-                    ({extra > 0 ? `+${extra}` : extra})
+                    ({formatSigned(extra)})
                   </span>
                 )}
               </dd>

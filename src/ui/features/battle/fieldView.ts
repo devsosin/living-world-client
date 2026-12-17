@@ -1,6 +1,6 @@
 import {
   BattleFocus,
-  FLEE_ZONE_WIDTH,
+  fleeZoneWidth,
   MAX_CROWD_POPS,
   MAX_SKILL_BUBBLES,
   pickTop,
@@ -204,7 +204,7 @@ export function buildBattleView(
   return {
     width: start.map.width,
     height: start.map.height,
-    fleeZoneWidth: FLEE_ZONE_WIDTH,
+    fleeZoneWidth: fleeZoneWidth(start),
     ...(typeof start.setting?.terrain === 'string' ? { terrain: start.setting.terrain } : {}),
     units: units.sort(drawOrder),
     flash: tameFlash(attempts, previous, current, labels),

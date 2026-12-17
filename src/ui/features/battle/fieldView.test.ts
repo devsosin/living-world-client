@@ -76,6 +76,11 @@ describe('buildBattleView', () => {
     expect([view.width, view.height, view.fleeZoneWidth]).toEqual([24, 16, 1.5]);
   });
 
+  it('draws the flee band the server names, else the 1.5 edge band', () => {
+    const wide = buildBattleView({ ...start, flee_zone_width: 0.5 }, null, cur, 1, []);
+    expect(wide.fleeZoneWidth).toBe(0.5);
+  });
+
   it('flashes a tame attempt at the target, also after the target left the frame', () => {
     const attempt = { tick: 2, unit: 1, target: 2, success: true };
     const gone = frame(2, [unit(1, 5, 60)]);

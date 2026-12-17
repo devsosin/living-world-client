@@ -1,6 +1,7 @@
 import type { UnitGrowthRow } from '@/domain/battle';
 import type { Unit } from '@/domain/army';
 import type { UnitSkillDef } from '@/domain/skills';
+import { formatCount } from '@/domain/numberFormat';
 import { skillName, statLabel } from '@/domain/labels';
 
 interface Props {
@@ -35,11 +36,11 @@ export function GrowthSummary({ rows, army, unitSkills = [] }: Props) {
                       상한이라 경험치를 얻지 못함 (주인의 레벨이 필요)
                     </li>
                   ) : (
-                    <li>경험치 +{r.xp.amount}</li>
+                    <li>경험치 +{formatCount(r.xp.amount)}</li>
                   ))}
                 {r.levelUp && (
                   <li className="text-amber-300">
-                    레벨 업! Lv {r.levelUp.from} → Lv {r.levelUp.to}
+                    레벨 업! Lv {formatCount(r.levelUp.from)} → Lv {formatCount(r.levelUp.to)}
                     <span className="block text-xs text-neutral-400">{stats}</span>
                   </li>
                 )}
