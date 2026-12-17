@@ -1,3 +1,4 @@
+import { maxVitals } from './character';
 import { eventTag } from './eventLog';
 import type { WorldEvent } from './events';
 import {
@@ -44,6 +45,21 @@ describe('restedValue / shownVitals', () => {
     const c = { hp: 12, mp: 5, stats: { max_hp: 70, max_mp: 22 } } as never;
     expect(shownVitals(c, null, 20000, 30000)).toEqual({ hp: 12, mp: 5 });
     expect(shownVitals(c, rest, 20000, 20600)).toEqual({ hp: 41, mp: 13 });
+  });
+
+  it('fills up to the effective max (gear and passives), not the base stats (#312)', () => {
+    const c = {
+      hp: 40,
+      mp: 5,
+      stats: { max_hp: 100, max_mp: 20 },
+      effective_stats: { max_hp: 140, max_mp: 30 },
+    } as never;
+    expect(maxVitals(c)).toEqual({ max_hp: 140, max_mp: 30 });
+    expect(maxVitals({ stats: { max_hp: 100, max_mp: 20 } } as never)).toEqual({
+      max_hp: 100,
+      max_mp: 20,
+    });
+    expect(shownVitals(c, rest, 20000, 21200)).toEqual({ hp: 140, mp: 30 });
   });
 });
 

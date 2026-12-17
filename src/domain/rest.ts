@@ -1,4 +1,4 @@
-import type { Character } from './character';
+import { maxVitals, type Character } from './character';
 import type { MapPoint, GameMap } from './map';
 import type { MoveMode } from './path';
 import type { GameSeconds, LocationId } from './types';
@@ -81,15 +81,16 @@ export function restedValue(
 
 /** HP/MP to draw: interpolated while resting, the snapshot's own values otherwise. */
 export function shownVitals(
-  c: Pick<Character, 'hp' | 'mp' | 'stats'>,
+  c: Pick<Character, 'hp' | 'mp' | 'stats' | 'effective_stats'>,
   rest: Rest | null | undefined,
   from: GameSeconds,
   now: GameSeconds,
 ): { hp: number; mp: number } {
   if (!rest) return { hp: c.hp, mp: c.mp };
+  const max = maxVitals(c);
   return {
-    hp: restedValue(c.hp, c.stats.max_hp, from, rest.full_at_seconds, now),
-    mp: restedValue(c.mp, c.stats.max_mp, from, rest.full_at_seconds, now),
+    hp: restedValue(c.hp, max.max_hp, from, rest.full_at_seconds, now),
+    mp: restedValue(c.mp, max.max_mp, from, rest.full_at_seconds, now),
   };
 }
 

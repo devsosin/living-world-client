@@ -100,3 +100,15 @@ export interface Character {
   /** 수련. */
   training?: TrainingEntry[];
 }
+
+/**
+ * Max HP/MP the server fills the bars up to: `effective_stats` (gear and passives applied) when the
+ * snapshot has them, else the base `stats`. Using base `stats` alone shows "HP 114/110".
+ */
+export function maxVitals(c: Pick<Character, 'stats' | 'effective_stats'>): {
+  max_hp: number;
+  max_mp: number;
+} {
+  const s = c.effective_stats ?? c.stats;
+  return { max_hp: s.max_hp, max_mp: s.max_mp };
+}

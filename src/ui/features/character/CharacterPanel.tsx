@@ -1,3 +1,4 @@
+import { maxVitals } from '@/domain/character';
 import { JobIcon } from '@/ui/common/JobIcon';
 import { characterStatus, positionLabel } from '@/domain/characterView';
 import { jobLabel } from '@/domain/labels';
@@ -72,8 +73,8 @@ export function CharacterPanel() {
             valueWidth="w-28"
           />
         )}
-        <StatMeter label="HP" value={vitals.hp} max={c.stats.max_hp} barClass="bg-red-500" />
-        <StatMeter label="MP" value={vitals.mp} max={c.stats.max_mp} barClass="bg-blue-500" />
+        <StatMeter label="HP" value={vitals.hp} max={maxVitals(c).max_hp} barClass="bg-red-500" />
+        <StatMeter label="MP" value={vitals.mp} max={maxVitals(c).max_mp} barClass="bg-blue-500" />
         {c.stamina && (
           <StatMeter
             label="스태"
