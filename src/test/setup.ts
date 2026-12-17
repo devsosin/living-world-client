@@ -29,7 +29,7 @@ afterEach(async () => {
   server.resetHandlers();
   mockWorld.reset();
   mockBattles.clear();
-  battleStore.getState().clear();
+  battleStore.getState().reset();
   uiStore.setState(uiStore.getInitialState());
 });
 afterAll(async () => {

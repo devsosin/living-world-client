@@ -189,4 +189,46 @@ describe('battle_delta in the store', () => {
     expect(s().current?.tick).toBe(12);
     expect(s().current?.units[1]!.hp).toBe(30);
   });
+
+  // CLT #311: after the result dialog's confirm the battle screen stayed (real-server e2e, ~5 of 40 runs). The server
+  // answers a reconnect with the current battle's snapshot, and one for the battle that just ended re-opened it.
+  describe('after the result was dismissed (#311)', () => {
+    function dismissed() {
+      const t = setup();
+      t.s().startBattle(start);
+      t.s().receive(msg(frame(1)));
+      t.s().endBattle(end);
+      t.s().clear();
+      return t;
+    }
+
+    it('a late snapshot of the dismissed battle does not bring the battle screen back', () => {
+      const { s } = dismissed();
+      s().receive(snapshot12);
+      expect(s().phase).toBe('idle');
+      expect(s().start).toBeNull();
+    });
+
+    it('a late frame of the dismissed battle is still dropped', () => {
+      const { s } = dismissed();
+      s().receive(msg(frame(13)));
+      expect(s().phase).toBe('idle');
+    });
+
+    it('the next battle (another id) opens, and a stale snapshot of the old one stays out', () => {
+      const { s } = dismissed();
+      s().startBattle({ ...start, battle_id: 8 });
+      expect(s().phase).toBe('active');
+      s().receive(snapshot12);
+      expect(s().start?.battle_id).toBe(8);
+    });
+
+    it('a battle_started event for the same id opens it (a reset world reuses ids) and its snapshots work', () => {
+      const { s } = dismissed();
+      s().startBattle(start);
+      expect(s().phase).toBe('active');
+      s().receive(snapshot12);
+      expect(s().current?.tick).toBe(12);
+    });
+  });
 });

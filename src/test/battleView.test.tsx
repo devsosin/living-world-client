@@ -174,7 +174,7 @@ describe('battle view', () => {
   });
 });
 
-afterEach(() => battleStore.getState().clear());
+afterEach(() => battleStore.getState().reset());
 
 describe('battle view: no raw ids', () => {
   it('names skills in the HUD cooldowns and buttons', () => {

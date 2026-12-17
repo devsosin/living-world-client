@@ -28,6 +28,11 @@ export interface BattleData {
    * replayed, so attempts in skipped ticks are not here; the `end.tamed` list is authoritative.
    */
   tameAttempts: TameAttempt[];
+  /**
+   * The battle whose result the player dismissed. The server answers a (re)connect with the current battle's
+   * snapshot, and one for a battle that just ended must not bring its screen back (#311).
+   */
+  closedId: number | null;
 }
 
 export const IDLE: BattleData = {
@@ -39,12 +44,19 @@ export const IDLE: BattleData = {
   frames: [],
   end: null,
   tameAttempts: [],
+  closedId: null,
 };
 
 /** `battle_started` (a world event). The same battle again (replay after resume) changes nothing. */
 export function begin(data: BattleData, start: BattleStartInfo): BattleData {
   if (data.phase !== 'idle' && data.start?.battle_id === start.battle_id) return data;
-  return { ...IDLE, phase: 'active', start };
+  // `battle_started` is the authority (deduplicated by seq), so it reopens even an id that was closed (a reset world reuses ids).
+  return {
+    ...IDLE,
+    phase: 'active',
+    start,
+    closedId: data.closedId === start.battle_id ? null : data.closedId,
+  };
 }
 
 /**
@@ -77,7 +89,7 @@ export function applySnapshot(
   frame: BattleFrame,
   now: number,
 ): BattleData {
-  if (data.end?.battle_id === start.battle_id) return data;
+  if (data.end?.battle_id === start.battle_id || data.closedId === start.battle_id) return data;
   const same = data.phase === 'active' && data.start?.battle_id === start.battle_id;
   if (same && data.current && frame.tick < data.current.tick) return data;
   return {
@@ -88,6 +100,7 @@ export function applySnapshot(
     receivedAt: now,
     frames: [{ frame, at: now }],
     tameAttempts: tameAttemptsOf(frame),
+    closedId: data.closedId,
   };
 }
 
