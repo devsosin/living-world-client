@@ -1,6 +1,6 @@
 import {
   attributeText,
-  levelJumpText,
+  pointsJumpText,
   partLabel,
   partValueText,
   statComposition,
@@ -26,11 +26,11 @@ describe('stat view rules', () => {
     );
   });
 
-  it('describes a stat and a level jump', () => {
+  it('describes a stat and a points jump', () => {
     expect(
       statComposition({ id: 'str', total: 9, base: 6, growth: 2, allocated: 0, trained: 1 }),
     ).toBe('직업 6 · 성장 +2 · 수련 +1');
-    expect(levelJumpText(4, 5)).toBeNull();
-    expect(levelJumpText(1, 1000)).toBe('레벨 1 → 1,000 (+999)');
+    expect(pointsJumpText(1)).toBeNull();
+    expect(pointsJumpText(30)).toBe('한 번에 +30');
   });
 });

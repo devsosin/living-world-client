@@ -1,6 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { WorldEvent } from '@/domain/events';
+import { http, HttpResponse } from 'msw';
+import { server } from '@/infrastructure/mocks/server';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { uiStore } from '@/state/uiStore';
 import { createWrapper } from '@/test/queryWrapper';
@@ -102,6 +104,42 @@ describe('ability sheet (CLT-153, design/33)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('전투 중');
   });
 
+  it('shows the effect the server computed, not a client formula', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/worlds/:worldId/allocation_preview', () =>
+        HttpResponse.json({
+          unspent_points: 3,
+          state_version: 1,
+          stats: [{ stat: 'str', attributes: [{ id: 'attack', before: 100, after: 107 }] }],
+        }),
+      ),
+    );
+    mount();
+    await screen.findByRole('list', { name: '스탯' });
+    await user.click(screen.getByRole('button', { name: '힘 올리기' }));
+    const panel = screen.getByRole('group', { name: '힘 배분' });
+    expect(await within(panel).findByLabelText('이 배분의 효과')).toHaveTextContent(
+      '공격 100 → 107 (+7)',
+    );
+  });
+
+  it('still lets the player confirm when the preview fails', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.get(
+        '/api/worlds/:worldId/allocation_preview',
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    mount();
+    await screen.findByRole('list', { name: '스탯' });
+    await user.click(screen.getByRole('button', { name: '힘 올리기' }));
+    const panel = screen.getByRole('group', { name: '힘 배분' });
+    expect(await within(panel).findByRole('alert')).toHaveTextContent('효과를 불러오지 못했습니다');
+    expect(within(panel).getByRole('button', { name: '힘 +1 확정' })).toBeEnabled();
+  });
+
   it('the notice counts the points once for a jump of many levels and opens the sheet', async () => {
     const user = userEvent.setup();
     mockWorld.gainLevels(30);
@@ -109,7 +147,7 @@ describe('ability sheet (CLT-153, design/33)', () => {
     queryClient.setQueryData<WorldEvent[]>(EVENT_LOG_KEY, [...(mockWorld.events as WorldEvent[])]);
     const notice = await screen.findByRole('status');
     expect(notice).toHaveTextContent('스탯 포인트 33개');
-    expect(notice).toHaveTextContent('레벨 4 → 34 (+30)');
+    expect(notice).toHaveTextContent('한 번에 +30');
     await user.click(within(notice).getByRole('button', { name: '능력 화면' }));
     expect(uiStore.getState()).toMatchObject({ sheetTab: 'stats', mobileTab: 'character' });
   });
@@ -118,13 +156,14 @@ describe('ability sheet (CLT-153, design/33)', () => {
     const { refetch } = mount(true);
     await screen.findByRole('list', { name: '스탯' });
     expect(screen.getByRole('status')).toBeInTheDocument();
-    mockWorld.submit({
-      action_id: 'allocate_stat',
-      target_id: 'str',
-      amount: 3,
-      expected_state_version: mockWorld.snapshot().state_version,
-      idempotency_key: 'spend-all',
-    });
+    for (let i = 0; i < 3; i += 1) {
+      mockWorld.submit({
+        action_id: 'allocate_stat',
+        target_id: 'str',
+        expected_state_version: mockWorld.snapshot().state_version,
+        idempotency_key: `spend-${i}`,
+      });
+    }
     await refetch();
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   });

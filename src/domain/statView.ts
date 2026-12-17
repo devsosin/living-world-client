@@ -14,6 +14,27 @@ export function equippedWeaponType(
   return (id && catalog?.items.find((i) => i.id === id)?.weapon_type) || null;
 }
 
+/** Which base stat an attribute (or a skill requirement) is attributed to: the hint for "what to raise". */
+export function mainStatOf(attribute: string, weapon?: WeaponType | null): string {
+  switch (attribute) {
+    case 'max_hp':
+    case 'stamina_max':
+      return 'vit';
+    case 'max_mp':
+      return 'int';
+    case 'defense':
+      return 'vit';
+    case 'accuracy':
+    case 'evasion':
+    case 'move_speed':
+    case 'attack_speed':
+    case 'crit_chance':
+      return 'agi';
+    default:
+      return weapon === 'staff' ? 'int' : weapon === 'dagger' || weapon === 'bow' ? 'agi' : 'str';
+  }
+}
+
 /** Attributes shown as a percent (the rest are plain points). */
 const PERCENT = new Set(['crit_chance', 'move_speed', 'attack_speed']);
 
@@ -81,8 +102,8 @@ export function allocationBlock(
   return null;
 }
 
-/** Level-up line: "레벨 4 → 34 (+30)" when one event covered several levels, else `null`. */
-export function levelJumpText(from: number | undefined, to: number | undefined): string | null {
-  if (from === undefined || to === undefined || to - from < 2) return null;
-  return `레벨 ${formatCount(from)} → ${formatCount(to)} (+${formatCount(to - from)})`;
+/** "+30 포인트" when one `stat_points_gained` event covered several levels (2 or more points), else `null`. */
+export function pointsJumpText(points: number | undefined): string | null {
+  if (points === undefined || points < 2) return null;
+  return `한 번에 +${formatCount(points)}`;
 }

@@ -1,5 +1,5 @@
 import { formatCount } from '@/domain/numberFormat';
-import { levelJumpText } from '@/domain/statView';
+import { pointsJumpText } from '@/domain/statView';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
@@ -17,10 +17,7 @@ export function StatPointsNotice({ className }: { className?: string }) {
   const unspent = data?.character.unspent_points ?? 0;
   if (unspent < 1) return null;
   const gained = [...log].reverse().find((e) => e.kind === 'stat_points_gained');
-  const jump =
-    gained?.kind === 'stat_points_gained'
-      ? levelJumpText(gained.payload.from_level, gained.payload.to_level)
-      : null;
+  const jump = gained?.kind === 'stat_points_gained' ? pointsJumpText(gained.payload.points) : null;
   return (
     <div
       role="status"

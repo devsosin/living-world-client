@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { baseStatLabel, statLabel } from '@/domain/labels';
 import { formatCount } from '@/domain/numberFormat';
-import { allocationBlock, equippedWeaponType, statComposition } from '@/domain/statView';
+import { allocationBlock, statComposition } from '@/domain/statView';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { AllocationPanel } from './AllocationPanel';
@@ -80,14 +80,10 @@ export function AbilitySheet() {
         <AllocationPanel
           key={open}
           stat={open}
-          stats={stats}
-          attributes={c.attributes ?? []}
-          weapon={equippedWeaponType(c, catalog)}
+          stateVersion={data.state_version}
           pending={pending}
           onConfirm={() =>
-            submit({ action_id: 'allocate_stat', target_id: open, amount: 1 }, () =>
-              setPicked(null),
-            )
+            submit({ action_id: 'allocate_stat', target_id: open }, () => setPicked(null))
           }
           onClose={() => setPicked(null)}
         />
