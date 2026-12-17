@@ -61,7 +61,13 @@ import { atTavern, dismissUnit, recruitMercenary, tavernView } from './phase2/ta
 import { battleReady } from './upkeep';
 import type { Scenario } from './phase2/state';
 import { formationView, setFormation } from './formationActions';
-import { allocateStat, allocationPreview, attributesView, gainLevels } from './statActions';
+import {
+  allocateStat,
+  allocationPreview,
+  attributesView,
+  gainLevels,
+  trainDummy,
+} from './statActions';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
@@ -449,6 +455,8 @@ export class MockWorld {
         return setFormation(this.ctx, req.formation);
       case 'allocate_stat':
         return allocateStat(this.ctx, req.target_id, req.amount);
+      case 'train_dummy':
+        return trainDummy(this.ctx);
       case 'set_tactic':
         return setTactic(this.ctx, req.target_id);
       case 'rest':
