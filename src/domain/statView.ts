@@ -1,6 +1,13 @@
 import type { Character } from './character';
 import { formatCount } from './numberFormat';
-import { baseStatLabel, itemLabel, partSourceLabel, skillName, weaponTypeLabel } from './labels';
+import {
+  baseStatLabel,
+  itemLabel,
+  partSourceLabel,
+  skillName,
+  statLabel,
+  weaponTypeLabel,
+} from './labels';
 import type { Catalog, WeaponType } from './items';
 import type { WorldSnapshot } from './snapshot';
 import type { AttributePart, StatEntry } from './stats';
@@ -72,6 +79,18 @@ export function attributeText(id: string, value: number): string {
 export function partValueText(attributeId: string, value: number): string {
   const body = attributeText(attributeId, Math.abs(value));
   return `${value < 0 ? '-' : '+'}${body}`;
+}
+
+/** "치명타 확률 19.7% → 20.1% (+0.4%)" for each attribute that moved, in the server's order, unknown ids left out. */
+export function changeLines(
+  changes: readonly { id: string; before: number; after: number }[] | undefined,
+): { id: string; text: string }[] {
+  return knownAttributes(changes ?? [])
+    .filter((a) => a.after !== a.before)
+    .map((a) => ({
+      id: a.id,
+      text: `${statLabel(a.id)} ${attributeText(a.id, a.before)} → ${attributeText(a.id, a.after)} (${partValueText(a.id, Math.round((a.after - a.before) * 10) / 10)})`,
+    }));
 }
 
 export const PASSIVES: Record<string, string> = {
