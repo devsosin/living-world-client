@@ -215,6 +215,26 @@ export type EventBody =
   | {
       kind: 'bond_changed';
       payload: { unit_id: EntityId; delta: number; bond: number; reason: BondReason };
+    }
+  // Stats (design/33). There is no `stats_migrated`: old characters are reset (D-140).
+  /** Level ups gave `points`; several levels at once are one event. `unspent_points` is the new total. */
+  | { kind: 'stat_points_gained'; payload: { points: number; unspent_points: number } }
+  /** One point went into `stat` (final). `changes` lists the attributes that moved (before → after). */
+  | {
+      kind: 'stat_allocated';
+      payload: {
+        stat: string;
+        unspent_points: number;
+        changes: { id: string; before: number; after: number }[];
+      };
+    }
+  // The next three come with the server's training / passive work (#364, #357); not final yet.
+  /** Training gave a stat +1. */
+  | { kind: 'stat_trained'; payload: { stat: string; gained: number; total: number } }
+  | { kind: 'passive_level_up'; payload: { passive: string; level: number } }
+  | {
+      kind: 'unit_stat_allocated';
+      payload: { unit_id: EntityId; stat: string; amount: number; total: number };
     };
 
 /** Why a bond changed: `battle_won`, `downed`, `feed_action`, … (unknown values possible). */

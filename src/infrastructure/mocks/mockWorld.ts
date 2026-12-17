@@ -60,6 +60,7 @@ import { atTavern, dismissUnit, recruitMercenary, tavernView } from './phase2/ta
 import { battleReady } from './upkeep';
 import type { Scenario } from './phase2/state';
 import { formationView, setFormation } from './formationActions';
+import { allocateStat, attributesView, gainLevels } from './statActions';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
@@ -216,6 +217,11 @@ export class MockWorld {
     this.ctx.state.character.gold = gold;
   }
 
+  /** Dev/test shortcut: the character gains levels at once; one `stat_points_gained` covers them (design/33). */
+  gainLevels(levels: number): boolean {
+    return gainLevels(this.ctx.state, levels);
+  }
+
   /** Dev/test shortcut: the gold and food the settlement draws on. */
   setSupplies(gold: number, food: number): void {
     this.ctx.state.supplies = { gold, food };
@@ -305,6 +311,7 @@ export class MockWorld {
       character: {
         ...structuredClone(s.character),
         ...(s.character.equipment ? { effective_stats: effectiveStats(s.character) } : {}),
+        attributes: attributesView(s.character, effectiveStats(s.character)),
         ...(s.character.stamina
           ? {
               stamina: {
@@ -434,6 +441,8 @@ export class MockWorld {
         return feedUnit(this.ctx, req.target_id);
       case 'set_formation':
         return setFormation(this.ctx, req.formation);
+      case 'allocate_stat':
+        return allocateStat(this.ctx, req.target_id, req.amount);
       case 'set_tactic':
         return setTactic(this.ctx, req.target_id);
       case 'rest':

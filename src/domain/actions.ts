@@ -43,6 +43,8 @@ export const ACTION_IDS = [
   'dismiss_unit',
   'feed_unit',
   'set_formation',
+  // Stats (design/33)
+  'allocate_stat',
   // NPC dialogue (design/15, D-106 D)
   'talk_npc',
   'dialogue_choose',
@@ -66,6 +68,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `set_formation` takes `formation` (full replacement; empty `cells` clears; instant, not while in battle).
  * `talk_npc` = `npcs_here[].npc_id`; `dialogue_choose` = `dialogue_id` + `choice_id`; `dialogue_end` = `dialogue_id`
  * (server contract: the conversation id travels in `target_id`; only `choice_id` is a new field).
+ * `allocate_stat` = stat id in `target_id`, always one point (no `amount`; the server refuses any other value with `INVALID_ACTION`); instant, final (no respec), refused in battle (`IN_BATTLE`) or without points (`NO_UNSPENT_POINTS`), unknown stat `TARGET_NOT_FOUND`.
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
@@ -145,6 +148,11 @@ export const ERROR_STATUS = {
   STARTING_WEAPON_ALREADY_CHOSEN: 422,
   SKILL_REQUIREMENT_NOT_MET: 422,
   CLASS_REQUIREMENT_NOT_MET: 422,
+  // Stats (design/33)
+  /** `allocate_stat` while in a battle. */
+  IN_BATTLE: 422,
+  /** `allocate_stat` with no points left. */
+  NO_UNSPENT_POINTS: 422,
   ...BATTLE_ERROR_STATUS,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;

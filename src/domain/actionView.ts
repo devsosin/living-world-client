@@ -12,6 +12,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   replace_unit: '교체',
   set_tactic: '전술 설정',
   set_formation: '진형 설정',
+  allocate_stat: '스탯 배분',
   rest: '휴식',
   contribute_event: '사건 기여',
   approach_nearby: '접근하기',
