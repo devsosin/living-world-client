@@ -29,10 +29,19 @@ export function PlaceCard({ className }: { className?: string }) {
   const view = data ? placeCardView(data) : null;
   if (!view) return null;
   const entrance = view?.dungeons.find((d) => d.dungeon_id === entering);
-  const auto = data?.character.auto_training !== undefined;
+  // 허수아비 공격 (auto training): the server marks it with `special_actions[].kind = "training"` at the training ground.
+  // Older snapshots without the marker fall back to `available_actions` / `auto_training`.
+  const marks = (data?.special_actions ?? []).filter((a) => a.kind === 'training');
   const offered = data?.available_actions ?? [];
-  // 허수아비 공격 (auto training, design/34 C): shown only while the server offers start/stop.
-  const canDummy = auto || offered.includes('start_training') || offered.includes('stop_training');
+  const auto =
+    marks.length > 0
+      ? marks.some((a) => a.action_id === 'stop_training')
+      : data?.character.auto_training !== undefined;
+  const canDummy =
+    marks.length > 0 ||
+    auto ||
+    offered.includes('start_training') ||
+    offered.includes('stop_training');
   const hasButtons =
     canDummy ||
     view.canRest ||

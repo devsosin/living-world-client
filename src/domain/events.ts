@@ -248,10 +248,10 @@ export type EventBody =
         changes: { id: string; before: number; after: number }[];
       };
     }
-  /** 자동 수련 summary: on start (hits 0), every 10 hits or 5 real seconds, and on stop (`stopped` set). `hits` is cumulative. */
+  /** 자동 수련 summary: on start and on stop (`stopped` set); it carries no counts */
   | {
       kind: 'training_progress';
-      payload: { kind: string; hits: number; gained: string[]; stopped?: string };
+      payload: { kind: string; gained: string[]; stopped?: string };
     }
   /** A passive (단련: walking, toughness) reached `level`. Weapon mastery has its own `weapon_proficiency_up`. */
   | { kind: 'passive_level_up'; payload: { passive: string; level: number } }

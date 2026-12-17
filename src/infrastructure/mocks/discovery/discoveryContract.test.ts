@@ -1,3 +1,4 @@
+import { specialActions } from '@/domain/specialActions';
 import { decodeSnapshot } from '@/infrastructure/http/decode';
 import { decodeEvent, decodeServerMessage } from '@/infrastructure/realtime/decode';
 import { MockWorld } from '../mockWorld';
@@ -17,12 +18,12 @@ describe('auto-discovery contract (server fixtures, PR #267)', () => {
     }
   });
 
-  it('the mock snapshot carries special_actions only while there are items, and lists their action_id', () => {
+  it('the mock snapshot lists special actions only while there are items, and lists their action_id', () => {
     const world = new MockWorld();
-    expect(world.snapshot()).not.toHaveProperty('special_actions');
+    expect(specialActions(world.snapshot())).toEqual([]);
     world.offerSpecialAction(fx.hidden[0] as never);
     const snap = decodeSnapshot(JSON.parse(JSON.stringify(world.snapshot())));
-    expect(snap.special_actions).toHaveLength(1);
+    expect(specialActions(snap)).toHaveLength(1);
     expect(snap.available_actions).toContain('investigate_sign');
   });
 

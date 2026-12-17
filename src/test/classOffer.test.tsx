@@ -99,23 +99,10 @@ describe('class offer notice and job sheet (CLT-135)', () => {
   });
 });
 
-describe('locked class offers (CLT-226)', () => {
+describe('no locked class slots (CLT-322)', () => {
   beforeEach(() => mockWorld.reset());
 
-  it('does not show locked slots even when the server still sends them', async () => {
-    mockWorld.setLockedClassOffers([{ offer_id: 'locked_basic_0', kind: 'basic', name: '???' }]);
-    const { Wrapper } = createWrapper();
-    render(
-      <Wrapper>
-        <ClassSheet />
-      </Wrapper>,
-    );
-    await screen.findByText(/현재 직업/);
-    expect(screen.queryByRole('list', { name: '아직 열리지 않은 직업' })).toBeNull();
-    expect(screen.queryByText('???')).toBeNull();
-  });
-
-  it('shows nothing when the field is absent', async () => {
+  it('shows no "???" slot', async () => {
     const { Wrapper } = createWrapper();
     render(
       <Wrapper>

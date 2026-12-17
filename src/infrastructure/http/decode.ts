@@ -1,7 +1,7 @@
 import type { BattleInputAccepted } from '@/domain/battle';
 import { ERROR_STATUS, type ActionAccepted, type ApiErrorBody } from '@/domain/actions';
 import type { AiProposals, AiStatus } from '@/domain/ai';
-import type { ClassOffer, LockedClassOffer, NpcHere } from '@/domain/dialogue';
+import type { ClassOffer, NpcHere } from '@/domain/dialogue';
 import type { Nearby, NearbyEntry } from '@/domain/nearby';
 import type { PathPreview, PathView } from '@/domain/path';
 import type { EventsPage } from '@/domain/events';
@@ -84,10 +84,7 @@ const isTraining = (v: unknown): boolean =>
   isNum(v.daily_left);
 
 const isAutoTraining = (v: unknown): boolean =>
-  isObject(v) &&
-  (v.kind === 'dummy_melee' || v.kind === 'staff_dummy') &&
-  isNum(v.hits) &&
-  Array.isArray(v.gained);
+  isObject(v) && (v.kind === 'dummy_melee' || v.kind === 'staff_dummy') && Array.isArray(v.gained);
 
 /**
  * design/33 character fields. Each list drops entries missing a required field one by one; an
@@ -228,10 +225,6 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
     body.class_offers === undefined || Array.isArray(body.class_offers),
     'snapshot.class_offers',
   );
-  need(
-    body.locked_class_offers === undefined || Array.isArray(body.locked_class_offers),
-    'snapshot.locked_class_offers',
-  );
   const character = decodeCharacterStats(body.character as Record<string, unknown>);
   const nearby = body.nearby === undefined ? undefined : decodeNearby(body.nearby);
   need(body.nearby === undefined || nearby !== null, 'snapshot.nearby');
@@ -244,9 +237,6 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
     ...(Array.isArray(body.npcs_here) ? { npcs_here: body.npcs_here.filter(isNpcHere) } : {}),
     ...(Array.isArray(body.class_offers)
       ? { class_offers: body.class_offers.filter(isClassOffer) }
-      : {}),
-    ...(Array.isArray(body.locked_class_offers)
-      ? { locked_class_offers: body.locked_class_offers.filter(isLockedClassOffer) }
       : {}),
   } as unknown as WorldSnapshot;
 }
@@ -263,12 +253,6 @@ const isClassOffer = (o: unknown): o is ClassOffer =>
   typeof o.offer_id === 'string' &&
   typeof o.class_id === 'string' &&
   typeof o.source === 'string';
-
-const isLockedClassOffer = (o: unknown): o is LockedClassOffer =>
-  isObject(o) &&
-  typeof o.offer_id === 'string' &&
-  (o.kind === 'basic' || o.kind === 'advanced') &&
-  typeof o.name === 'string';
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 const isCell = (c: unknown): boolean => isObject(c) && isInt(c.col) && isInt(c.row);

@@ -31,15 +31,6 @@ export function stopReasonText(stopped: string): string {
   }
 }
 
-/** "타격 42번 · 힘 +1, 지능 +1" (or "아직 오른 스탯 없음"): the summary of an auto training so far. */
-export function trainingSummaryText(hits: number, gained: readonly string[]): string {
-  const got =
-    gained.length > 0
-      ? gained.map((s) => `${baseStatLabel(s)} +1`).join(', ')
-      : '아직 오른 스탯 없음';
-  return `타격 ${formatCount(hits)}번 · ${got}`;
-}
-
 /** Passive tiers run 1..5 (단련 단계). */
 export const PASSIVE_MAX_LEVEL = 5;
 

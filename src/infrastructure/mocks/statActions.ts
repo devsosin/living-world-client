@@ -322,7 +322,7 @@ const AUTO_KINDS = { melee: 'dummy_melee', staff: 'staff_dummy' } as const;
 
 /**
  * `start_training` (design/34 C): idempotent, ignores `expected_state_version` (no 409). Sets the
- * snapshot's `auto_training` and sends a `training_progress` with 0 hits. The mock does not tick:
+ * snapshot's `auto_training` and sends a `training_progress` (no counts). The mock does not tick:
  * hits are added with `MockWorld.tickAutoTraining` (tests, dev tools).
  */
 export function startTraining({ state }: Ctx): MockResponse {
@@ -336,10 +336,10 @@ export function startTraining({ state }: Ctx): MockResponse {
     return reject(state, 'INVALID_ACTION', '스태미나가 모자란다.');
   }
   const kind = weaponOf(c) === 'staff' ? AUTO_KINDS.staff : AUTO_KINDS.melee;
-  c.auto_training = { kind, hits: 0, gained: [] };
+  c.auto_training = { kind, gained: [] };
   confirm(
     state,
-    { kind: 'training_progress', payload: { kind, hits: 0, gained: [] } },
+    { kind: 'training_progress', payload: { kind, gained: [] } },
     '자동 수련을 시작했다.',
   );
   return accept(state, null, 0);
@@ -358,7 +358,7 @@ export function stopTraining({ state }: Ctx, stopped = 'manual'): MockResponse {
   return accept(state, null, 0);
 }
 
-/** Adds `hits` auto-training hits (2 stamina each); stops with `stamina_empty` when the stamina runs out. */
+/** Runs `hits` auto-training ticks (2 stamina each); stops with `stamina_empty` when the stamina runs out. */
 export function tickAutoTraining(ctx: Ctx, hits: number): void {
   const { state } = ctx;
   const c = state.character;
@@ -370,7 +370,6 @@ export function tickAutoTraining(ctx: Ctx, hits: number): void {
       return;
     }
     c.stamina.current -= DUMMY_STAMINA;
-    auto.hits += 1;
   }
   confirm(state, { kind: 'training_progress', payload: { ...auto } }, '자동 수련이 이어지고 있다.');
 }
