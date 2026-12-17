@@ -223,3 +223,16 @@ export function reject(state: WorldState, code: ErrorCode, message: string): Moc
     body: { status: 'rejected', code, message, state_version: state.version },
   };
 }
+
+/** Training-ground markers (`special_actions[].kind = "training"`): only where `train_dummy` applies; no `train_dummy` while auto training runs. */
+export function trainingSpecials(state: WorldState): SpecialAction[] {
+  const mark = (action_id: ActionId, label: string): SpecialAction => ({
+    id: `sa_${action_id}_`,
+    kind: 'training',
+    label,
+    action_id,
+  });
+  if (state.character.auto_training) return [mark('stop_training', '수련 멈춤')];
+  if (!canTrainDummy(state)) return [];
+  return [mark('train_dummy', '허수아비 공격'), mark('start_training', '자동 수련')];
+}

@@ -6,10 +6,10 @@ import type { GameSeconds } from './types';
 /**
  * Special actions (design/29 3.1, server PR #267): situational markers the server puts on an action it
  * already offers (`action_id` is always in `available_actions`). Submitted with `POST /actions` using
- * `action_id` and `target_id`. Unknown `kind`s are shown like `discovery`.
+ * `action_id` and `target_id`. Unknown `kind`s are shown like `discovery`. `training` (training ground: `train_dummy` / `start_training` / `stop_training`) is not listed in the action panel; the place card draws it.
  */
 export type SpecialActionKind =
-  'discovery' | 'hidden' | 'npc' | 'event' | (string & Record<never, never>);
+  'discovery' | 'hidden' | 'npc' | 'event' | 'training' | (string & Record<never, never>);
 
 export interface SpecialAction {
   /** Deterministic `sa_<action_id>_<target_id>`. */
@@ -51,9 +51,10 @@ export function specialActions(
 ): SpecialAction[] {
   return (snapshot.special_actions ?? []).filter(
     (a) =>
-      nowSeconds === undefined ||
-      a.expires_at_seconds === undefined ||
-      a.expires_at_seconds > nowSeconds,
+      a.kind !== 'training' &&
+      (nowSeconds === undefined ||
+        a.expires_at_seconds === undefined ||
+        a.expires_at_seconds > nowSeconds),
   );
 }
 

@@ -64,10 +64,9 @@ export interface PassiveEntry {
   next_at?: number;
 }
 
-/** 자동 수련 state of the snapshot (only while running): the dummy kind, hits so far and the stats that gained +1. */
+/** 자동 수련 state of the snapshot (only while running): the dummy kind, the stats that gained +1. */
 export interface AutoTraining {
   kind: 'dummy_melee' | 'staff_dummy';
-  hits: number;
   gained: string[];
 }
 

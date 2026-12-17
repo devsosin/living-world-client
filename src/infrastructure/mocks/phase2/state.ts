@@ -1,5 +1,5 @@
 import type { Character } from '@/domain/character';
-import type { ClassOffer, LockedClassOffer } from '@/domain/dialogue';
+import type { ClassOffer } from '@/domain/dialogue';
 import type { PendingLootEntry } from '@/domain/items';
 import type { DungeonRun } from '@/domain/places';
 import type { SkillDef } from '@/domain/skills';
@@ -29,7 +29,6 @@ export interface P2State {
   /** Open class offers (no expiry). */
   offers: ClassOffer[];
   /** Locked classes the snapshot lists as "???". */
-  lockedOffers: LockedClassOffer[];
 }
 
 export function createP2(scenario: Scenario): P2State {
@@ -44,7 +43,6 @@ export function createP2(scenario: Scenario): P2State {
     dialogueSeq: 0,
     closedDialogues: [],
     offers: [],
-    lockedOffers: [],
   };
 }
 

@@ -89,4 +89,16 @@ describe('허수아비 공격 (auto training on the place card)', () => {
     await waitFor(() => expect(within(card).queryByRole('status')).toBeNull());
     expect(within(card).getByRole('button', { name: '허수아비 공격' })).toBeInTheDocument();
   });
+
+  it('is driven by the training special actions, which the action panel does not list', async () => {
+    const user = userEvent.setup();
+    setup();
+    const card = await screen.findByRole('region', { name: '장소' });
+    await user.click(await within(card).findByRole('button', { name: '허수아비 공격' }));
+    await within(card).findByRole('status');
+    const snap = mockWorld.snapshot();
+    expect(snap.special_actions?.map((a) => a.action_id)).toEqual(['stop_training']);
+    expect(screen.queryByRole('region', { name: '행동' })).toBeNull();
+    expect(JSON.stringify(snap.character.auto_training)).not.toMatch(/hits/);
+  });
 });

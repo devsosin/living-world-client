@@ -25,7 +25,7 @@ export function ActionRail({ className }: { className?: string }) {
   const markSeen = useUiStore((s) => s.markSpecialSeen);
   const { submit, pending, rejection } = useGuardedSubmit();
 
-  const listed = data?.special_actions ?? [];
+  const listed = (data?.special_actions ?? []).filter((a) => a.kind !== 'training');
   const expiring = listed.some((a) => a.expires_at_seconds !== undefined);
   const now = useGameSeconds(
     data?.clock ?? { game_time_seconds: 0, time_scale: 1, server_time_ms: 0 },

@@ -8,8 +8,7 @@ import { useSnapshot } from '@/ui/hooks/useSnapshot';
 
 /**
  * Current class and, only when the server lists `class_options`, the classes that can be taken
- * now. Classes with any unmet requirement are not shown at all (owner decision 2026-12-17);
- * `locked_class_offers` is ignored if the server still sends it. Confirming is a separate step because the
+ * now. Classes with any unmet requirement are not shown at all (owner decision 2026-12-17). Confirming is a separate step because the
  * choice cannot be undone.
  */
 export function ClassSheet() {
