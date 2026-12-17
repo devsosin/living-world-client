@@ -75,7 +75,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * (server contract: the conversation id travels in `target_id`; only `choice_id` is a new field).
  * `allocate_stat` = stat id in `target_id`, always one point (no `amount`; the server refuses any other value with `INVALID_ACTION`); instant, final (no respec), refused in battle (`IN_BATTLE`) or without points (`NO_UNSPENT_POINTS`), unknown stat `TARGET_NOT_FOUND`.
  * `allocate_unit_stat` = unit id in `target_id`, stat id in `choice_id`, always one point (no `amount`); instant, final, refused in battle (`IN_BATTLE`), in a dungeon or at a capped stat (`INVALID_ACTION`), without points (`NO_UNSPENT_POINTS`), unknown unit `TARGET_NOT_FOUND`.
- * `promote_unit` = unit id in `target_id`: the unit's job moves to `job.next` and `job.next.cost` gold is paid; instant and final. Offered only while some unit can be promoted; refused in battle (`IN_BATTLE`), in a dungeon, at the line's end or rarity cap (`INVALID_ACTION`), below `min_level` (`LEVEL_TOO_LOW`), without the gold (`NOT_ENOUGH_GOLD`), unknown unit `TARGET_NOT_FOUND`.
+ * `promote_unit` = unit id in `target_id`: the unit's job moves to `job.next`; no gold (D-147: conditions); instant and final. Offered only while some unit can be promoted; refused in battle (`IN_BATTLE`), in a dungeon, at the line's end or rarity cap (`INVALID_ACTION`), below `min_level` (`LEVEL_TOO_LOW`), any other unmet condition (`PROMOTE_CONDITION_UNMET`, see `job.next.blocked_reason`), unknown unit `TARGET_NOT_FOUND`.
  * `start_training` / `stop_training` (자동 수련, design/34 C): no target, no body; both idempotent and the server ignores `expected_state_version`, so they never answer 409. `start_training` is refused with `INVALID_ACTION` (no stamina, stat capped, already gained today, moving/resting/dungeon, bow) or `IN_BATTLE`; while it runs `train_dummy` is `INVALID_ACTION`. Progress: `character.auto_training` and `training_progress` events.
  * `train_dummy` (수련) takes no target: one hit on the training dummy of a settlement, 2 stamina. Offered in `available_actions` only while standing still at a settlement with a training yard (not in battle, no bow); `ON_COOLDOWN` when hit again too soon, `INVALID_ACTION` without stamina. Whether the hit gave +1 shows in the snapshot (`character.training`) and a `stat_trained` event.
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
@@ -145,6 +145,8 @@ export const ERROR_STATUS = {
   LEVEL_TOO_LOW: 422,
   SLOT_MISMATCH: 422,
   NOT_ENOUGH_GOLD: 422,
+  /** `promote_unit`: wins, service days, line count, morale, lapse or boss fight is short (level is `LEVEL_TOO_LOW`). */
+  PROMOTE_CONDITION_UNMET: 422,
   NOT_AT_SHOP: 422,
   NOT_AT_TAVERN: 422,
   /** `talk_npc` on an NPC that is not where the character stands (design/15). */

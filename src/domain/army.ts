@@ -30,9 +30,36 @@ export interface UnitJobNext {
   job_id: string;
   name: string;
   min_level: number;
-  cost: number;
+  /** Condition progress (D-147: conditions replace the gold cost). */
+  progress: PromoteProgress;
   can_promote: boolean;
-  blocked_reason?: 'level_too_low' | 'not_enough_gold' | (string & {});
+  blocked_reason?:
+    | 'level_too_low'
+    | 'not_enough_wins'
+    | 'not_enough_service'
+    | 'line_count_too_low'
+    | 'morale_too_low'
+    | 'recent_lapse'
+    | 'needs_boss_fight'
+    | (string & {});
+}
+
+/** `current` toward `required` of one promotion condition. */
+export interface Counter {
+  current: number;
+  required: number;
+}
+
+/** `job.next.progress`; `boss_fights` only when the step is the final tier. */
+export interface PromoteProgress {
+  level: Counter;
+  wins: Counter;
+  service_days: Counter;
+  line_count: Counter;
+  morale: Counter;
+  /** No lapse (desertion warning) recently. */
+  lapse_free: boolean;
+  boss_fights?: Counter;
 }
 
 export interface UnitJob {

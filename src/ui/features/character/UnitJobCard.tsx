@@ -2,9 +2,7 @@ import { useState } from 'react';
 import type { ActionId } from '@/domain/actions';
 import type { Unit } from '@/domain/army';
 import { jobView } from '@/domain/jobView';
-import { formatCount } from '@/domain/numberFormat';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
-import { Gold } from '@/ui/common/Gold';
 
 interface Props {
   unit: Unit;
@@ -13,8 +11,8 @@ interface Props {
 }
 
 /**
- * Job line and tier of an army unit, and the next promotion with its level and gold cost (design/33
- * D-139). Promotion is final, so it asks first. The server's `can_promote` and `blocked_reason`
+ * Job line and tier of an army unit, and the next promotion with the progress of each condition
+ * (design/33 D-139, D-147: conditions, no gold). Promotion is final, so it asks first. The server's `can_promote` and `blocked_reason`
  * decide; the unit's job changes only when the confirming snapshot arrives. No job-change UI exists.
  */
 export function UnitJobCard(props: Props) {
@@ -43,10 +41,40 @@ function JobBody({ unit, offered, inBattle }: Props) {
         </p>
       ) : (
         <>
-          <p className="text-xs text-neutral-300 tabular-nums">
-            다음: {promo.toName} · Lv {formatCount(promo.minLevel)} 이상 ·{' '}
-            <Gold amount={promo.cost} small />
-          </p>
+          <p className="text-xs text-neutral-300">다음: {promo.toName}</p>
+          {promo.conditions.length > 0 && (
+            <ul aria-label={`${unit.name} 승급 조건`} className="flex flex-col gap-1">
+              {promo.conditions.map((r) => (
+                <li key={r.id} className="flex flex-col gap-0.5">
+                  <p className="flex items-baseline justify-between gap-2 text-xs">
+                    <span className="text-neutral-300">{r.label}</span>
+                    <span
+                      className={`tabular-nums ${r.met ? 'text-emerald-300' : 'text-neutral-400'}`}
+                    >
+                      {r.text}
+                      <span className="sr-only">{r.met ? ' · 충족' : ' · 모자람'}</span>
+                    </span>
+                  </p>
+                  {r.ratio !== undefined && (
+                    <div
+                      role="progressbar"
+                      aria-label={`${r.label} 진행`}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(r.ratio * 100)}
+                      aria-valuetext={r.text}
+                      className="h-1.5 w-full overflow-hidden rounded bg-neutral-800"
+                    >
+                      <div
+                        className={`h-full ${r.met ? 'bg-emerald-400' : 'bg-amber-400'}`}
+                        style={{ width: `${Math.round(r.ratio * 100)}%` }}
+                      />
+                    </div>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
           {!asking && (
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -76,9 +104,7 @@ function JobBody({ unit, offered, inBattle }: Props) {
               <p>
                 {unit.name}: {view.name} → {promo.toName}
               </p>
-              <p className="text-amber-200">
-                <Gold amount={promo.cost} small />를 내요. 한 번 승급하면 되돌릴 수 없습니다.
-              </p>
+              <p className="text-amber-200">한 번 승급하면 되돌릴 수 없습니다.</p>
               <div className="flex gap-2">
                 <button
                   type="button"

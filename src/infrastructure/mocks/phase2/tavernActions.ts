@@ -96,7 +96,7 @@ export function recruitMercenary(ctx: Ctx, id: string | undefined): MockResponse
   };
   // The mock hires everyone at rare with four points to spend, so the allocation can be tried on a mock world.
   withUnitSheet(unit, 'rare', { str: 8, vit: 8, agi: 4, int: 0 }, 4);
-  withJob(unit, state.character.gold);
+  withJob(unit);
   state.units.push(unit);
   confirm(
     state,

@@ -71,7 +71,7 @@ import {
   stopTraining,
   tickAutoTraining,
 } from './statActions';
-import { promoteUnit, refreshJobs } from './unitJobs';
+import { promoteUnit, refreshJobs, setUnitService, type MockService } from './unitJobs';
 import { allocateUnitStat } from './unitStats';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
@@ -254,12 +254,20 @@ export class MockWorld {
     return learnSkill(this.ctx.state, id);
   }
 
-  /** Dev/test shortcut: one visible step of a discovered skill's mastery bar. */
+  /** Dev/test shortcut: a unit's service counters (wins, days, line count, lapse) for the promotion conditions. */
+  setUnitService(unitId: number | string, service: Partial<MockService>): boolean {
+    const unit = this.ctx.state.units.find((u) => String(u.id) === String(unitId));
+    if (!unit) return false;
+    setUnitService(unit, service);
+    return true;
+  }
+
   /** Dev/test shortcut: the running auto training makes `hits` more dummy hits (or stops when the stamina is out). */
   tickAutoTraining(hits: number): void {
     tickAutoTraining(this.ctx, hits);
   }
 
+  /** Dev/test shortcut: one visible step of a discovered skill's mastery bar. */
   trainSkill(id: string): boolean {
     return trainSkill(this.ctx.state, id);
   }
