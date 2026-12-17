@@ -6,6 +6,7 @@ import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { AllocationPanel } from './AllocationPanel';
 import { AttributeList } from './AttributeList';
+import { PassivePanel, TrainingPanel } from './TrainingPanel';
 
 /**
  * 능력 (design/33): the base stats with their makeup and the `+` that opens the allocation
@@ -99,6 +100,8 @@ export function AbilitySheet() {
         fallback={(c.effective_stats ?? c.stats) as unknown as Record<string, number>}
         label={statLabel}
       />
+      <TrainingPanel />
+      <PassivePanel />
     </section>
   );
 }

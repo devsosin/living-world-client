@@ -228,9 +228,16 @@ export type EventBody =
         changes: { id: string; before: number; after: number }[];
       };
     }
-  // The next three come with the server's training / passive work (#364, #357); not final yet.
-  /** Training gave a stat +1. */
-  | { kind: 'stat_trained'; payload: { stat: string; gained: number; total: number } }
+  /** Training (수련) gave `stat` +1; `trained` is the new training total, `changes` as in `stat_allocated`. */
+  | {
+      kind: 'stat_trained';
+      payload: {
+        stat: string;
+        trained: number;
+        changes: { id: string; before: number; after: number }[];
+      };
+    }
+  /** A passive (단련: walking, toughness) reached `level`. Weapon mastery has its own `weapon_proficiency_up`. */
   | { kind: 'passive_level_up'; payload: { passive: string; level: number } }
   | {
       kind: 'unit_stat_allocated';

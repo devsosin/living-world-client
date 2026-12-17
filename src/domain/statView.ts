@@ -74,7 +74,7 @@ export function partValueText(attributeId: string, value: number): string {
   return `${value < 0 ? '-' : '+'}${body}`;
 }
 
-const PASSIVES: Record<string, string> = {
+export const PASSIVES: Record<string, string> = {
   walking: '걷기',
   toughness: '맷집',
   weapon_sword: '검 숙련',
