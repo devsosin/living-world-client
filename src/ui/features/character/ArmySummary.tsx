@@ -1,8 +1,10 @@
 import { shownUnitHp, type Rest } from '@/domain/rest';
 import type { GameSeconds } from '@/domain/types';
+import { UnitRarityBadge } from './UnitRarityBadge';
 import { StatMeter } from './StatMeter';
 import { UnitGrowth } from './UnitGrowth';
 import { UnitActions } from './UnitActions';
+import { UnitStatSheet } from './UnitStatSheet';
 import { UnitMorale } from './UnitMorale';
 import { VariantInfo } from '@/ui/common/VariantInfo';
 import type { UnitTraitDef } from '@/domain/variant';
@@ -31,6 +33,7 @@ export function ArmySummary({
   snapshotSeconds = 0,
   now = 0,
   offered = [],
+  inBattle = false,
 }: {
   army: Army;
   /** Present while the character rests; unit HP then follows a line to `full_at_seconds`. */
@@ -39,6 +42,8 @@ export function ArmySummary({
   now?: GameSeconds;
   /** `snapshot.available_actions`: which unit buttons (방생·급식) show. */
   offered?: readonly ActionId[];
+  /** `snapshot.encounter` is set: unit stat points cannot be spent. */
+  inBattle?: boolean;
   /** `catalog.unit_skills`: names of the unlocked signature skills. */
   unitSkills?: UnitSkillDef[];
   /** `catalog.unit_traits`: fallback text when a trait carries none. */
@@ -66,6 +71,7 @@ export function ArmySummary({
               <div className="flex items-center justify-between">
                 <span>
                   {u.name} <span className="text-neutral-400">({unitKindLabel(u)})</span>
+                  <UnitRarityBadge unit={u} />
                 </span>
                 <span>
                   {rest && <span className="mr-1 text-emerald-300">휴식 중</span>}
@@ -95,6 +101,7 @@ export function ArmySummary({
               />
               <UnitMorale unit={u} />
               <UnitGrowth unit={u} unitSkills={unitSkills} />
+              <UnitStatSheet unit={u} offered={offered} inBattle={inBattle} />
               <UnitActions unit={u} offered={offered} />
             </li>
           ))}

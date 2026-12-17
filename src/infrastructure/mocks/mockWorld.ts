@@ -68,6 +68,7 @@ import {
   gainLevels,
   trainDummy,
 } from './statActions';
+import { allocateUnitStat } from './unitStats';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
@@ -455,6 +456,8 @@ export class MockWorld {
         return setFormation(this.ctx, req.formation);
       case 'allocate_stat':
         return allocateStat(this.ctx, req.target_id, req.amount);
+      case 'allocate_unit_stat':
+        return allocateUnitStat(this.ctx, req.target_id, req.choice_id);
       case 'train_dummy':
         return trainDummy(this.ctx);
       case 'set_tactic':

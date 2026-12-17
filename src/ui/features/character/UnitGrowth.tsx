@@ -1,3 +1,4 @@
+import { formatCount } from '@/domain/numberFormat';
 import { growthView } from '@/domain/unitGrowth';
 import type { Unit } from '@/domain/army';
 import type { UnitSkillDef } from '@/domain/skills';
@@ -11,17 +12,20 @@ export function UnitGrowth({ unit, unitSkills }: { unit: Unit; unitSkills?: Unit
   return (
     <div className="flex flex-col gap-1" aria-label={`${unit.name} 성장`}>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-semibold tabular-nums">Lv {g.level}</span>
+        <span className="font-semibold tabular-nums">Lv {formatCount(g.level)}</span>
         {g.capped && (
           <span
             className="rounded bg-amber-900/60 px-1.5 text-xs text-amber-200"
             title="주인의 레벨이 오르면 더 성장합니다"
           >
-            상한{g.levelCap !== undefined ? ` Lv ${g.levelCap}` : ''}
+            상한{g.levelCap !== undefined ? ` Lv ${formatCount(g.levelCap)}` : ''}
           </span>
         )}
+        {!g.capped && g.levelCap !== undefined && (
+          <span className="text-xs text-neutral-400">상한 Lv {formatCount(g.levelCap)}</span>
+        )}
         {!g.capped && g.xpToNext !== undefined && (
-          <span className="text-xs text-neutral-400">다음 레벨까지 {g.xpToNext}</span>
+          <span className="text-xs text-neutral-400">다음 레벨까지 {formatCount(g.xpToNext)}</span>
         )}
       </div>
       <StatMeter
