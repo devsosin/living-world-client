@@ -93,7 +93,7 @@ tests/e2e/           # Playwright
 `pnpm e2e:ai` (`scripts/e2e-ai.sh`, CLT-41) 는 서버 저장소의 `scripts/e2e-server.sh`(일회용 PostgreSQL + world-engine + ai-worker + scheduler-worker, 시간 배율 2000, 포트 8710)를 띄우고 Vite 개발 서버를 그쪽에 붙여 Playwright 를 돌린 뒤 스택을 내립니다. docker 와 `cargo` 가 필요하고 `verify.sh` 기본 실행에는 들어가지 않습니다. 소유자 서버(8701)는 스크립트와 설정이 거부합니다.
 
 - 시나리오(`tests/e2e-ai/phase3.spec.ts`, 직렬, 약 1분): mock AI 상태 → NPC 대화(템플릿 대사로 열림, 서버가 AI 대사로 바꾼 뒤 다시 불러오면 ✎, 대답은 템플릿) → NPC 의뢰 제안 거절·수락 → 연출 문구 지연 도착(서버 계약) → AI 장애 한 줄 안내 → 이동 장면·주변 장면 → 실제 전투의 떠오르는 전투 글자(피해·스킬 피해·빗나감)와 결과 패널.
-- 스탯·수련 시나리오(#273): `tests/e2e-ai/phase2-stats-training.spec.ts` 가 phase3 앞에(캐릭터가 시작 정착지에 있을 때: 치명타·이동 속도·공격 속도 표시와 구성, 허수아비로 수련 막대를 채워 스탯 +1), `tests/e2e-ai/stats-allocation.spec.ts` 가 phase3 뒤에(전투로 레벨업 → 스탯 포인트 알림 → 서버 미리보기를 보고 한 점 배분) 돕니다. 시작 캐릭터는 레벨 4 에 포인트가 없어 레벨업에 전투가 여러 번 필요하고(약 2분), 수련은 한 번에 막대가 약 1% 차서 약 100번 칩니다(약 1~2분). 파일 이름 순서에 기대므로 이름을 바꾸지 마세요.
+- 스탯 시나리오(#273): `tests/e2e-ai/phase2-stats-training.spec.ts` 가 phase3 앞에(치명타·이동 속도·공격 속도 표시와 구성; 수련은 `training-ground.spec.ts`, 막대·횟수 없음), `tests/e2e-ai/stats-allocation.spec.ts` 가 phase3 뒤에(전투로 레벨업 → 스탯 포인트 알림 → 서버 미리보기를 보고 한 점 배분) 돕니다. 시작 캐릭터는 레벨 4 에 포인트가 없어 레벨업에 전투가 여러 번 필요하고(약 2분), 파일 이름 순서에 기대므로 이름을 바꾸지 마세요.
 - 새 월드로 시작할 때만 결정적입니다. 이미 떠 있는 스택을 쓰려면 `E2E_AI_URL` 을 줍니다(그 월드의 상태가 이어집니다).
 - 건너뛴 것: 녹화가 필요한 항목(재생 모드의 실제 AI 대사, 재생 미스로 인한 실제 장애)은 server#374, 전투 다시 보기는 서버가 전투 기록을 저장하지 않아(server#380) fixme 입니다. 실시간 `staging_updated` 적용(client#287)은 통과합니다. AI 장애 줄은 스냅샷 응답의 `ai.degraded` 를 고쳐서 확인합니다(스택을 장애로 만들 수 없음).
 - 환경변수: `SERVER_DIR`(서버 체크아웃, 기본 `../server`), `E2E_AI_MODE`(mock 기본, replay), `E2E_AI_URL`, `E2E_SHOT_DIR`, `CHROMIUM_PATH`. 추가 인자는 `playwright test` 로 전달됩니다.
