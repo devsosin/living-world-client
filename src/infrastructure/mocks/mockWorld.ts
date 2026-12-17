@@ -19,7 +19,7 @@ import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
 import { activeSpecials, advanceDiscovery, investigate, offerSpecial } from './discovery';
 import type { AiState, AiStatus } from '@/domain/ai';
-import type { ClassOffer } from '@/domain/dialogue';
+import type { ClassOffer, LockedClassOffer } from '@/domain/dialogue';
 import type { SpecialAction } from '@/domain/specialActions';
 import { mockCodexRev } from './codex';
 import { growTamed } from './growth';
@@ -280,6 +280,11 @@ export class MockWorld {
     return offerClass(this.ctx.state, classId, source, text).offer_id;
   }
 
+  /** Dev/test shortcut: locked classes the server lists as "???" (replaces the list). */
+  setLockedClassOffers(offers: LockedClassOffer[]): void {
+    this.ctx.state.p2.lockedOffers = structuredClone(offers);
+  }
+
   /** Dev/test shortcut: the server takes an offer back (`class_offer_withdrawn`). */
   withdrawClassOffer(offerId: string): boolean {
     return withdrawOffer(this.ctx.state, offerId);
@@ -367,6 +372,9 @@ export class MockWorld {
       ...(npcsHere(this.ctx).length > 0 ? { npcs_here: npcsHere(this.ctx) } : {}),
       ...(this.ai.mode !== 'off' || this.ai.degraded ? { ai: { ...this.ai } } : {}),
       ...(s.p2.offers.length > 0 ? { class_offers: structuredClone(s.p2.offers) } : {}),
+      ...(s.p2.lockedOffers.length > 0
+        ? { locked_class_offers: structuredClone(s.p2.lockedOffers) }
+        : {}),
       ...(s.discovery.hint ? { exploration: { hint: { ...s.discovery.hint } } } : {}),
       ...(activeSpecials(s).length > 0
         ? { special_actions: structuredClone(activeSpecials(s)) }

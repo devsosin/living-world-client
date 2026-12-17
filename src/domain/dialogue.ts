@@ -60,6 +60,17 @@ export interface ClassOffer {
   from_npc_id?: string;
 }
 
+/**
+ * `snapshot.locked_class_offers[]` (G-2): a class whose requirement is not met yet. Only its existence is
+ * told: no class id, no requirement, no hint. `offer_id` is a slot value (`locked_basic_0`), never an action
+ * target; `name` is always "???". It disappears when the requirement is met (a real `class_offers` entry appears).
+ */
+export interface LockedClassOffer {
+  offer_id: string;
+  kind: 'basic' | 'advanced';
+  name: string;
+}
+
 /** Payload of `class_offer_available`: `text` is the server's wording (e.g. "전직이 가능합니다"). */
 export interface ClassOfferAvailable {
   offer_id: string;
@@ -90,6 +101,13 @@ export function talkableNpcs(
 /** The offers on screen: absent field = none. Order is the server's. */
 export function classOffers(snapshot: Pick<WorldSnapshot, 'class_offers'>): ClassOffer[] {
   return snapshot.class_offers ?? [];
+}
+
+/** Locked slots to list as "???": absent field = none. Order is the server's. */
+export function lockedClassOffers(
+  snapshot: Pick<WorldSnapshot, 'locked_class_offers'>,
+): LockedClassOffer[] {
+  return snapshot.locked_class_offers ?? [];
 }
 
 /** What a class offer says about where it came from (the server's `source`; unknown = plain "제안"). */
