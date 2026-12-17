@@ -37,7 +37,7 @@ function sizeField() {
 
 afterEach(() => {
   mockBattles.clear();
-  battleStore.getState().clear();
+  battleStore.getState().reset();
   vi.restoreAllMocks();
 });
 

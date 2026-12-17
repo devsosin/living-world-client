@@ -16,6 +16,8 @@ export interface BattleState extends BattleData {
   endBattle(end: BattleEnd): void;
   /** Leave the result screen. */
   clear(): void;
+  /** Forget everything, including the dismissed battle (tests, a new session). */
+  reset(): void;
 }
 
 export function createBattleStore(now: () => number = () => performance.now()) {
@@ -24,7 +26,8 @@ export function createBattleStore(now: () => number = () => performance.now()) {
     receive: (message) => set((s) => applyMessage(s, message, now())),
     startBattle: (start) => set((s) => begin(s, start)),
     endBattle: (end) => set((s) => finish(s, end)),
-    clear: () => set({ ...IDLE }),
+    reset: () => set({ ...IDLE }),
+    clear: () => set((s) => ({ ...IDLE, closedId: s.start?.battle_id ?? s.closedId })),
   }));
 }
 
