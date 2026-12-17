@@ -1,12 +1,28 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vitest/config';
+import { defineConfig, type Plugin } from 'vitest/config';
 
 const target = process.env.API_PROXY_TARGET ?? 'http://localhost:8080';
 
+/** Serves msw's service worker script for `pnpm dev:mock` only (`apply: 'serve'`): nothing is copied into `public/` or `dist/`. */
+const mockServiceWorker = (): Plugin => ({
+  name: 'living-world:mock-service-worker',
+  apply: 'serve',
+  configureServer(server) {
+    if (server.config.mode !== 'mock') return;
+    const file = createRequire(import.meta.url).resolve('msw/mockServiceWorker.js');
+    server.middlewares.use('/mockServiceWorker.js', (_req, res) => {
+      res.setHeader('Content-Type', 'text/javascript');
+      res.end(readFileSync(file));
+    });
+  },
+});
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), mockServiceWorker()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

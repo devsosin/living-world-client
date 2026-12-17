@@ -63,6 +63,7 @@ Host has no `pnpm`: install into `~/.local` (`npm i -g --prefix ~/.local pnpm`, 
 ```sh
 pnpm install
 pnpm dev          # /api and /ws proxy to API_PROXY_TARGET (default http://localhost:8080)
+pnpm dev:mock     # no server: MSW mock world in the browser (dev only), shortcuts on window.__mock (see README "목 모드")
 scripts/verify.sh # typecheck, lint, unit test, build (local CI, no GitHub Actions)
 scripts/verify.sh --e2e   # also Playwright (first: pnpm exec playwright install chromium; e2e not run in this task)
 ```
