@@ -211,6 +211,9 @@ export function canTrainDummy(state: WorldState): boolean {
 export function trainDummy({ state }: Ctx): MockResponse {
   const c = state.character;
   if (state.encounter) return reject(state, 'IN_BATTLE', '전투 중에는 월드 행동을 할 수 없다');
+  if (c.auto_training) {
+    return reject(state, 'INVALID_ACTION', '자동 수련 중에는 직접 칠 수 없다.');
+  }
   if (!canTrainDummy(state)) {
     return reject(state, 'INVALID_ACTION', '훈련장이 있는 정착지에서 가만히 서 있어야 한다.');
   }
@@ -313,4 +316,61 @@ export function gainLevels(state: WorldState, levels: number): boolean {
       : `레벨이 ${from}에서 ${c.level}로 올랐다. 스탯 포인트 ${gained}개를 얻었다.`,
   );
   return true;
+}
+
+const AUTO_KINDS = { melee: 'dummy_melee', staff: 'staff_dummy' } as const;
+
+/**
+ * `start_training` (design/34 C): idempotent, ignores `expected_state_version` (no 409). Sets the
+ * snapshot's `auto_training` and sends a `training_progress` with 0 hits. The mock does not tick:
+ * hits are added with `MockWorld.tickAutoTraining` (tests, dev tools).
+ */
+export function startTraining({ state }: Ctx): MockResponse {
+  const c = state.character;
+  if (c.auto_training) return accept(state, null, 0);
+  if (state.encounter) return reject(state, 'IN_BATTLE', '전투 중에는 월드 행동을 할 수 없다');
+  if (!canTrainDummy(state)) {
+    return reject(state, 'INVALID_ACTION', '훈련장이 있는 정착지에서 가만히 서 있어야 한다.');
+  }
+  if (!c.stamina || c.stamina.current < DUMMY_STAMINA) {
+    return reject(state, 'INVALID_ACTION', '스태미나가 모자란다.');
+  }
+  const kind = weaponOf(c) === 'staff' ? AUTO_KINDS.staff : AUTO_KINDS.melee;
+  c.auto_training = { kind, hits: 0, gained: [] };
+  confirm(
+    state,
+    { kind: 'training_progress', payload: { kind, hits: 0, gained: [] } },
+    '자동 수련을 시작했다.',
+  );
+  return accept(state, null, 0);
+}
+
+/** `stop_training`: idempotent (nothing running = accepted, no event), ignores `expected_state_version`. */
+export function stopTraining({ state }: Ctx, stopped = 'manual'): MockResponse {
+  const auto = state.character.auto_training;
+  if (!auto) return accept(state, null, 0);
+  delete state.character.auto_training;
+  confirm(
+    state,
+    { kind: 'training_progress', payload: { ...auto, stopped } },
+    '자동 수련이 멈췄다.',
+  );
+  return accept(state, null, 0);
+}
+
+/** Adds `hits` auto-training hits (2 stamina each); stops with `stamina_empty` when the stamina runs out. */
+export function tickAutoTraining(ctx: Ctx, hits: number): void {
+  const { state } = ctx;
+  const c = state.character;
+  const auto = c.auto_training;
+  if (!auto) return;
+  for (let i = 0; i < hits; i += 1) {
+    if (!c.stamina || c.stamina.current < DUMMY_STAMINA) {
+      stopTraining(ctx, 'stamina_empty');
+      return;
+    }
+    c.stamina.current -= DUMMY_STAMINA;
+    auto.hits += 1;
+  }
+  confirm(state, { kind: 'training_progress', payload: { ...auto } }, '자동 수련이 이어지고 있다.');
 }
