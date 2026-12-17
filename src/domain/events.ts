@@ -194,6 +194,17 @@ export type EventBody =
   | { kind: 'unit_deserted'; payload: { unit_id: EntityId; name: string } }
   | { kind: 'unit_recruited'; payload: { unit: Unit; signing_fee: number } }
   | { kind: 'unit_dismissed'; payload: { unit_id: EntityId } }
+  /** A unit moved up its job line (design/33 D-139); `changes` lists the attributes that moved. */
+  | {
+      kind: 'unit_promoted';
+      payload: {
+        unit_id: EntityId;
+        from_job: string;
+        to_job: string;
+        gold_spent: number;
+        changes: { id: string; before: number; after: number }[];
+      };
+    }
   // Tamed-monster growth (server PR #183, design/26).
   | {
       kind: 'unit_xp_gained';

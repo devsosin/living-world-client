@@ -11,6 +11,7 @@ import { canApproach } from './nearbyWorld';
 import { newDiscovery, specialActionIds, type DiscoveryState } from './discovery';
 import { phase2Actions } from './phase2/available';
 import { createP2, withPhase2, type P2State, type Scenario } from './phase2/state';
+import { promoteActions } from './unitJobs';
 import { unitStatActions } from './unitStats';
 import { canTrainDummy, withStatSystem } from './statActions';
 import { Idempotency, type MockResponse } from './idempotency';
@@ -168,7 +169,7 @@ function baseActions(state: WorldState): ActionId[] {
   const allocate: ActionId[] =
     (state.character.unspent_points ?? 0) > 0 && !state.encounter ? ['allocate_stat'] : [];
   const battle = state.encounter ? [] : (['set_formation'] as const);
-  allocate.push(...unitStatActions(state));
+  allocate.push(...unitStatActions(state), ...promoteActions(state));
   if (canTrainDummy(state)) allocate.push('train_dummy');
   // Like the server: a move in progress lists `cancel_move`, not the move actions it also accepts.
   if (state.movement) return ['cancel_move', 'set_move_mode', 'set_tactic', ...battle, ...allocate];

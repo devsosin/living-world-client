@@ -46,6 +46,7 @@ export const ACTION_IDS = [
   // Stats (design/33)
   'allocate_stat',
   'allocate_unit_stat',
+  'promote_unit',
   'train_dummy',
   // NPC dialogue (design/15, D-106 D)
   'talk_npc',
@@ -72,6 +73,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * (server contract: the conversation id travels in `target_id`; only `choice_id` is a new field).
  * `allocate_stat` = stat id in `target_id`, always one point (no `amount`; the server refuses any other value with `INVALID_ACTION`); instant, final (no respec), refused in battle (`IN_BATTLE`) or without points (`NO_UNSPENT_POINTS`), unknown stat `TARGET_NOT_FOUND`.
  * `allocate_unit_stat` = unit id in `target_id`, stat id in `choice_id`, always one point (no `amount`); instant, final, refused in battle (`IN_BATTLE`), in a dungeon or at a capped stat (`INVALID_ACTION`), without points (`NO_UNSPENT_POINTS`), unknown unit `TARGET_NOT_FOUND`.
+ * `promote_unit` = unit id in `target_id`: the unit's job moves to `job.next` and `job.next.cost` gold is paid; instant and final. Offered only while some unit can be promoted; refused in battle (`IN_BATTLE`), in a dungeon, at the line's end or rarity cap (`INVALID_ACTION`), below `min_level` (`LEVEL_TOO_LOW`), without the gold (`NOT_ENOUGH_GOLD`), unknown unit `TARGET_NOT_FOUND`.
  * `train_dummy` (수련) takes no target: one hit on the training dummy of a settlement, 2 stamina. Offered in `available_actions` only while standing still at a settlement with a training yard (not in battle, no bow); `ON_COOLDOWN` when hit again too soon, `INVALID_ACTION` without stamina. Whether the hit gave +1 shows in the snapshot (`character.training`) and a `stat_trained` event.
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */

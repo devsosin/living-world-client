@@ -112,6 +112,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   stat_trained: '수련',
   passive_level_up: '단련',
   unit_stat_allocated: '부대 스탯',
+  unit_promoted: '승급',
 };
 
 export function eventLabel(kind: EventKind): string {

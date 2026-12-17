@@ -4,6 +4,7 @@ import { UnitRarityBadge } from './UnitRarityBadge';
 import { StatMeter } from './StatMeter';
 import { UnitGrowth } from './UnitGrowth';
 import { UnitActions } from './UnitActions';
+import { UnitJobCard } from './UnitJobCard';
 import { UnitStatSheet } from './UnitStatSheet';
 import { UnitMorale } from './UnitMorale';
 import { VariantInfo } from '@/ui/common/VariantInfo';
@@ -100,6 +101,7 @@ export function ArmySummary({
                 deviations
               />
               <UnitMorale unit={u} />
+              <UnitJobCard unit={u} offered={offered} inBattle={inBattle} />
               <UnitGrowth unit={u} unitSkills={unitSkills} />
               <UnitStatSheet unit={u} offered={offered} inBattle={inBattle} />
               <UnitActions unit={u} offered={offered} />
