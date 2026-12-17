@@ -30,6 +30,7 @@ export function ArmyPanel() {
         snapshotSeconds={data.clock.game_time_seconds}
         now={now}
         offered={data.available_actions}
+        inBattle={!!data.encounter}
       />
       <PendingTamedList
         pending={data.pending_tamed}

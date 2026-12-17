@@ -239,9 +239,15 @@ export type EventBody =
     }
   /** A passive (단련: walking, toughness) reached `level`. Weapon mastery has its own `weapon_proficiency_up`. */
   | { kind: 'passive_level_up'; payload: { passive: string; level: number } }
+  /** One point went into a unit's `stat` (final); `changes` as in `stat_allocated`, `unspent_points` is the unit's new total. */
   | {
       kind: 'unit_stat_allocated';
-      payload: { unit_id: EntityId; stat: string; amount: number; total: number };
+      payload: {
+        unit_id: EntityId;
+        stat: string;
+        unspent_points: number;
+        changes: { id: string; before: number; after: number }[];
+      };
     };
 
 /** Why a bond changed: `battle_won`, `downed`, `feed_action`, … (unknown values possible). */

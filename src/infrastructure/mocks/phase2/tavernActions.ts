@@ -4,6 +4,7 @@ import type { RecruitBlock, Tavern, TavernCandidate } from '@/domain/places';
 import type { MockResponse } from '../idempotency';
 import { accept, confirm, reject, type Ctx, type WorldState } from '../worldState';
 import { withObject } from '../narration';
+import { withUnitSheet } from '../unitStats';
 import { atShop } from './shopActions';
 
 type Preset = Omit<TavernCandidate, 'blocked'>;
@@ -88,6 +89,8 @@ export function recruitMercenary(ctx: Ctx, id: string | undefined): MockResponse
     morale: 70,
     wage: preset.wage,
   };
+  // The mock hires everyone at rare with four points to spend, so the allocation can be tried on a mock world.
+  withUnitSheet(unit, 'rare', { str: 8, vit: 8, agi: 4, int: 0 }, 4);
   state.units.push(unit);
   confirm(
     state,

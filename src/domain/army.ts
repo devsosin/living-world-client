@@ -10,6 +10,41 @@ export type UnitKind =
 
 export type UnitStatus = 'ready' | 'injured';
 
+/** Unit rarity (design/33 D-131); unknown future values are drawn as plain text. */
+export type UnitRarity = 'common' | 'rare' | 'epic' | 'legendary' | (string & {});
+
+/** One base stat of a unit sheet: `total = base + growth + allocated`, never above `cap` (rarity cap). */
+export interface UnitStatEntry {
+  id: string;
+  total: number;
+  base: number;
+  growth: number;
+  allocated: number;
+  cap: number;
+  /** At the cap: a point cannot go here even when some are left. */
+  capped: boolean;
+}
+
+/** The next promotion step of a unit's job (`army.units[].job.next`); absent at the line's end or the rarity cap. */
+export interface UnitJobNext {
+  job_id: string;
+  name: string;
+  min_level: number;
+  cost: number;
+  can_promote: boolean;
+  blocked_reason?: 'level_too_low' | 'not_enough_gold' | (string & {});
+}
+
+export interface UnitJob {
+  id: string;
+  line: string;
+  /** 1..3 */
+  tier: number;
+  name: string;
+  max_tier: number;
+  next?: UnitJobNext;
+}
+
 export interface Unit {
   /** Unique id; captured monsters keep it for life. */
   id: EntityId;
@@ -40,6 +75,17 @@ export interface Unit {
   bond?: number;
   /** Unlocked signature skill ids, resolved with `catalog.unit_skills`. */
   skills?: string[];
+  /** Stat sheet (design/33 D-131); absent on units without one (old servers, some captures). */
+  rarity?: UnitRarity;
+  base_stats?: Record<string, number>;
+  growth_milli?: Record<string, number>;
+  allocated?: Record<string, number>;
+  /** The four stats in the server's order, with composition and cap. */
+  stat_entries?: UnitStatEntry[];
+  unspent_points?: number;
+  /** Job (design/33 D-139): id on the unit, details in `job`. */
+  job_id?: string;
+  job?: UnitJob;
   /** Individual variant (D-045 B); absent on old responses, which read as an ordinary individual. */
   variant?: Variant | null;
 }
