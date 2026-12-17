@@ -5,6 +5,7 @@ import type { WorldSnapshot } from '@/domain/snapshot';
 import type { LocationId } from '@/domain/types';
 import { SNAPSHOT_KEY, useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import { MoveModeToggle } from '@/ui/common/MoveModeToggle';
 import { LayerToggles } from './LayerToggles';
 import { MapLegend } from './MapLegend';
 import { MapSvg } from './MapSvg';
@@ -119,6 +120,11 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
                 hasContested={view.hasContested}
               />
             </div>
+          }
+          actions={
+            movement ? (
+              <MoveModeToggle snapshot={snapshot} className="max-w-[15rem] p-1" />
+            ) : undefined
           }
           popupAnchor={flow.enabled ? flow.target : null}
           popup={(placement) => (

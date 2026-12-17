@@ -49,26 +49,28 @@ describe('run toggle (CLT-27)', () => {
     expect(screen.getByLabelText('스태미나', { selector: 'span' })).toHaveTextContent('80/100');
   });
 
-  it('is offered only while moving; the status bar button sends set_move_mode and the mode changes after the server confirms', async () => {
-    const { queryClient } = setup(<StatusBar />);
-    await screen.findByRole('banner', { name: '상태 바' });
+  it('is offered only while moving, on the map: the button sends set_move_mode and the mode changes after the server confirms', async () => {
+    const { queryClient } = setup(<WorldMap />);
+    await screen.findByRole('group', { name: '월드 지도' });
     expect(screen.queryByRole('button', { name: '달리기로 전환' })).toBeNull();
-    expect(screen.queryByLabelText('이동 수단')).toBeNull();
+    expect(screen.queryByLabelText('달리기 전환')).toBeNull();
 
     startMove();
     await act(() => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }));
-    const group = await screen.findByLabelText('이동 수단');
+    const group = await screen.findByLabelText('달리기 전환');
     expect(group).toHaveTextContent('걷기 중');
 
     await userEvent.click(screen.getByRole('button', { name: '달리기로 전환' }));
     await waitFor(() => expect(mockWorld.snapshot().movement?.mode).toBe('run'));
-    expect(await screen.findByLabelText('이동 수단')).toHaveTextContent('달리기 중');
-    expect(screen.getByLabelText('이동 수단')).toHaveTextContent('흔적을 놓치기 쉽습니다');
-    expect(screen.getByLabelText('이동 수단')).toHaveTextContent('스태미나가 떨어지면 걷기로 바뀜');
+    expect(await screen.findByLabelText('달리기 전환')).toHaveTextContent('달리기 중');
+    expect(screen.getByLabelText('달리기 전환')).toHaveTextContent('흔적을 놓치기 쉽습니다');
+    expect(screen.getByLabelText('달리기 전환')).toHaveTextContent(
+      '스태미나가 떨어지면 걷기로 바뀜',
+    );
     expect(screen.getByRole('button', { name: '걷기로 전환' })).toBeInTheDocument();
   });
 
-  it('on a phone the toggle shows once: the character panel hides its copy below lg', async () => {
+  it('the play tab (status bar) and the character panel no longer carry the toggle', async () => {
     const { queryClient } = setup(
       <>
         <StatusBar />
@@ -78,10 +80,9 @@ describe('run toggle (CLT-27)', () => {
     await screen.findByLabelText('스태미나', { selector: 'span' });
     startMove();
     await act(() => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }));
-    await waitFor(() => expect(screen.getAllByLabelText('이동 수단')).toHaveLength(2));
-    const [bar, panel] = screen.getAllByLabelText('이동 수단');
-    expect(bar).not.toHaveClass('max-lg:hidden');
-    expect(panel).toHaveClass('max-lg:hidden');
+    await waitFor(() => expect(mockWorld.snapshot().movement).not.toBeNull());
+    expect(screen.queryByLabelText('달리기 전환')).toBeNull();
+    expect(screen.queryByRole('button', { name: '달리기로 전환' })).toBeNull();
   });
 
   it('the move picker previews both modes and sends the chosen mode', async () => {

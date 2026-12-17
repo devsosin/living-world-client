@@ -6,8 +6,6 @@ import type { WorldSnapshot } from './snapshot';
 export interface PlaceCardView {
   /** Where the character stands ("아르덴 성문", "A와 B 사이", …). */
   title: string;
-  /** Opens the map; shown while the server offers a move. */
-  canMove: boolean;
   /** Sends `rest`; shown while the server offers it. */
   canRest: boolean;
   /** Opens the shop sheet; only where the snapshot carries a shop and the server offers buying. */
@@ -39,7 +37,6 @@ export function placeCardView(s: WorldSnapshot): PlaceCardView | null {
     : [];
   return {
     title: positionLabel(s.character.position, s.map),
-    canMove: offered.includes('move_to_location') || offered.includes('move_to_point'),
     canRest: offered.includes('rest'),
     canShop: !!s.shop && offered.includes('buy_item'),
     canTavern: !!s.tavern,

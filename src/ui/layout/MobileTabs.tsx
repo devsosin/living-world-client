@@ -1,4 +1,5 @@
 import { MOBILE_TABS, shownTab } from '@/domain/tabs';
+import { TabBadge } from '@/ui/common/TabBadge';
 import { useSurroundingsAlerts } from '@/ui/hooks/useSurroundings';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { useUiStore } from '@/ui/hooks/useUiStore';
@@ -20,14 +21,10 @@ export function MobileTabs() {
           aria-selected={active === t.id}
           aria-controls={`panel-${t.id}`}
           onClick={() => setTab(t.id)}
-          className={`-mt-px flex-1 border-t-2 py-3 text-sm ${active === t.id ? 'border-amber-300 bg-neutral-800 font-bold' : 'border-transparent'}`}
+          className={`relative -mt-px flex-1 border-t-2 py-3 text-sm ${active === t.id ? 'border-amber-300 bg-neutral-800 font-bold' : 'border-transparent'}`}
         >
           {t.label}
-          {t.id === 'surroundings' && alert && selected !== t.id && (
-            <span data-testid="tab-dot" aria-hidden className="ml-1 text-amber-300">
-              ●
-            </span>
-          )}
+          {t.id === 'surroundings' && alert && selected !== t.id && <TabBadge />}
         </button>
       ))}
     </div>
