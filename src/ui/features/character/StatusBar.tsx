@@ -3,7 +3,6 @@ import { formatCount } from '@/domain/numberFormat';
 import { shownVitals } from '@/domain/rest';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
-import { MoveModeToggle } from './MoveModeToggle';
 import { RestStatus } from './RestStatus';
 import { GameClock } from '@/ui/common/GameClock';
 
@@ -41,11 +40,6 @@ export function StatusBar({ className }: { className?: string }) {
           {data.rest && (
             <div className="basis-full">
               <RestStatus rest={data.rest} now={now} />
-            </div>
-          )}
-          {data.movement && (
-            <div className="basis-full">
-              <MoveModeToggle snapshot={data} />
             </div>
           )}
         </>
