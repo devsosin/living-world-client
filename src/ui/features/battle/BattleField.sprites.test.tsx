@@ -34,6 +34,7 @@ const unit = (id: number, over: Partial<UnitMarker>): UnitMarker => ({
   hp: 10,
   maxHp: 10,
   hpRatio: 1,
+  attackRange: 1.5,
   mp: 0,
   maxMp: 0,
   state: 'idle',
@@ -195,5 +196,20 @@ describe('BattleField sprites', () => {
     ];
     draw(view([unit(2, {})], fx));
     expect(screen.queryByTestId('hit-fx')).toBeNull();
+  });
+});
+
+describe('BattleField attack range', () => {
+  it('rings the player with its attack range and others only on hover', () => {
+    draw(view([unit(1, { isPlayer: true, side: 'allied', attackRange: 5 }), unit(2, {})]), null);
+    expect(screen.getByTestId('attack-range-1')).toHaveAttribute('r', '5');
+    expect(screen.queryByTestId('attack-range-2')).toBeNull();
+    fireEvent.pointerEnter(screen.getByTestId('unit-2'));
+    expect(screen.getByTestId('attack-range-2')).toHaveAttribute('r', '1.5');
+  });
+
+  it('draws no ring for a fallen player', () => {
+    draw(view([unit(1, { isPlayer: true, side: 'allied', defeated: true })]), null);
+    expect(screen.queryByTestId('attack-range-1')).toBeNull();
   });
 });
