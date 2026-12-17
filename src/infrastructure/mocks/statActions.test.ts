@@ -151,12 +151,21 @@ describe('mock level fields', () => {
   it('sends the cap and the exp thresholds, and moves them with the levels', () => {
     const { world } = setup();
     const c = world.snapshot().character;
-    expect([c.level_cap, c.exp_level_start, c.exp_next_level]).toEqual([999, 452, 805]);
+    expect([c.level_cap, c.exp_level_start, c.exp_next_level]).toEqual([999, 450, 800]);
     world.gainLevels(5000);
     const top = world.snapshot().character;
     expect(top.level).toBe(999);
-    expect(top.exp_level_start).toBe(132_634_532);
+    expect(top.exp_level_start).toBe(855_934_924);
     expect(top.exp_next_level).toBeNull();
-    expect(top.exp).toBeGreaterThanOrEqual(132_634_532);
+    expect(top.exp).toBeGreaterThanOrEqual(855_934_924);
+  });
+});
+
+describe('D-141 exp curve (mock copy of the server values)', () => {
+  it('matches the server table', async () => {
+    const { expAtLevel } = await import('./statActions');
+    expect([4, 10, 11, 100, 999].map(expAtLevel)).toEqual([
+      450, 4_050, 5_000, 1_097_550, 855_934_924,
+    ]);
   });
 });

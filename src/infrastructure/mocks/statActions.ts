@@ -27,10 +27,15 @@ const ADVENTURER: readonly { id: string; base: number; growth: number }[] = [
   { id: 'int', base: 5, growth: 2 },
 ];
 
-/** Total exp at which level `n` begins: D-137 curve `50·m² + floor(m³÷12)`, `m = n − 1` (mock copy of the server rule). */
+/**
+ * Total exp at which level `n` begins: D-141 curve `50·m² + floor(max(0, m − 9)³ × 5 ÷ 6)`, `m = n − 1`
+ * (mock copy of the server rule; the client reads the thresholds from the snapshot).
+ * Lv10 4,050 · Lv11 5,000 · Lv100 1,097,550 · Lv999 855,934,924.
+ */
 export function expAtLevel(n: number): number {
-  const m = n - 1;
-  return 50 * m * m + Math.floor((m * m * m) / 12);
+  const m = Math.min(Math.max(n, 1), MOCK_MAX_LEVEL) - 1;
+  const late = Math.max(0, m - 9);
+  return 50 * m * m + Math.floor((late * late * late * 5) / 6);
 }
 
 /** Cap and exp thresholds the mock sends, from the character's level. */

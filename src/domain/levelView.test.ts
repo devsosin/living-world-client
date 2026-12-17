@@ -9,16 +9,16 @@ describe('level view', () => {
 
   it('measures progress inside the level with compact numbers', () => {
     const p = expProgress({
-      exp: 132_400_000,
+      exp: 855_000_000,
       level: 998,
       level_cap: 999,
-      exp_level_start: 132_286_031,
-      exp_next_level: 132_634_532,
+      exp_level_start: 853_392_343,
+      exp_next_level: 855_934_924,
     });
-    expect(p?.into).toBe(113_969);
-    expect(p?.span).toBe(348_501);
-    expect(p?.text).toBe('11.4만 / 34.85만');
-    expect(p?.spoken).toBe('경험치 113,969 / 348,501');
+    expect(p?.into).toBe(1_607_657);
+    expect(p?.span).toBe(2_542_581);
+    expect(p?.text).toBe('160.77만 / 254.26만');
+    expect(p?.spoken).toBe('경험치 1,607,657 / 2,542,581');
   });
 
   it('keeps the bar inside the level', () => {
