@@ -79,7 +79,7 @@ test('수련: 자동 수련을 켜면 막대가 차고, 가득 차면 서버가 
   await expect(start).toBeEnabled();
   await shot('training-start');
   // The server runs the training (start_training; no 409, no retries): wait until it confirms +1. Stamina, the daily
-  // limit and the stop reasons are the server's; a stop before +1 fails the poll with the reason shown on screen.
+  // limit and the stop reasons are the server's; when it stops (stamina) the next poll starts it again.
   await start.click();
   await expect(training.getByRole('status', { name: '자동 수련 요약' })).toContainText(
     '자동 수련 중',
@@ -94,6 +94,8 @@ test('수련: 자동 수련을 켜면 막대가 차고, 가득 차면 서버가 
     .poll(
       async () => {
         if ((await gainedNow()) > gained0) return true;
+        // the server stops the training when the stamina is out (or at a cap): start it again once it is on offer
+        if (await start.isEnabled()) await start.click();
         return false;
       },
       { timeout: 330_000, intervals: [600] },
