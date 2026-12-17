@@ -213,3 +213,42 @@ describe('BattleField attack range', () => {
     expect(screen.queryByTestId('attack-range-1')).toBeNull();
   });
 });
+
+describe('BattleField tap to select (CLT-333)', () => {
+  const player = unit(1, { isPlayer: true, side: 'allied', attackRange: 5 });
+  const enemy = unit(2, { attackRange: 8, label: '궁수' });
+  const drawLive = (onMoveTo = vi.fn()) => {
+    render(<BattleField view={view([player, enemy])} onMoveTo={onMoveTo} />);
+    return onMoveTo;
+  };
+
+  it('a tap on a unit rings it and shows 사거리 without ordering a move; a second tap clears it', () => {
+    const onMoveTo = drawLive();
+    expect(screen.queryByTestId('attack-range-2')).toBeNull();
+    fireEvent.click(screen.getByTestId('unit-hit-2'));
+    expect(screen.getByTestId('attack-range-2')).toHaveAttribute('r', '8');
+    expect(screen.getByTestId('range-detail')).toHaveTextContent('궁수 · 사거리 8');
+    expect(onMoveTo).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('unit-hit-2'));
+    expect(screen.queryByTestId('attack-range-2')).toBeNull();
+    expect(screen.queryByTestId('range-detail')).toBeNull();
+  });
+
+  it('a tap on empty ground still orders the move and keeps the selection', () => {
+    const onMoveTo = drawLive();
+    fireEvent.click(screen.getByTestId('unit-hit-2'));
+    const field = screen.getByRole('img', { name: /전투 필드/ });
+    field.getBoundingClientRect = () => new DOMRect(0, 0, 520, 360);
+    fireEvent.click(field, { clientX: 260, clientY: 180 });
+    expect(onMoveTo).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('attack-range-2')).toBeInTheDocument();
+  });
+
+  it('selecting another unit moves the ring to it', () => {
+    drawLive();
+    fireEvent.click(screen.getByTestId('unit-hit-2'));
+    fireEvent.click(screen.getByTestId('unit-hit-1'));
+    expect(screen.queryByTestId('attack-range-2')).toBeNull();
+    expect(screen.getByTestId('range-detail')).toHaveTextContent('사거리 5');
+  });
+});
