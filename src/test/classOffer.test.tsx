@@ -98,3 +98,39 @@ describe('class offer notice and job sheet (CLT-135)', () => {
     expect(await screen.findByText('전사')).toBeInTheDocument();
   });
 });
+
+describe('locked class offers (CLT-226)', () => {
+  beforeEach(() => mockWorld.reset());
+
+  it('lists locked slots as "???" without name or conditions, and they cannot be picked', async () => {
+    mockWorld.setLockedClassOffers([
+      { offer_id: 'locked_basic_0', kind: 'basic', name: '???' },
+      { offer_id: 'locked_advanced_0', kind: 'advanced', name: '???' },
+    ]);
+    const { Wrapper } = createWrapper();
+    render(
+      <Wrapper>
+        <ClassSheet />
+      </Wrapper>,
+    );
+    const list = await screen.findByRole('list', { name: '아직 열리지 않은 직업' });
+    const rows = within(list).getAllByRole('listitem');
+    expect(rows).toHaveLength(2);
+    for (const r of rows) {
+      expect(r).toHaveTextContent('???');
+      expect(within(r).queryByRole('button')).toBeNull();
+    }
+    expect(list).not.toHaveTextContent('locked_');
+  });
+
+  it('shows nothing when the field is absent', async () => {
+    const { Wrapper } = createWrapper();
+    render(
+      <Wrapper>
+        <ClassSheet />
+      </Wrapper>,
+    );
+    await screen.findByText(/현재 직업/);
+    expect(screen.queryByRole('list', { name: '아직 열리지 않은 직업' })).toBeNull();
+  });
+});

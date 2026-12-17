@@ -110,6 +110,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   stat_points_gained: '스탯 포인트',
   stat_allocated: '스탯',
   stat_trained: '수련',
+  training_progress: '자동 수련',
   passive_level_up: '단련',
   unit_stat_allocated: '부대 스탯',
   unit_promoted: '승급',

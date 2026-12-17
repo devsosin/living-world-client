@@ -19,7 +19,7 @@ import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
 import { activeSpecials, advanceDiscovery, investigate, offerSpecial } from './discovery';
 import type { AiState, AiStatus } from '@/domain/ai';
-import type { ClassOffer } from '@/domain/dialogue';
+import type { ClassOffer, LockedClassOffer } from '@/domain/dialogue';
 import type { SpecialAction } from '@/domain/specialActions';
 import { mockCodexRev } from './codex';
 import { growTamed } from './growth';
@@ -67,6 +67,9 @@ import {
   attributesView,
   gainLevels,
   trainDummy,
+  startTraining,
+  stopTraining,
+  tickAutoTraining,
 } from './statActions';
 import { promoteUnit, refreshJobs, setUnitService, type MockService } from './unitJobs';
 import { allocateUnitStat } from './unitStats';
@@ -251,7 +254,6 @@ export class MockWorld {
     return learnSkill(this.ctx.state, id);
   }
 
-  /** Dev/test shortcut: one visible step of a discovered skill's mastery bar. */
   /** Dev/test shortcut: a unit's service counters (wins, days, line count, lapse) for the promotion conditions. */
   setUnitService(unitId: number | string, service: Partial<MockService>): boolean {
     const unit = this.ctx.state.units.find((u) => String(u.id) === String(unitId));
@@ -260,6 +262,12 @@ export class MockWorld {
     return true;
   }
 
+  /** Dev/test shortcut: the running auto training makes `hits` more dummy hits (or stops when the stamina is out). */
+  tickAutoTraining(hits: number): void {
+    tickAutoTraining(this.ctx, hits);
+  }
+
+  /** Dev/test shortcut: one visible step of a discovered skill's mastery bar. */
   trainSkill(id: string): boolean {
     return trainSkill(this.ctx.state, id);
   }
@@ -286,6 +294,11 @@ export class MockWorld {
     text = '전직이 가능합니다.',
   ): string {
     return offerClass(this.ctx.state, classId, source, text).offer_id;
+  }
+
+  /** Dev/test shortcut: locked classes the server lists as "???" (replaces the list). */
+  setLockedClassOffers(offers: LockedClassOffer[]): void {
+    this.ctx.state.p2.lockedOffers = structuredClone(offers);
   }
 
   /** Dev/test shortcut: the server takes an offer back (`class_offer_withdrawn`). */
@@ -375,6 +388,9 @@ export class MockWorld {
       ...(npcsHere(this.ctx).length > 0 ? { npcs_here: npcsHere(this.ctx) } : {}),
       ...(this.ai.mode !== 'off' || this.ai.degraded ? { ai: { ...this.ai } } : {}),
       ...(s.p2.offers.length > 0 ? { class_offers: structuredClone(s.p2.offers) } : {}),
+      ...(s.p2.lockedOffers.length > 0
+        ? { locked_class_offers: structuredClone(s.p2.lockedOffers) }
+        : {}),
       ...(s.discovery.hint ? { exploration: { hint: { ...s.discovery.hint } } } : {}),
       ...(activeSpecials(s).length > 0
         ? { special_actions: structuredClone(activeSpecials(s)) }
@@ -433,7 +449,9 @@ export class MockWorld {
 
   private execute(req: ActionRequest): MockResponse {
     const s = this.ctx.state;
-    if (req.expected_state_version !== s.version) {
+    // Auto training toggles are idempotent and never stale (design/34 C).
+    const versionFree = req.action_id === 'start_training' || req.action_id === 'stop_training';
+    if (!versionFree && req.expected_state_version !== s.version) {
       return reject(
         s,
         'STALE_STATE_VERSION',
@@ -472,6 +490,10 @@ export class MockWorld {
         return promoteUnit(this.ctx, req.target_id);
       case 'train_dummy':
         return trainDummy(this.ctx);
+      case 'start_training':
+        return startTraining(this.ctx);
+      case 'stop_training':
+        return stopTraining(this.ctx);
       case 'set_tactic':
         return setTactic(this.ctx, req.target_id);
       case 'rest':
