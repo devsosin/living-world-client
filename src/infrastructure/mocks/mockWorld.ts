@@ -4,6 +4,7 @@ import type { TamedInfo } from '@/domain/battle';
 import type { MapPoint } from '@/domain/map';
 import type { Nearby } from '@/domain/nearby';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import type { AllocationPreview } from '@/domain/stats';
 import type { MockResponse } from './idempotency';
 import { cancelMove, settleArrival, startMove } from './moveActions';
 import { setMoveMode } from './runMode';
@@ -60,7 +61,7 @@ import { atTavern, dismissUnit, recruitMercenary, tavernView } from './phase2/ta
 import { battleReady } from './upkeep';
 import type { Scenario } from './phase2/state';
 import { formationView, setFormation } from './formationActions';
-import { allocateStat, attributesView, gainLevels } from './statActions';
+import { allocateStat, allocationPreview, attributesView, gainLevels } from './statActions';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
   endRest,
@@ -279,6 +280,11 @@ export class MockWorld {
   /** Dev/test shortcut: one step of the server's automatic discovery (hint → bearing → trace → reached). */
   advanceDiscovery(): boolean {
     return advanceDiscovery(this.ctx.state);
+  }
+
+  /** `GET allocation_preview`: read-only, the world is unchanged. */
+  allocationPreview(): AllocationPreview {
+    return allocationPreview(this.ctx);
   }
 
   /** `GET path_preview`: read-only, the world is unchanged. */

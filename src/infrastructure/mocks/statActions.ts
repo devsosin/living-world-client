@@ -1,6 +1,8 @@
 import type { Character } from '@/domain/character';
-import { ATTRIBUTE_CAPS, mainStatOf, statPart } from '@/domain/statFormulas';
+import { mainStatOf } from '@/domain/statView';
+import { ATTRIBUTE_CAPS, statPart } from './statFormulas';
 import type {
+  AllocationPreview,
   AttributeEntry,
   AttributePart,
   PassiveEntry,
@@ -145,6 +147,35 @@ export function allocateStat(
     `${baseStatLabel(entry.id)} +1. 되돌릴 수 없다.`,
   );
   return accept(state, null, 0);
+}
+
+/**
+ * `GET allocation_preview`: for each stat, the attributes before and after one more point
+ * (all of them, unchanged ones too, like the server). Read-only: works on copies.
+ */
+export function allocationPreview({ state }: Ctx): AllocationPreview {
+  const c = state.character;
+  const now = attributesView(c, effectiveStats(c));
+  return {
+    unspent_points: c.unspent_points ?? 0,
+    state_version: state.version,
+    stats: (c.base_stats ?? []).map((s) => {
+      const copy = structuredClone(c);
+      const entry = copy.base_stats?.find((e) => e.id === s.id);
+      if (entry) entry.allocated += 1;
+      recomputeTotals(copy);
+      reclamp(copy);
+      const next = attributesView(copy, effectiveStats(copy));
+      return {
+        stat: s.id,
+        attributes: now.map((a) => ({
+          id: a.id,
+          before: a.value,
+          after: next.find((x) => x.id === a.id)?.value ?? a.value,
+        })),
+      };
+    }),
+  };
 }
 
 /**

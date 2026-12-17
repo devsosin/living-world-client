@@ -1,10 +1,9 @@
-import type { WeaponType } from './items';
+import type { WeaponType } from '@/domain/items';
 
 /**
- * design/33 "능력치와 식" (4 stats, v0.4, hypotheses the server tunes). The server is the only
- * authority over attributes; these formulas only (1) let the mock server answer like the contract
- * and (2) estimate the effect of an allocation for the confirm step ("예상"). After the server
- * confirms, the snapshot value is what the screen shows.
+ * design/33 "능력치와 식" (4 stats, hypotheses the server tunes). The server is the only authority
+ * over attributes: these formulas exist only so the MOCK server answers like the contract (snapshot
+ * attributes, `stat_allocated.changes`, `allocation_preview`). The client screens never use them.
  */
 
 /** Stat totals by id (`str` `vit` `agi` `int`); a missing stat counts as 0. */
@@ -64,24 +63,3 @@ export const ATTRIBUTE_CAPS: Readonly<Record<string, number>> = {
   move_speed: 125,
   crit_chance: 45,
 };
-
-/** Which main stat an attribute is attributed to in the breakdown list. */
-export function mainStatOf(attribute: string, weapon?: WeaponType | null): string {
-  switch (attribute) {
-    case 'max_hp':
-    case 'stamina_max':
-      return 'vit';
-    case 'max_mp':
-      return 'int';
-    case 'defense':
-      return 'vit';
-    case 'accuracy':
-    case 'evasion':
-    case 'move_speed':
-    case 'attack_speed':
-    case 'crit_chance':
-      return 'agi';
-    default:
-      return weapon === 'staff' ? 'int' : weapon === 'dagger' || weapon === 'bow' ? 'agi' : 'str';
-  }
-}

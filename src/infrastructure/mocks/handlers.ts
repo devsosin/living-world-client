@@ -68,6 +68,9 @@ export function createHandlers(world: MockWorld, battles: BattleRegistry = mockB
         state_version: world.snapshot().state_version,
       });
     }),
+    http.get('/api/worlds/:worldId/allocation_preview', () =>
+      HttpResponse.json(world.allocationPreview()),
+    ),
     http.get('/api/worlds/:worldId/path_preview', ({ request }) => {
       const q = new URL(request.url).searchParams;
       const x = q.get('x');

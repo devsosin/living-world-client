@@ -1,6 +1,5 @@
 import { baseStatLabel, statLabel } from '@/domain/labels';
-import { mainStatOf } from '@/domain/statFormulas';
-import { equippedWeaponType } from '@/domain/statView';
+import { equippedWeaponType, mainStatOf } from '@/domain/statView';
 import { skillCards, splitSkillCards, type SkillCard } from '@/domain/skillView';
 import { SkillIcon } from '@/ui/common/SkillIcon';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';

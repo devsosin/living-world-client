@@ -14,6 +14,7 @@ import type { Nearby } from '@/domain/nearby';
 import type { MoveMode, PathPreview } from '@/domain/path';
 import type { EventsPage, WorldEvent } from '@/domain/events';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import type { AllocationPreview } from '@/domain/stats';
 import type { ConnectionStatus, EventSeq, StateVersion } from '@/domain/types';
 
 /**
@@ -47,6 +48,11 @@ export interface ApiPort {
    * repeat). A target with no way throws `ApiError` with code `UNREACHABLE`.
    */
   previewPath(target: MapPoint, mode?: MoveMode, signal?: AbortSignal): Promise<PathPreview>;
+  /**
+   * Read-only `allocation_preview` (design/33): the attributes' before/after of +1 in each stat,
+   * computed by the server. State unchanged, safe to repeat.
+   */
+  getAllocationPreview(signal?: AbortSignal): Promise<AllocationPreview>;
   /** Read-only codex (design/27): discovered entries only. Never changes state. */
   getCodexIndex(): Promise<CodexIndex>;
   getCodexTable(table: CodexTableId): Promise<CodexTable>;

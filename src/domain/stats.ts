@@ -46,6 +46,16 @@ export interface StatEntry {
   trained: number;
 }
 
+/**
+ * `GET allocation_preview`: the server's own answer to "what would +1 do" for every stat, before
+ * the player confirms. Read-only; `state_version` is the version it was computed at.
+ */
+export interface AllocationPreview {
+  unspent_points: number;
+  state_version: number;
+  stats: { stat: string; attributes: { id: string; before: number; after: number }[] }[];
+}
+
 /** Activity passive (단련): 5 levels; `next_at` is absent at the top level. */
 export interface PassiveEntry {
   id: string;

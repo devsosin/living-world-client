@@ -1,14 +1,11 @@
 import { baseStatLabel, statLabel } from '@/domain/labels';
-import type { WeaponType } from '@/domain/items';
-import { previewAllocation } from '@/domain/statPreview';
 import { attributeText, partValueText } from '@/domain/statView';
-import type { AttributeEntry, StatEntry } from '@/domain/stats';
+import { useAllocationPreview } from '@/ui/hooks/useAllocationPreview';
 
 interface Props {
   stat: string;
-  stats: readonly StatEntry[];
-  attributes: readonly AttributeEntry[];
-  weapon: WeaponType | null;
+  /** Snapshot `state_version`: the preview is asked again when it changes. */
+  stateVersion: number;
   pending: boolean;
   /** Sends `allocate_stat` for one point; the sheet keeps the answer so a rejection outlives this panel. */
   onConfirm(): void;
@@ -17,20 +14,15 @@ interface Props {
 
 /**
  * Confirm step of an allocation: one point at a time (owner decision, no bulk). There is no
- * respec (D-126), so nothing is sent before the second press, and "이 배분의 효과" is the
- * estimate the design requires. The estimate is not authority: after confirming, the snapshot decides.
+ * respec (D-126), so nothing is sent before the second press. "이 배분의 효과" is the server's own
+ * `allocation_preview` (the client has no formula copy); after confirming, the snapshot decides.
  */
-export function AllocationPanel({
-  stat,
-  stats,
-  attributes,
-  weapon,
-  pending,
-  onConfirm,
-  onClose,
-}: Props) {
+export function AllocationPanel({ stat, stateVersion, pending, onConfirm, onClose }: Props) {
   const name = baseStatLabel(stat);
-  const effects = previewAllocation(stats, attributes, stat, 1, weapon);
+  const preview = useAllocationPreview(stateVersion);
+  const effects = (preview.data?.stats.find((s) => s.stat === stat)?.attributes ?? [])
+    .filter((a) => a.after !== a.before)
+    .map((a) => ({ ...a, delta: Math.round((a.after - a.before) * 10) / 10 }));
 
   return (
     <div
@@ -42,8 +34,16 @@ export function AllocationPanel({
         {name} <span className="text-amber-300">+1</span>
       </p>
       <div aria-label="이 배분의 효과">
-        <p className="text-xs text-neutral-400">이 배분의 효과 (예상)</p>
-        {effects.length === 0 ? (
+        <p className="text-xs text-neutral-400">이 배분의 효과</p>
+        {preview.isPending ? (
+          <p role="status" className="text-sm text-neutral-400">
+            효과를 계산하는 중…
+          </p>
+        ) : preview.isError ? (
+          <p role="alert" className="text-sm text-red-300">
+            효과를 불러오지 못했습니다. 그래도 올릴 수 있습니다.
+          </p>
+        ) : effects.length === 0 ? (
           <p className="text-sm text-neutral-400">능력치가 바로 달라지지는 않습니다.</p>
         ) : (
           <ul className="text-sm">

@@ -1,6 +1,10 @@
 import { decodeSnapshot } from '@/infrastructure/http/decode';
 import { MockWorld } from '@/infrastructure/mocks/mockWorld';
 import { decodeEvent } from '@/infrastructure/realtime/decode';
+import { http, HttpResponse } from 'msw';
+import { createHttpApi } from '@/infrastructure/http/api';
+import { server } from '@/infrastructure/mocks/server';
+import preview from './fixtures/server-stats/allocation_preview.json';
 import { ERROR_STATUS } from '@/domain/actions';
 import character from './fixtures/server-stats/character_stats.json';
 import gained from './fixtures/server-stats/event_stat_points_gained.json';
@@ -42,5 +46,14 @@ describe('server stats contract fixtures', () => {
     expect(action).not.toHaveProperty('amount');
     expect(ERROR_STATUS[noPoints.code as keyof typeof ERROR_STATUS]).toBe(422);
     expect(ERROR_STATUS[inBattle.code as keyof typeof ERROR_STATUS]).toBe(422);
+  });
+
+  it('allocation_preview is read from GET /allocation_preview as the server sends it', async () => {
+    server.use(
+      http.get('/api/worlds/:worldId/allocation_preview', () => HttpResponse.json(preview)),
+    );
+    const res = await createHttpApi('dev').getAllocationPreview();
+    expect(res).toEqual(preview);
+    expect(res.stats.map((s) => s.stat)).toEqual(['str', 'vit', 'agi', 'int']);
   });
 });

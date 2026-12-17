@@ -7,6 +7,7 @@ import {
   decodeAccepted,
   decodeAiProposals,
   decodeAiStatus,
+  decodeAllocationPreview,
   decodePathPreview,
   decodeBattleAccepted,
   decodeEventsPage,
@@ -65,6 +66,9 @@ export function createHttpApi(worldId: string): ApiPort {
     async previewPath(target, mode = 'walk', signal) {
       const query = new URLSearchParams({ x: String(target.x), y: String(target.y), mode });
       return decodePathPreview(await apiFetch(`${base}/path_preview?${query}`, { signal }));
+    },
+    async getAllocationPreview(signal) {
+      return decodeAllocationPreview(await apiFetch(`${base}/allocation_preview`, { signal }));
     },
     async getCodexIndex() {
       return decodeCodexIndex(await apiFetch('/codex'));
