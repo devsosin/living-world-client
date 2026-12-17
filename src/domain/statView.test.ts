@@ -25,6 +25,7 @@ describe('stat view rules', () => {
   });
 
   it('labels the sources without ever showing a raw id', () => {
+    expect(partLabel({ source: 'stat', ref: 'base', value: 100 }, undefined)).toBe('기본');
     expect(partLabel({ source: 'stat', ref: 'str', value: 1 }, undefined)).toBe('힘 기본식');
     expect(partLabel({ source: 'mastery', ref: 'weapon_sword', value: 1 }, undefined)).toBe(
       '검 숙련',

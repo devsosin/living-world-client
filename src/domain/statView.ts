@@ -89,7 +89,8 @@ const PASSIVES: Record<string, string> = {
 export function partLabel(part: AttributePart, catalog: Catalog | undefined): string {
   switch (part.source) {
     case 'stat':
-      return `${baseStatLabel(part.ref)} 기본식`;
+      // Speeds start from a flat 100% (`ref: "base"`), not from a stat.
+      return part.ref === 'base' ? '기본' : `${baseStatLabel(part.ref)} 기본식`;
     case 'gear':
       return `장비 ${itemLabel(catalog, part.ref)}`;
     case 'skill':
