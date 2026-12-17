@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import { oddsText } from '@/domain/jobView';
 import { candidateRows } from '@/domain/tavernView';
+import { HireReveal } from './HireReveal';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
@@ -13,7 +15,8 @@ const btn =
  * 주점 시트 (design/24): mercenary candidates with stats, daily wage, signing fee and required level.
  * A candidate the server marks `blocked` gets a disabled button and the reason in Korean; the client
  * never works that out itself. Hiring changes gold and the army only when the next snapshot confirms it.
- * Phone: bottom sheet; desktop: floating card at the bottom-left (like the shop).
+ * Rarity and job are hidden before hiring (gacha feel): only the overall odds table is shown, and a hire
+ * ends in a reveal of the new unit's rarity and job. Phone: bottom sheet; desktop: floating card at the bottom-left (like the shop).
  */
 export function TavernSheet() {
   const { data } = useSnapshot();
@@ -25,12 +28,16 @@ export function TavernBody({ data }: { data: WorldSnapshot }) {
   const setOpen = useUiStore((s) => s.setTavernOpen);
   const { submit, pending, rejection } = useGuardedSubmit();
   const closeRef = useRef<HTMLButtonElement>(null);
+  // Army ids at the moment of the last hire press; the unit the next snapshot adds is the one to reveal.
+  const [before, setBefore] = useState<number[] | null>(null);
   useEffect(() => closeRef.current?.focus(), []);
   const tavern = data.tavern;
   if (!tavern) return null;
   const rows = candidateRows(tavern);
   const close = () => setOpen(false);
   const { slots_cap: cap, units, upkeep_preview: upkeep } = data.army;
+  const fresh = before ? units.find((u) => !before.includes(u.id)) : undefined;
+  const odds = tavern.rarity_odds ?? [];
   return (
     <>
       <div aria-hidden className="fixed inset-0 z-20 bg-black/50" onClick={close} />
@@ -62,6 +69,19 @@ export function TavernBody({ data }: { data: WorldSnapshot }) {
             </>
           )}
         </p>
+        {fresh && <HireReveal unit={fresh} onClose={() => setBefore(null)} />}
+        {odds.length > 0 && (
+          <section aria-label="희귀도 확률" className="text-xs text-neutral-300">
+            <p className="mb-1 text-neutral-400">
+              고용하기 전에는 희귀도와 직업을 알 수 없어요. 고용하면 알려 줘요.
+            </p>
+            <ul className="flex flex-wrap gap-x-3 gap-y-1 tabular-nums">
+              {odds.map((o) => (
+                <li key={o.rarity}>{oddsText(o)}</li>
+              ))}
+            </ul>
+          </section>
+        )}
         {rows.length === 0 ? (
           <p className="text-sm text-neutral-400">지금 모집 중인 용병이 없어요.</p>
         ) : (
@@ -88,7 +108,10 @@ export function TavernBody({ data }: { data: WorldSnapshot }) {
                     type="button"
                     disabled={pending || c.reason !== null}
                     aria-describedby={c.reason ? `tavern-${c.id}-reason` : undefined}
-                    onClick={() => submit({ action_id: 'recruit_mercenary', target_id: c.id })}
+                    onClick={() => {
+                      setBefore(units.map((u) => u.id));
+                      submit({ action_id: 'recruit_mercenary', target_id: c.id });
+                    }}
                     className={btn}
                   >
                     고용<span className="sr-only"> {c.name}</span>

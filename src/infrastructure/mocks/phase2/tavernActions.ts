@@ -4,6 +4,7 @@ import type { RecruitBlock, Tavern, TavernCandidate } from '@/domain/places';
 import type { MockResponse } from '../idempotency';
 import { accept, confirm, reject, type Ctx, type WorldState } from '../worldState';
 import { withObject } from '../narration';
+import { withJob } from '../unitJobs';
 import { withUnitSheet } from '../unitStats';
 import { atShop } from './shopActions';
 
@@ -42,6 +43,13 @@ function blockOf(state: WorldState, p: Preset): RecruitBlock | undefined {
 export function tavernView(state: WorldState): Tavern {
   return {
     tavern_id: 'gate_tavern',
+    // Overall odds only: a candidate's own rarity and job stay hidden until the hire (gacha feel).
+    rarity_odds: [
+      { rarity: 'common', permille: 750 },
+      { rarity: 'rare', permille: 200 },
+      { rarity: 'epic', permille: 45 },
+      { rarity: 'legendary', permille: 5 },
+    ],
     candidates: PRESETS.map((p) => {
       const blocked = blockOf(state, p);
       return { ...structuredClone(p), ...(blocked ? { blocked } : {}) };
@@ -91,6 +99,7 @@ export function recruitMercenary(ctx: Ctx, id: string | undefined): MockResponse
   };
   // The mock hires everyone at rare with four points to spend, so the allocation can be tried on a mock world.
   withUnitSheet(unit, 'rare', { str: 8, vit: 8, agi: 4, int: 0 }, 4);
+  withJob(unit, state.character.gold);
   state.units.push(unit);
   confirm(
     state,

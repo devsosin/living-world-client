@@ -68,6 +68,7 @@ import {
   gainLevels,
   trainDummy,
 } from './statActions';
+import { promoteUnit, refreshJobs } from './unitJobs';
 import { allocateUnitStat } from './unitStats';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
@@ -306,6 +307,7 @@ export class MockWorld {
   snapshot(): WorldSnapshot {
     this.settle();
     const s = this.ctx.state;
+    refreshJobs(s);
     const catalog = {
       items: structuredClone(MOCK_ITEMS),
       unit_skills: structuredClone(MOCK_UNIT_SKILLS),
@@ -458,6 +460,8 @@ export class MockWorld {
         return allocateStat(this.ctx, req.target_id, req.amount);
       case 'allocate_unit_stat':
         return allocateUnitStat(this.ctx, req.target_id, req.choice_id);
+      case 'promote_unit':
+        return promoteUnit(this.ctx, req.target_id);
       case 'train_dummy':
         return trainDummy(this.ctx);
       case 'set_tactic':

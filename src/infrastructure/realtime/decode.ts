@@ -83,6 +83,7 @@ const EVENT_KINDS = new Set([
   'stat_trained',
   'passive_level_up',
   'unit_stat_allocated',
+  'unit_promoted',
 ]);
 const NEARBY_FRAME_KIND = 'nearby_updated';
 const BATTLE_KINDS = new Set(['battle_frame', 'battle_delta', 'battle_snapshot']);

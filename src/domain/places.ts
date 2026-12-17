@@ -88,10 +88,22 @@ export interface TavernCandidate {
   blocked?: RecruitBlock;
 }
 
-/** Only while standing at a settlement with a tavern. */
+/** Chance of one rarity when a mercenary is hired, in 1/1000 (all four sum to 1000). */
+export interface RarityOdds {
+  rarity: string;
+  permille: number;
+}
+
+/**
+ * Only while standing at a settlement with a tavern. A candidate's rarity and job are NOT shown
+ * before hiring (owner decision 2026-12-17: gacha feel), so they are not typed here even where an
+ * older server still sends them.
+ */
 export interface Tavern {
   tavern_id: string;
   candidates: TavernCandidate[];
+  /** Overall rarity odds of a hire; absent on servers that do not send them (the table then stays hidden). */
+  rarity_odds?: RarityOdds[];
 }
 
 /** `attempt` tries to disarm it, `ignore` walks past (server: design/22). */

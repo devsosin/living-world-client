@@ -205,3 +205,41 @@ body {
     animation: none !important;
   }
 }
+
+/* Tavern hire reveal (rarity and job shown after the hire): the card pops in and the rarity word glows once; stills for reduced motion. */
+@keyframes hire-reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes hire-reveal-glow {
+  0% {
+    opacity: 0;
+    letter-spacing: 0.4em;
+  }
+  60% {
+    opacity: 1;
+    letter-spacing: 0.1em;
+  }
+  100% {
+    opacity: 1;
+    letter-spacing: normal;
+  }
+}
+.hire-reveal {
+  animation: hire-reveal-in 0.45s ease-out both;
+}
+.hire-reveal-word {
+  animation: hire-reveal-glow 0.9s ease-out 0.35s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hire-reveal,
+  .hire-reveal-word {
+    animation: none !important;
+  }
+}
