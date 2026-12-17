@@ -18,6 +18,7 @@ import {
   type BattleFrame,
   type BattleSide,
   type BattleStartInfo,
+  attackRangeOf,
   type Cooldown,
   type TameAttempt,
   type UnitState,
@@ -42,6 +43,8 @@ export interface UnitMarker {
   hp: number;
   maxHp: number;
   hpRatio: number;
+  /** Attack range in map units (melee default 1.5). */
+  attackRange: number;
   mp: number;
   maxMp: number;
   state: UnitState;
@@ -181,6 +184,7 @@ export function buildBattleView(
         hp: u.hp,
         maxHp: meta.max_hp,
         hpRatio: meta.max_hp > 0 ? Math.min(1, Math.max(0, u.hp / meta.max_hp)) : 0,
+        attackRange: attackRangeOf(meta),
         mp: u.mp,
         maxMp: meta.max_mp,
         state: u.state,
@@ -189,7 +193,7 @@ export function buildBattleView(
         fleeing: !defeated && u.state === 'fleeing',
         cooldowns: u.cd,
         cooldownTicks: u.cd.reduce((m, c) => Math.max(m, c.ticks), 0),
-        description: `${SIDE_LABEL[meta.side]} ${label}: HP ${u.hp}/${meta.max_hp}, ${STATE_LABEL[u.state]}${variant ? `, 특이한 개체 ${variantSummary(variant)}${variant.traits.length ? ` (${variant.traits.map((t) => t.name).join(', ')})` : ''}` : ''}`,
+        description: `${SIDE_LABEL[meta.side]} ${label}: HP ${u.hp}/${meta.max_hp}, 사거리 ${attackRangeOf(meta)}, ${STATE_LABEL[u.state]}${variant ? `, 특이한 개체 ${variantSummary(variant)}${variant.traits.length ? ` (${variant.traits.map((t) => t.name).join(', ')})` : ''}` : ''}`,
         variant,
         appearance: meta.appearance,
         animation:

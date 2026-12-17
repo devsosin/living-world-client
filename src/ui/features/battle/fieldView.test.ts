@@ -129,3 +129,17 @@ describe('background terrain', () => {
     expect('terrain' in buildBattleView({ ...start, setting: {} }, null, f, 0, [])).toBe(false);
   });
 });
+
+describe('attack range', () => {
+  it('uses the server range, 1.5 when missing, and shows it in the description', () => {
+    const s: BattleStartInfo = {
+      ...start,
+      units: [{ ...start.units[0]!, attack_range: 5 }, start.units[1]!],
+    };
+    const f = frame(1, [unit(1, 4, 60), unit(2, 18)]);
+    const v = buildBattleView(s, null, f, 1, []);
+    expect(v.units.find((u) => u.id === 1)?.attackRange).toBe(5);
+    expect(v.units.find((u) => u.id === 2)?.attackRange).toBe(1.5);
+    expect(v.units.find((u) => u.id === 1)?.description).toContain('사거리 5');
+  });
+});

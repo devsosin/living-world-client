@@ -15,6 +15,7 @@
         "is_player": true,
         "max_hp": 100,
         "max_mp": 40,
+        "attack_range": 5.0,
         "appearance": { "job": "adventurer", "weapon_type": "bow" }
       },
       {

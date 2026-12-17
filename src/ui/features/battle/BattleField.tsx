@@ -165,6 +165,25 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           <path d="M-0.4 0H0.4M0 -0.4V0.4" strokeWidth={0.12} className="stroke-sky-300" />
         </g>
       )}
+      {view.units
+        .filter((u) => !u.defeated && (u.isPlayer || u.id === hover))
+        .map((u) => (
+          <circle
+            key={`range-${u.id}`}
+            data-testid={`attack-range-${u.id}`}
+            cx={u.pos[0] + (nudges.get(u.id)?.[0] ?? 0)}
+            cy={u.pos[1] + (nudges.get(u.id)?.[1] ?? 0)}
+            r={u.attackRange}
+            strokeWidth={0.08}
+            strokeDasharray="0.35 0.3"
+            pointerEvents="none"
+            className={
+              u.side === 'allied'
+                ? 'fill-sky-300/5 stroke-sky-300/40'
+                : 'fill-rose-300/5 stroke-rose-300/40'
+            }
+          />
+        ))}
       {view.units.map((u) => (
         <UnitGlyph
           key={u.id}

@@ -21,6 +21,8 @@ export interface BattleUnitInfo {
   is_player: boolean;
   max_hp: number;
   max_mp: number;
+  /** Attack range in battle-map units (melee 1.5, staff/magic 3.0, bow/scout 5.0); older servers and saves omit it (1.5). */
+  attack_range?: number;
   /** Look hints (server `UnitAppearance`); the server sends no display name. Older servers omit it. */
   appearance?: UnitAppearance;
   /** Tamed ally's level. */
@@ -54,6 +56,15 @@ export interface BattleStartInfo {
   /** Place of the fight (its text already says "장소: 지역 (x, y)"); optional. */
   place?: BattlePlace;
 }
+
+/** Range assumed when the server sends no `attack_range` (melee). */
+export const DEFAULT_ATTACK_RANGE = 1.5;
+
+/** A unit's attack range in map units, with the melee default for a missing or invalid value. */
+export const attackRangeOf = (u: { attack_range?: number }): number =>
+  typeof u.attack_range === 'number' && Number.isFinite(u.attack_range) && u.attack_range > 0
+    ? u.attack_range
+    : DEFAULT_ATTACK_RANGE;
 
 export const UNIT_STATES = [
   'idle',
