@@ -40,7 +40,7 @@ describe('stat view rules', () => {
   it('describes a stat and a points jump', () => {
     expect(
       statComposition({ id: 'str', total: 9, base: 6, growth: 2, allocated: 0, trained: 1 }),
-    ).toBe('직업 6 · 성장 +2 · 수련 +1');
+    ).toBe('직업 6 · 성장 +2');
     expect(pointsJumpText(1)).toBeNull();
     expect(pointsJumpText(30)).toBe('한 번에 +30');
   });

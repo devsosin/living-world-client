@@ -70,3 +70,23 @@ describe('place card and move cancel (CLT-99)', () => {
     expect(within(bar).queryByRole('button', { name: '이동 취소' })).toBeNull();
   });
 });
+
+describe('허수아비 공격 (auto training on the place card)', () => {
+  beforeEach(() => {
+    mockWorld.reset();
+    uiStore.setState({ mobileTab: 'play', placeCardFolded: false, shopOpen: false });
+  });
+
+  it('starts and stops auto training with a one-line status and no numbers', async () => {
+    const user = userEvent.setup();
+    setup();
+    const card = await screen.findByRole('region', { name: '장소' });
+    await user.click(await within(card).findByRole('button', { name: '허수아비 공격' }));
+    const status = await within(card).findByRole('status');
+    expect(status).toHaveTextContent('허수아비를 치는 중');
+    expect(status.textContent).not.toMatch(/\d/);
+    await user.click(within(card).getByRole('button', { name: '허수아비 공격 멈추기' }));
+    await waitFor(() => expect(within(card).queryByRole('status')).toBeNull());
+    expect(within(card).getByRole('button', { name: '허수아비 공격' })).toBeInTheDocument();
+  });
+});

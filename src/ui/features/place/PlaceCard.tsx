@@ -29,7 +29,12 @@ export function PlaceCard({ className }: { className?: string }) {
   const view = data ? placeCardView(data) : null;
   if (!view) return null;
   const entrance = view?.dungeons.find((d) => d.dungeon_id === entering);
+  const auto = data?.character.auto_training !== undefined;
+  const offered = data?.available_actions ?? [];
+  // 허수아비 공격 (auto training, design/34 C): shown only while the server offers start/stop.
+  const canDummy = auto || offered.includes('start_training') || offered.includes('stop_training');
   const hasButtons =
+    canDummy ||
     view.canRest ||
     view.canShop ||
     view.canTavern ||
@@ -84,6 +89,17 @@ export function PlaceCard({ className }: { className?: string }) {
               주점
             </button>
           )}
+          {canDummy && (
+            <button
+              type="button"
+              aria-pressed={auto}
+              disabled={pending}
+              onClick={() => submit({ action_id: auto ? 'stop_training' : 'start_training' })}
+              className={`${button} border-amber-300/70 font-semibold`}
+            >
+              {auto ? '허수아비 공격 멈추기' : '허수아비 공격'}
+            </button>
+          )}
           {view.npcs.map((n) => (
             <button
               key={n.npc_id}
@@ -109,6 +125,11 @@ export function PlaceCard({ className }: { className?: string }) {
             </button>
           ))}
         </div>
+      )}
+      {auto && (
+        <p role="status" className="mt-1 text-emerald-200">
+          허수아비를 치는 중
+        </p>
       )}
       {entrance && data && (
         <DungeonEntryConfirm
