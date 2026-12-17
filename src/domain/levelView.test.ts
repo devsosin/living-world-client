@@ -1,10 +1,10 @@
 import { expProgress, levelText } from './levelView';
 
 describe('level view', () => {
-  it('marks the cap the server sent, and never invents one', () => {
+  it('groups the level and adds no cap marker', () => {
     expect(levelText({ level: 34 })).toBe('Lv.34');
-    expect(levelText({ level: 1000, level_cap: 2000 })).toBe('Lv.1,000');
-    expect(levelText({ level: 999, level_cap: 999 })).toBe('Lv.999 (최고)');
+    expect(levelText({ level: 1000 })).toBe('Lv.1,000');
+    expect(levelText({ level: 999 })).toBe('Lv.999');
   });
 
   it('measures progress inside the level with compact numbers', () => {

@@ -1,10 +1,9 @@
 import type { Character } from './character';
 import { formatCompact, formatCount } from './numberFormat';
 
-/** "Lv.34", or "Lv.999 (최고)" at the cap the server sent; never a cap of our own. */
-export function levelText(c: Pick<Character, 'level' | 'level_cap'>): string {
-  const base = `Lv.${formatCount(c.level)}`;
-  return c.level_cap !== undefined && c.level >= c.level_cap ? `${base} (최고)` : base;
+/** "Lv.34" with digit grouping (no cap marker: owner decision). */
+export function levelText(c: Pick<Character, 'level'>): string {
+  return `Lv.${formatCount(c.level)}`;
 }
 
 /** Progress inside the current level; `null` when the server sent no thresholds or the level is capped. */

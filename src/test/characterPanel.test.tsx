@@ -51,7 +51,8 @@ describe('CharacterPanel', () => {
     );
     mockWorld.gainLevels(5000);
     await refetch(queryClient);
-    expect(await screen.findByText(/Lv\.999 \(최고\)/)).toBeInTheDocument();
+    expect(await screen.findByText(/Lv\.999 모험가/)).toBeInTheDocument();
+    expect(screen.queryByText(/최고/)).toBeNull();
     expect(screen.queryByRole('meter', { name: /경험치/ })).toBeNull();
   });
 
