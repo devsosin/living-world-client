@@ -16,6 +16,8 @@ const ACTION_LABELS: Record<ActionId, string> = {
   allocate_unit_stat: '부대원 스탯 배분',
   promote_unit: '승급',
   train_dummy: '허수아비 수련',
+  start_training: '자동 수련 시작',
+  stop_training: '자동 수련 멈춤',
   rest: '휴식',
   contribute_event: '사건 기여',
   approach_nearby: '접근하기',

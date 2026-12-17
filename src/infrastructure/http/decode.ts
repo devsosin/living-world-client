@@ -83,6 +83,12 @@ const isTraining = (v: unknown): boolean =>
   isNum(v.cap) &&
   isNum(v.daily_left);
 
+const isAutoTraining = (v: unknown): boolean =>
+  isObject(v) &&
+  (v.kind === 'dummy_melee' || v.kind === 'staff_dummy') &&
+  isNum(v.hits) &&
+  Array.isArray(v.gained);
+
 /**
  * design/33 character fields. Each list drops entries missing a required field one by one; an
  * absent field stays absent (older servers). The server sends the base stats as `base_stats`
@@ -97,6 +103,7 @@ function decodeCharacterStats(c: Record<string, unknown>): Record<string, unknow
   const attributes = list(c.attributes, isAttributeEntry, 'character.attributes');
   const passives = list(c.passives, isPassive, 'character.passives');
   const training = list(c.training, isTraining, 'character.training');
+  need(c.auto_training === undefined || isAutoTraining(c.auto_training), 'character.auto_training');
   need(c.unspent_points === undefined || isNum(c.unspent_points), 'character.unspent_points');
   return {
     ...c,

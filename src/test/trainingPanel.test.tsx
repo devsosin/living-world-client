@@ -46,39 +46,54 @@ describe('training screen (CLT-271, CLT-279)', () => {
     expect(list).toHaveTextContent('640 / 1,800');
   });
 
-  it('hits the dummy, then the server-confirmed +1 appears with a notice', async () => {
+  it('toggles the auto training and shows the server summary, then why it stopped', async () => {
     const user = userEvent.setup();
     const qc = mount();
-    const hit = await screen.findByRole('button', { name: /허수아비 치기/ });
-    expect(hit).toBeEnabled();
-    // Server side: each hit adds 25% of the bar; 40% -> four hits cross 100%.
-    for (let i = 0; i < 3; i += 1) {
-      await user.click(screen.getByRole('button', { name: /허수아비 치기/ }));
-      await waitFor(() =>
-        expect(screen.getByRole('button', { name: /허수아비 치기/ })).toBeEnabled(),
-      );
-    }
-    const trained = mockWorld.events.find((e) => e.kind === 'stat_trained');
-    expect(trained).toBeDefined();
-    expect(mockWorld.snapshot().character.training?.[0]).toMatchObject({
-      gained: 1,
-      daily_left: 0,
-    });
-    await waitFor(() => {
-      expect(screen.getByRole('list', { name: '수련 진행' })).toHaveTextContent('상한에 닿았다');
+    await user.click(await screen.findByRole('button', { name: '자동 수련 시작' }));
+    const summary = await screen.findByRole('status', { name: '자동 수련 요약' });
+    expect(summary).toHaveTextContent('자동 수련 중');
+    expect(summary).toHaveTextContent('타격 0번 · 아직 오른 스탯 없음');
+    expect(summary).toHaveTextContent('남은 스태미나');
+    act(() => {
+      mockWorld.tickAutoTraining(5);
     });
     act(() => {
-      qc.setQueryData<WorldEvent[]>(EVENT_LOG_KEY, [trained!]);
+      qc.invalidateQueries();
     });
-    expect(await screen.findByRole('status')).toHaveTextContent('수련으로 +1');
-    await user.click(screen.getByRole('button', { name: '확인' }));
-    expect(screen.queryByRole('status')).toBeNull();
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: '자동 수련 요약' })).toHaveTextContent('타격 5번'),
+    );
+    await user.click(screen.getByRole('button', { name: '자동 수련 멈추기' }));
+    const stopEvent = mockWorld.events.filter((e) => e.kind === 'training_progress').at(-1)!;
+    expect(stopEvent.payload).toMatchObject({ stopped: 'manual', hits: 5 });
+    act(() => {
+      qc.setQueryData<WorldEvent[]>(EVENT_LOG_KEY, [stopEvent]);
+    });
+    const done = await screen.findByRole('status', { name: '자동 수련 결과' });
+    expect(done).toHaveTextContent('타격 5번');
+    expect(done).toHaveTextContent('직접 멈췄다');
+    expect(screen.getByRole('button', { name: '자동 수련 시작' })).toBeEnabled();
   });
 
-  it('says why the dummy is unavailable and keeps the button off', async () => {
+  it('never answers 409 to the toggles even when the state version moved', async () => {
+    const res = mockWorld.submit({
+      action_id: 'start_training',
+      expected_state_version: -1,
+      idempotency_key: 'k-start',
+    });
+    expect(res.status).toBe(200);
+    const stop = mockWorld.submit({
+      action_id: 'stop_training',
+      expected_state_version: -1,
+      idempotency_key: 'k-stop',
+    });
+    expect(stop.status).toBe(200);
+  });
+
+  it('says why the training is unavailable and keeps the button off', async () => {
     mockWorld['ctx'].state.encounter = { kind: 'monster' } as never;
     mount();
-    expect(await screen.findByRole('button', { name: /허수아비 치기/ })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: '자동 수련 시작' })).toBeDisabled();
     expect(screen.getByText(/훈련장이 있는 정착지에 가만히/)).toBeInTheDocument();
   });
 

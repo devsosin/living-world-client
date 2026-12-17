@@ -1,7 +1,14 @@
 import type { Equipment, StartingWeaponOption } from './items';
 import type { MapPoint } from './map';
 import type { SkillProgress, WeaponProficiency } from './skills';
-import type { AttributeEntry, PassiveEntry, StatEntry, Stats, TrainingEntry } from './stats';
+import type {
+  AttributeEntry,
+  AutoTraining,
+  PassiveEntry,
+  StatEntry,
+  Stats,
+  TrainingEntry,
+} from './stats';
 import type { EntityId, GameSeconds, LocationId, RouteId } from './types';
 
 /**
@@ -99,6 +106,8 @@ export interface Character {
   passives?: PassiveEntry[];
   /** 수련. */
   training?: TrainingEntry[];
+  /** 자동 수련 (design/34 C): present only while it runs. */
+  auto_training?: AutoTraining;
 }
 
 /**
