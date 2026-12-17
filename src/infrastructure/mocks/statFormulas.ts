@@ -51,7 +51,8 @@ export function statPart(
     case 'attack_speed':
       return 100 + Math.floor((20 * agi) / (agi + 40));
     case 'crit_chance':
-      return agi > 6 ? Math.round((400 * (agi - 6)) / (agi - 6 + 60)) / 10 : 0;
+      // 1/100 %p like the server: 1970 = 19.7%.
+      return agi > 6 ? Math.floor((4000 * (agi - 6)) / (agi - 6 + 60)) : 0;
     default:
       return null;
   }
@@ -61,5 +62,5 @@ export function statPart(
 export const ATTRIBUTE_CAPS: Readonly<Record<string, number>> = {
   attack_speed: 125,
   move_speed: 125,
-  crit_chance: 45,
+  crit_chance: 4500,
 };
