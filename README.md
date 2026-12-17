@@ -49,6 +49,7 @@ tests/e2e/           # Playwright
 | 명령                 | 설명                                                                                      |
 | -------------------- | ----------------------------------------------------------------------------------------- |
 | `pnpm dev`           | 개발 서버 (`/api`, `/ws` 는 `API_PROXY_TARGET` 으로 프록시, 기본 `http://localhost:8080`) |
+| `pnpm dev:mock`      | 서버 없이 브라우저 MSW 목 월드로 개발 서버 실행 (개발 빌드 전용, 아래 "목 모드")          |
 | `pnpm build`         | 타입 검사 후 프로덕션 빌드                                                                |
 | `pnpm lint`          | ESLint                                                                                    |
 | `pnpm typecheck`     | `tsc -b`                                                                                  |
@@ -61,6 +62,16 @@ tests/e2e/           # Playwright
 | `scripts/verify.sh`  | typecheck, lint, test, build 일괄 실행 (`--e2e` Playwright, `--e2e-real` 실서버 e2e 포함) |
 
 처음 한 번은 `pnpm exec playwright install chromium` 이 필요합니다.
+
+## 목 모드 (`pnpm dev:mock`)
+
+서버 없이 `vite --mode mock` 으로 MSW 서비스 워커가 `/api` 를 목 월드(`src/infrastructure/mocks`)로 응답합니다. 실시간은 소켓 대신 `MockRealtime` 이 목 월드의 새 이벤트를 밀어 줍니다.
+
+- 개발 서버에서만 켜집니다. `main.tsx` 의 `import.meta.env.DEV && MODE === 'mock'` 분기 안에서만 목 모듈을 동적으로 불러오므로 프로덕션 번들에는 msw 코드가 들어가지 않습니다 (`pnpm build` 후 `dist` 에서 msw·`mockServiceWorker` 를 찾아 확인). 워커 스크립트는 vite 플러그인이 개발 서버에서만 내려 주며 `public/` 에 복사하지 않습니다.
+- 콘솔의 `window.__mock` 으로 개발용 지름길을 부릅니다: `gainLevels(n)`, `growTamed(n)`, `winBattle()`, `setProgress(level, gold)`, `setSupplies(gold, food)`, `startBattle()`(목 전투 재생), `world`(`MockWorld` 전체: `discoverSkill`, `settleUpkeep` 등).
+- 폰 화면 확인: 브라우저 뷰포트를 390x844 로 두고 `pnpm dev:mock` 주소를 엽니다.
+- 새로고침하면 목 월드가 처음 상태로 돌아갑니다.
+- 스탯 배분 화면 확인: `__mock.gainLevels(3)` 한 번이면 스탯 포인트 알림과 능력 화면의 배분이 열립니다. 서버 e2e 스택에서는 같은 일에 사냥으로 경험치 280 가량(약 4분)이 필요합니다. 서버에 e2e 전용 지급 수단이 생기면(devsosin/living-world-server#473) `stats-allocation.spec.ts` 의 사냥 반복을 그 호출로 바꿉니다. 그 수단은 e2e 환경변수가 있을 때만 열려야 하며, 클라이언트에는 운영에서 닿는 경로를 만들지 않습니다.
 
 ## 자산 가져오기
 

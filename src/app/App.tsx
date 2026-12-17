@@ -3,12 +3,10 @@ import { ApiContext } from '@/ui/hooks/apiContext';
 import { AssetsProvider } from '@/ui/hooks/AssetsProvider';
 import { AppShell } from '@/ui/layout/AppShell';
 import { RealtimeContext } from '@/ui/hooks/realtimeContext';
-import { createServices } from './composition';
+import type { Services } from './composition';
 
 const queryClient = new QueryClient();
-const services = createServices();
-
-export function App() {
+export function App({ services }: { services: Services }) {
   return (
     <QueryClientProvider client={queryClient}>
       <ApiContext value={services.api}>
