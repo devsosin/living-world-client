@@ -36,7 +36,7 @@ describe('place card and move cancel (CLT-99)', () => {
   });
   afterEach(() => vi.useRealTimers());
 
-  it('at a settlement shows name, 이동, 쉬기 (when offered) and 상점; 이동 opens the map tab', async () => {
+  it('at a settlement shows name, 쉬기 (when offered) and 상점, and no 이동 button (all movement is on the map)', async () => {
     const user = userEvent.setup();
     setup();
     const card = await screen.findByRole('region', { name: '장소' });
@@ -45,8 +45,8 @@ describe('place card and move cancel (CLT-99)', () => {
     );
     const offered = mockWorld.snapshot().available_actions;
     expect(!!within(card).queryByRole('button', { name: '쉬기' })).toBe(offered.includes('rest'));
-    await user.click(within(card).getByRole('button', { name: '이동' }));
-    expect(uiStore.getState().mobileTab).toBe('map');
+    expect(within(card).queryByRole('button', { name: '이동' })).toBeNull();
+    expect(offered).toContain('move_to_point');
     await user.click(within(card).getByRole('button', { name: '상점' }));
     expect(await screen.findByRole('dialog', { name: '상점' })).toBeInTheDocument();
   });
@@ -56,7 +56,7 @@ describe('place card and move cancel (CLT-99)', () => {
     setup();
     const card = await screen.findByRole('region', { name: '장소' });
     await user.click(within(card).getByRole('button', { name: '장소 카드 접기' }));
-    expect(within(card).queryByRole('button', { name: '이동' })).toBeNull();
+    expect(within(card).queryByRole('button', { name: '상점' })).toBeNull();
     expect(within(card).getByRole('heading')).toBeInTheDocument();
   });
 

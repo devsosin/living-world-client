@@ -9,7 +9,9 @@ import type { WorldSnapshot } from '@/domain/snapshot';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 
 /**
- * Current travel mode of a move in progress, the walk/run toggle (CLT-99). [이동 취소] now lives on the map (CLT-119). Only shown while moving;
+ * Current travel mode of a move in progress and the walk/run toggle. Lives on the map (the
+ * moving-state panel under the reset-view button, owner decision 2026-12-17), beside [이동 취소].
+ * Only shown while moving;
  * the button exists only while the server offers `set_move_mode`, and the mode on screen changes
  * only when the next snapshot confirms it (no optimistic switch).
  */
@@ -28,7 +30,7 @@ export function MoveModeToggle({
   const switchText = modeSwitchText(movement);
   return (
     <div
-      aria-label="이동 수단"
+      aria-label="달리기 전환"
       className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs ${className}`}
     >
       <span

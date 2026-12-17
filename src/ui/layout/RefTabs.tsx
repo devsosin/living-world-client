@@ -1,4 +1,5 @@
 import { REF_TABS } from '@/domain/tabs';
+import { TabBadge } from '@/ui/common/TabBadge';
 import { GameClock } from '@/ui/common/GameClock';
 import { useSurroundingsAlerts } from '@/ui/hooks/useSurroundings';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -24,14 +25,10 @@ export function RefTabs() {
             aria-description={t.id === 'surroundings' && alert ? '새 소식 있음' : undefined}
             aria-selected={selected === t.id}
             onClick={() => setTab(t.id)}
-            className={`-mb-px border-b-2 px-4 py-2 text-sm ${selected === t.id ? 'border-amber-300 bg-neutral-800 font-bold' : 'border-transparent text-neutral-300'}`}
+            className={`relative -mb-px border-b-2 px-4 py-2 text-sm ${selected === t.id ? 'border-amber-300 bg-neutral-800 font-bold' : 'border-transparent text-neutral-300'}`}
           >
             {t.label}
-            {t.id === 'surroundings' && alert && selected !== t.id && (
-              <span data-testid="tab-dot" aria-hidden className="ml-1 text-amber-300">
-                ●
-              </span>
-            )}
+            {t.id === 'surroundings' && alert && selected !== t.id && <TabBadge />}
           </button>
         ))}
       </div>
