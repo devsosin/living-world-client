@@ -57,17 +57,15 @@ describe('ability sheet (CLT-153, design/33)', () => {
     await user.click(screen.getByRole('button', { name: '힘 올리기' }));
     const panel = screen.getByRole('group', { name: '힘 배분' });
     expect(within(panel).getByText('한 번 올린 스탯은 되돌릴 수 없습니다.')).toBeInTheDocument();
-    await user.click(within(panel).getByRole('button', { name: /전부/ }));
-    expect(within(panel).getByLabelText('이 배분의 효과')).toHaveTextContent('공격 16 → 19 (+3)');
+    expect(within(panel).getByLabelText('이 배분의 효과')).toHaveTextContent('공격 16 → 17 (+1)');
     expect(mockWorld.snapshot().character.unspent_points).toBe(3);
-    await user.click(within(panel).getByRole('button', { name: '힘 +3 확정' }));
-    await waitFor(() => expect(screen.getByLabelText('남은 스탯 포인트 0개')).toBeInTheDocument());
-    expect(row('힘')).toHaveTextContent('15');
+    await user.click(within(panel).getByRole('button', { name: '힘 +1 확정' }));
+    await waitFor(() => expect(screen.getByLabelText('남은 스탯 포인트 2개')).toBeInTheDocument());
+    expect(row('힘')).toHaveTextContent('13');
     expect(screen.queryByRole('group', { name: '힘 배분' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '힘 올리기' })).toBeNull();
   });
 
-  it('allocates hundreds of points at once with presets and a typed amount', async () => {
+  it('allocates one point at a time, however many are waiting (no bulk controls)', async () => {
     const user = userEvent.setup();
     mockWorld.gainLevels(100);
     mount();
@@ -78,18 +76,12 @@ describe('ability sheet (CLT-153, design/33)', () => {
       within(panel)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(expect.arrayContaining(['+1', '+10', '+100', '전부 (103)']));
-    await user.click(within(panel).getByRole('button', { name: '+100' }));
+    ).toEqual(['체력 +1 확정', '취소']);
+    expect(within(panel).queryByRole('spinbutton')).toBeNull();
     expect(within(panel).getByLabelText('이 배분의 효과')).toHaveTextContent('최대 HP');
-    // A typed amount above the points is cut to them.
-    const input = within(panel).getByRole('spinbutton');
-    await user.clear(input);
-    await user.type(input, '9999');
-    expect(input).toHaveValue(103);
-    await user.click(within(panel).getByRole('button', { name: '+100' }));
-    await user.click(within(panel).getByRole('button', { name: '체력 +100 확정' }));
-    await screen.findByLabelText('남은 스탯 포인트 3개');
-    expect(row('체력')).toHaveTextContent('185');
+    await user.click(within(panel).getByRole('button', { name: '체력 +1 확정' }));
+    await screen.findByLabelText('남은 스탯 포인트 102개');
+    expect(row('체력')).toHaveTextContent('86');
   });
 
   it('disables allocation in battle and says why', async () => {

@@ -1,7 +1,5 @@
 import {
-  allocationPresets,
   attributeText,
-  clampAmount,
   levelJumpText,
   partLabel,
   partValueText,
@@ -9,22 +7,6 @@ import {
 } from './statView';
 
 describe('stat view rules', () => {
-  it('offers presets below the unspent count and always "전부"', () => {
-    expect(allocationPresets(1).map((p) => p.amount)).toEqual([1]);
-    expect(allocationPresets(3).map((p) => p.amount)).toEqual([1, 3]);
-    expect(allocationPresets(998).map((p) => p.label)).toEqual(['+1', '+10', '+100', '전부 (998)']);
-    expect(allocationPresets(100).map((p) => p.amount)).toEqual([1, 10, 100]);
-  });
-
-  it('keeps a typed amount between 1 and the unspent points', () => {
-    expect(clampAmount(Number.NaN, 5)).toBe(1);
-    expect(clampAmount(0, 5)).toBe(1);
-    expect(clampAmount(-3, 5)).toBe(1);
-    expect(clampAmount(7.9, 5)).toBe(5);
-    expect(clampAmount(4.9, 5)).toBe(4);
-    expect(clampAmount(3, 0)).toBe(0);
-  });
-
   it('writes values with grouping and percent units', () => {
     expect(attributeText('max_hp', 12062)).toBe('12,062');
     expect(attributeText('attack_speed', 125)).toBe('125%');

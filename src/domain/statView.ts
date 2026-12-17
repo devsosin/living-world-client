@@ -71,20 +71,6 @@ export function statComposition(s: StatEntry): string {
   return bits.join(' · ');
 }
 
-/** Presets of the bulk allocation; "전부" is the last chip. Presets above the unspent points are left out. */
-export function allocationPresets(unspent: number): { label: string; amount: number }[] {
-  const presets = [1, 10, 100]
-    .filter((n) => n < unspent)
-    .map((n) => ({ label: `+${n}`, amount: n }));
-  return [...presets, { label: `전부 (${formatCount(unspent)})`, amount: unspent }];
-}
-
-/** Keeps a typed amount a whole number from 1 up to the unspent points; empty or junk → 1. */
-export function clampAmount(raw: number, unspent: number): number {
-  if (!Number.isFinite(raw)) return Math.min(1, unspent);
-  return Math.max(Math.min(1, unspent), Math.min(unspent, Math.trunc(raw)));
-}
-
 /** Why allocating is not possible right now; `null` when it is (or when there is nothing to spend). */
 export function allocationBlock(
   s: Pick<WorldSnapshot, 'encounter' | 'available_actions' | 'character'>,

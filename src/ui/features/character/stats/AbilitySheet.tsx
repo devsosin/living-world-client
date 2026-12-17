@@ -83,10 +83,11 @@ export function AbilitySheet() {
           stats={stats}
           attributes={c.attributes ?? []}
           weapon={equippedWeaponType(c, catalog)}
-          unspent={unspent}
           pending={pending}
-          onConfirm={(amount) =>
-            submit({ action_id: 'allocate_stat', target_id: open, amount }, () => setPicked(null))
+          onConfirm={() =>
+            submit({ action_id: 'allocate_stat', target_id: open, amount: 1 }, () =>
+              setPicked(null),
+            )
           }
           onClose={() => setPicked(null)}
         />
