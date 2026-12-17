@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import type { Vec2 } from '@/domain/battle';
 import type { BattleFieldView, UnitMarker } from './fieldView';
 import { UnitGlyph } from './UnitGlyph';
@@ -54,6 +54,12 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
   const { width, height, fleeZoneWidth: z } = view;
   const { ref, px } = usePxPerUnit(width, height);
   const [hover, setHover] = useState<number | null>(null);
+  // Touch has no hover: a tapped unit stays selected (its ring and 사거리 stay) until it is tapped again.
+  const [selected, setSelected] = useState<number | null>(null);
+  const toggleSelected = useCallback(
+    (id: number) => setSelected((cur) => (cur === id ? null : id)),
+    [],
+  );
   const manifest = useAssetManifest();
   const background = backgroundOf(manifest, view.terrain);
   // A background that fails to load falls back to the plain field (remembered per file, so a retry is a reload).
@@ -166,7 +172,7 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
         </g>
       )}
       {view.units
-        .filter((u) => !u.defeated && (u.isPlayer || u.id === hover))
+        .filter((u) => !u.defeated && (u.isPlayer || u.id === hover || u.id === selected))
         .map((u) => (
           <circle
             key={`range-${u.id}`}
@@ -184,12 +190,35 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
             }
           />
         ))}
+      {view.units
+        .filter((u) => u.id === selected && !u.defeated)
+        .map((u) => (
+          <text
+            key={`range-detail-${u.id}`}
+            data-testid="range-detail"
+            x={u.pos[0] + (nudges.get(u.id)?.[0] ?? 0)}
+            y={Math.max(
+              fontSize * 1.2,
+              u.pos[1] + (nudges.get(u.id)?.[1] ?? 0) - u.attackRange - 0.4,
+            )}
+            textAnchor="middle"
+            fontSize={fontSize}
+            pointerEvents="none"
+            paintOrder="stroke"
+            stroke="#0a0a0a"
+            strokeWidth={fontSize * 0.24}
+            className={u.side === 'allied' ? 'fill-sky-200' : 'fill-rose-200'}
+          >
+            {u.label} · 사거리 {u.attackRange}
+          </text>
+        ))}
       {view.units.map((u) => (
         <UnitGlyph
           key={u.id}
           unit={u}
           nudge={nudges.get(u.id)}
           onHover={setHover}
+          onSelect={toggleSelected}
           sprite={(() => {
             const sheet = findUnitSheet(manifest, u.appearance, u.isPlayer);
             return sheet

@@ -33,11 +33,13 @@ interface GlyphProps {
   /** Label baseline offset and size in map units, from `layoutLabels`. */
   label: { dx: number; dy: number; fontSize: number; scale: number; visible: boolean };
   onHover?: (id: number | null) => void;
+  /** A tap/click on the unit (touch has no hover). It does not reach the field, so it never orders a move. */
+  onSelect?: (id: number) => void;
   /** Sprite sheet of this unit; without it the glyph shape is drawn. */
   sprite?: SpriteDraw | null;
 }
 
-function UnitGlyphView({ unit, nudge, label, onHover, sprite }: GlyphProps) {
+function UnitGlyphView({ unit, nudge, label, onHover, onSelect, sprite }: GlyphProps) {
   const [x, y] = unit.pos;
   const onCooldown = unit.cooldowns.length > 0;
   return (
@@ -51,8 +53,20 @@ function UnitGlyphView({ unit, nudge, label, onHover, sprite }: GlyphProps) {
       data-state={unit.state}
       onPointerEnter={() => onHover?.(unit.id)}
       onPointerLeave={() => onHover?.(null)}
+      onClick={
+        onSelect
+          ? (e) => {
+              e.stopPropagation();
+              onSelect(unit.id);
+            }
+          : undefined
+      }
     >
       <title>{unit.description}</title>
+      {onSelect && (
+        // A finger is wider than a sprite: an invisible disc makes the unit easy to hit.
+        <circle data-testid={`unit-hit-${unit.id}`} r={1.4 * label.scale} fill="transparent" />
+      )}
       {sprite && <UnitSprite unit={unit} draw={sprite} />}
       <g transform={`scale(${label.scale})`}>
         {unit.isPlayer && (
@@ -166,6 +180,7 @@ function sameGlyph(a: GlyphProps, b: GlyphProps): boolean {
     u.variant?.rarity === v.variant?.rarity &&
     u.description === v.description &&
     a.onHover === b.onHover &&
+    a.onSelect === b.onSelect &&
     a.label.dx === b.label.dx &&
     a.label.dy === b.label.dy &&
     a.label.scale === b.label.scale &&

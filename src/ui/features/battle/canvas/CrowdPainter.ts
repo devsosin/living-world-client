@@ -1,5 +1,6 @@
 import type { AssetManifest, SpriteSheet } from '@/domain/assets';
 import {
+  attackRangeOf,
   BattleFocus,
   EFFECT_WINDOW_MS,
   MAX_CROWD_POPS,
@@ -319,6 +320,7 @@ export class CrowdPainter {
     };
     const noSprite = { ...nudge, sprite: false };
     const zoom = scale.zoom;
+    this.rangeRing(cur);
     // Pass 0: the fallen; 1: the living; 2: the player (never hidden).
     for (let pass = 0; pass < 3; pass++) {
       for (let i = 0; i < n; i++) {
@@ -365,6 +367,26 @@ export class CrowdPainter {
     ctx.globalAlpha = 1;
     this.effects(zoom);
     this.overlays();
+  }
+
+  /** The player's attack range under the units (the SVG field's ring), centred on its true map position. */
+  private rangeRing(cur: NonNullable<CrowdTimeline['cur']>) {
+    const i = this.playerSlot;
+    const ctx = this.ctx;
+    if (!ctx || i < 0 || !cur.present[i] || cur.hp[i]! <= 0) return;
+    const range = attackRangeOf(this.start.units[i]!);
+    const x = this.ox + this.tl.x[i]! * this.px;
+    const y = this.oy + this.tl.y[i]! * this.px;
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, range * this.px, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.05)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.4)';
+    ctx.lineWidth = 0.08 * this.px;
+    ctx.setLineDash([0.35 * this.px, 0.3 * this.px]);
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   private glyph(
