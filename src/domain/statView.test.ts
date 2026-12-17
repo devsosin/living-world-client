@@ -1,4 +1,5 @@
 import {
+  changeLines,
   attributeText,
   pointsJumpText,
   partLabel,
@@ -42,5 +43,18 @@ describe('stat view rules', () => {
     ).toBe('직업 6 · 성장 +2 · 수련 +1');
     expect(pointsJumpText(1)).toBeNull();
     expect(pointsJumpText(30)).toBe('한 번에 +30');
+  });
+});
+
+describe('changeLines', () => {
+  it('writes only the lines that moved, with crit in 1/100 %p and speeds in %', () => {
+    const lines = changeLines([
+      { id: 'attack', before: 10, after: 10 },
+      { id: 'crit_chance', before: 1970, after: 2010 },
+      { id: 'move_speed', before: 112, after: 113 },
+      { id: 'attack_speed', before: 108, after: 108 },
+      { id: 'unknown_thing', before: 1, after: 2 },
+    ]).map((l) => l.text);
+    expect(lines).toEqual(['치명타 확률 19.7% → 20.1% (+0.4%)', '이동 속도 112% → 113% (+1%)']);
   });
 });

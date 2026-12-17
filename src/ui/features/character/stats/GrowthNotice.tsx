@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import type { WorldEvent } from '@/domain/events';
+import { changeLines } from '@/domain/statView';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 
-const GROWTH = new Set(['stat_trained', 'passive_level_up']);
+const GROWTH = new Set(['stat_trained', 'stat_allocated', 'passive_level_up']);
 const SHOWN = 3;
 
 /**
@@ -31,6 +32,13 @@ export function GrowthNotice({ className }: { className?: string }) {
         {shown.map((e) => (
           <li key={e.seq} className="break-words">
             {e.text}
+            {(e.kind === 'stat_allocated' || e.kind === 'stat_trained') && (
+              <ul aria-label="바뀐 능력치" className="text-xs text-emerald-200 tabular-nums">
+                {changeLines(e.payload.changes).map((l) => (
+                  <li key={l.id}>{l.text}</li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
         {hidden > 0 && <li className="text-neutral-300">외 {hidden}건</li>}

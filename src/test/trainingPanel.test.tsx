@@ -65,9 +65,7 @@ describe('training screen (CLT-271, CLT-279)', () => {
       daily_left: 0,
     });
     await waitFor(() => {
-      expect(screen.getByRole('list', { name: '수련 진행' })).toHaveTextContent(
-        '상한에 닿았다',
-      );
+      expect(screen.getByRole('list', { name: '수련 진행' })).toHaveTextContent('상한에 닿았다');
     });
     act(() => {
       qc.setQueryData<WorldEvent[]>(EVENT_LOG_KEY, [trained!]);
@@ -102,5 +100,40 @@ describe('training screen (CLT-271, CLT-279)', () => {
     const note = await screen.findByRole('status');
     expect(note).toHaveTextContent('걷기 단련이 올랐다. (3단계)');
     expect(note).not.toHaveTextContent('옛 단련');
+  });
+
+  it('lists the moved attributes of an allocation with their units, skipping unchanged ones', async () => {
+    const qc = mount();
+    await screen.findByRole('list', { name: '수련 진행' });
+    const seq = mockWorld.snapshot().seq;
+    const event: WorldEvent = {
+      seq: seq + 1,
+      state_version: 1,
+      text: '민첩 +1. 되돌릴 수 없다.',
+      kind: 'stat_allocated',
+      payload: {
+        stat: 'agi',
+        unspent_points: 0,
+        changes: [
+          { id: 'evasion', before: 7, after: 8 },
+          { id: 'crit_chance', before: 70, after: 130 },
+          { id: 'move_speed', before: 105, after: 106 },
+          { id: 'attack_speed', before: 102, after: 102 },
+        ],
+      },
+    };
+    act(() => {
+      qc.setQueryData<WorldEvent[]>(EVENT_LOG_KEY, [event]);
+    });
+    const list = await screen.findByRole('list', { name: '바뀐 능력치' });
+    expect(
+      within(list)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent),
+    ).toEqual([
+      '회피 7 → 8 (+1)',
+      '치명타 확률 0.7% → 1.3% (+0.6%)',
+      '이동 속도 105% → 106% (+1%)',
+    ]);
   });
 });
