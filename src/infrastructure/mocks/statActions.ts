@@ -40,10 +40,15 @@ export function expAtLevel(n: number): number {
 
 /** Cap and exp thresholds the mock sends, from the character's level. */
 function syncLevelFields(c: Character): void {
+  const cap = trainingCap(c.level);
+  for (const t of c.training ?? []) t.cap = cap;
   c.level_cap = MOCK_MAX_LEVEL;
   c.exp_level_start = expAtLevel(c.level);
   c.exp_next_level = c.level >= MOCK_MAX_LEVEL ? null : expAtLevel(c.level + 1);
 }
+
+/** Most training points a stat may gain at `level` (design/33: `min(8, 1 + floor(level ÷ 10))`; mock copy of the server rule). */
+export const trainingCap = (level: number): number => Math.min(8, 1 + Math.floor(level / 10));
 
 /** What the seed's legacy values hold beyond the formulas (class and passive bonuses of the mock). */
 const SEED_REMAINDER: Readonly<Record<string, number>> = { max_hp: 20, max_mp: 1 };
@@ -90,6 +95,7 @@ export function withStatSystem(base: Character, unspent: number): Character {
     { stat: 'agi', progress: 60, next_at: 150, gained: 0, cap: 1, daily_left: 1 },
     { stat: 'int', progress: 12, next_at: 80, gained: 0, cap: 1, daily_left: 1 },
   ] satisfies TrainingEntry[];
+  syncLevelFields(c);
   syncLegacy(c);
   return c;
 }
@@ -164,6 +170,71 @@ export function allocateStat(
       payload: { stat: entry.id, unspent_points: c.unspent_points, changes },
     },
     `${baseStatLabel(entry.id)} +1. 되돌릴 수 없다.`,
+  );
+  return accept(state, null, 0);
+}
+
+/** Mock stamina cost of one dummy hit (server: 2). */
+const DUMMY_STAMINA = 2;
+/** Mock bar gain of one hit, as a share of `next_at` (the units are arbitrary on the wire). */
+const DUMMY_STEP = 0.25;
+
+const bowEquipped = (c: Character) => weaponOf(c) === 'bow';
+
+/** Like the server: offered only standing still at a node, outside battle and dungeons, never with a bow. */
+export function canTrainDummy(state: WorldState): boolean {
+  const c = state.character;
+  return (
+    !state.movement &&
+    !state.encounter &&
+    !state.p2.dungeon &&
+    c.position.type === 'at_node' &&
+    !bowEquipped(c)
+  );
+}
+
+/**
+ * `train_dummy`: one hit (2 stamina). A staff fills 지능, everything else 힘. A full bar gives +1
+ * only below the level cap and with a turn left today, as a `stat_trained` event; otherwise the hit
+ * just bumps `state_version` (the bar is read from the next snapshot).
+ */
+export function trainDummy({ state }: Ctx): MockResponse {
+  const c = state.character;
+  if (state.encounter) return reject(state, 'IN_BATTLE', '전투 중에는 월드 행동을 할 수 없다');
+  if (!canTrainDummy(state)) {
+    return reject(state, 'INVALID_ACTION', '훈련장이 있는 정착지에서 가만히 서 있어야 한다.');
+  }
+  if (!c.stamina || c.stamina.current < DUMMY_STAMINA) {
+    return reject(state, 'INVALID_ACTION', '스태미나가 모자란다.');
+  }
+  c.stamina.current -= DUMMY_STAMINA;
+  const entry = c.training?.find((t) => t.stat === (weaponOf(c) === 'staff' ? 'int' : 'str'));
+  const stat = c.base_stats?.find((s) => s.id === entry?.stat);
+  if (!entry || !stat) return accept(state, null, 0);
+  if (entry.gained >= entry.cap || entry.daily_left < 1) {
+    state.version += 1;
+    return accept(state, null, 0);
+  }
+  entry.progress += entry.next_at * DUMMY_STEP;
+  if (entry.progress < entry.next_at) {
+    state.version += 1;
+    return accept(state, null, 0);
+  }
+  const before = attributesView(c, effectiveStats(c));
+  entry.progress = 0;
+  entry.gained += 1;
+  entry.daily_left -= 1;
+  stat.trained += 1;
+  recomputeTotals(c);
+  reclamp(c);
+  const changes = attributesView(c, effectiveStats(c)).flatMap((a) => {
+    const was = before.find((x) => x.id === a.id)?.value;
+    return was === undefined || was === a.value ? [] : [{ id: a.id, before: was, after: a.value }];
+  });
+  confirm(
+    state,
+    { kind: 'stat_trained', payload: { stat: stat.id, trained: stat.trained, changes } },
+    `${baseStatLabel(stat.id)}이(가) 수련으로 +1 올랐다. 되돌릴 수 없다.`,
   );
   return accept(state, null, 0);
 }
