@@ -490,6 +490,61 @@ export function scaleUp(img, s) {
   return { width: w, height: img.height * s, data: out };
 }
 
+/**
+ * Uniform downscale to exactly w x h where every target pixel takes the most frequent colour of its source
+ * block (no blending, so palette colours stay intact). Block edges are fractional, so any ratio works.
+ */
+export function modeResize(img, w, h) {
+  const out = new Uint8Array(w * h * 4);
+  for (let ty = 0; ty < h; ty++) {
+    const ya = Math.floor((ty * img.height) / h);
+    const yb = Math.max(ya + 1, Math.floor(((ty + 1) * img.height) / h));
+    for (let tx = 0; tx < w; tx++) {
+      const xa = Math.floor((tx * img.width) / w);
+      const xb = Math.max(xa + 1, Math.floor(((tx + 1) * img.width) / w));
+      const counts = new Map();
+      let opaque = 0;
+      for (let y = ya; y < yb; y++)
+        for (let x = xa; x < xb; x++) {
+          const i = (y * img.width + x) * 4;
+          if (img.data[i + 3] < 128) continue;
+          opaque++;
+          const key = (img.data[i] << 16) | (img.data[i + 1] << 8) | img.data[i + 2];
+          counts.set(key, (counts.get(key) ?? 0) + 1);
+        }
+      // A mostly transparent block stays transparent so thin outlines do not grow.
+      if (opaque * 2 < (yb - ya) * (xb - xa)) continue;
+      let top = -1;
+      let topN = 0;
+      for (const [key, n] of counts)
+        if (n > topN) {
+          top = key;
+          topN = n;
+        }
+      out.set([top >> 16, (top >> 8) & 255, top & 255, 255], (ty * w + tx) * 4);
+    }
+  }
+  return { width: w, height: h, data: out };
+}
+
+/**
+ * Painted (not pixel-art) original: crop to the opaque box and shrink it uniformly so it fits the icon
+ * canvas, keeping the aspect ratio; centred with transparent padding.
+ */
+export function fitPainted(img, target) {
+  const box = opaqueBounds(img);
+  if (!box)
+    return { img: centre({ width: 0, height: 0, data: new Uint8Array(0) }, target), note: 'empty' };
+  const sprite = crop(img, box);
+  const k = Math.min(target[0] / sprite.width, target[1] / sprite.height);
+  const w = Math.max(1, Math.round(sprite.width * k));
+  const h = Math.max(1, Math.round(sprite.height * k));
+  return {
+    img: centre(modeResize(sprite, w, h), target),
+    note: `bbox ${box.width}x${box.height}, uniform fit ${w}x${h}`,
+  };
+}
+
 /** Places `img` centred in a transparent canvas of the target size. */
 function centre(img, [tw, th]) {
   const out = new Uint8Array(tw * th * 4);
@@ -525,6 +580,19 @@ export function fitIcon(native, target) {
 }
 
 /**
+ * True when the detected grid reproduces the original's proportions: the cells are square (within 12%) and
+ * the opaque box of the native sprite has the aspect of the original's opaque box (within 12%). A painted
+ * image can yield a "grid" that passes the first test and still stretches the art.
+ */
+function gridKeepsAspect(native, img) {
+  if (Math.abs(native.cells[0] / native.cells[1] - 1) > 0.12) return false;
+  const a = opaqueBounds(img);
+  const b = opaqueBounds(native.img);
+  if (!a || !b) return true;
+  return Math.abs(a.width / a.height / (b.width / b.height) - 1) <= 0.12;
+}
+
+/**
  * Downscale per design/25 "축소 방법". `mode` 'icon': native grid -> crop -> centred at the largest integer
  * scale. Other kinds (sheets, fx): native grid when it is the target size or an integer multiple of it
  * (mode downscale). Then a grid of target-size cells; last resort: box average (blurry, `warn` is set).
@@ -532,6 +600,15 @@ export function fitIcon(native, target) {
  */
 export function downscale(img, target, mode = 'sheet') {
   const native = readNativeGrid(img);
+  // Real pixels only: a grid with non-square cells, or one that changes the art's aspect, is noise found in a
+  // painted image, and expanding it would stretch the art (taming came out as a narrow oval).
+  if (mode === 'icon' && native && !gridKeepsAspect(native, img)) {
+    const r = fitPainted(img, target);
+    return {
+      img: r.img,
+      method: `painted original (grid ${native.cells[0].toFixed(1)}x${native.cells[1].toFixed(1)}px does not keep the aspect), ${r.note}`,
+    };
+  }
   if (native) {
     const grid = `native grid ${native.cells[0].toFixed(1)}x${native.cells[1].toFixed(1)}px, ${native.img.width}x${native.img.height} cells`;
     if (mode === 'icon') {

@@ -9,6 +9,8 @@ import {
   boxResize,
   downscale,
   fitIcon,
+  fitPainted,
+  opaqueBounds,
   inspect,
   magentaToAlpha,
   modeDownscale,
@@ -267,6 +269,45 @@ describe('native grid (22-cell art on white, 1254 px)', () => {
       blocks.data.set(c ? [c, c, c, 255] : [0, 0, 0, 0], (y * 4 + x) * 4);
     }
     expect(Array.from(modeDownscale(blocks, 2).data.subarray(0, 4))).toEqual([5, 5, 5, 255]); // mode, not the 5/7 average
+  });
+});
+
+describe('icon aspect ratio', () => {
+  // Square art drawn on a grid with cells 24 wide and 12 tall: read as pixels it would come out twice as tall.
+  const stretched = () => {
+    const w = 1200;
+    const img = solid(w, w, [0, 0, 0, 0]);
+    const cx = w / 2;
+    for (let y = 120; y < 1080; y++)
+      for (let x = 120; x < 1080; x++) {
+        const gx = Math.floor(x / 24) * 24 + 12;
+        const gy = Math.floor(y / 12) * 12 + 6;
+        const d = Math.hypot(gx - cx, gy - cx);
+        if (d < 480 && d > 300)
+          img.data.set([200 + ((gx / 24 + gy / 12) % 2) * 40, 150, 20, 255], (y * w + x) * 4);
+      }
+    return img;
+  };
+  it('keeps the proportions of an original whose detected grid cells are not square', () => {
+    const r = downscale(stretched(), [32, 32], 'icon');
+    const b = opaqueBounds(r.img);
+    expect(Math.abs(b.width - b.height)).toBeLessThanOrEqual(1);
+    expect(b.width).toBeGreaterThanOrEqual(30);
+  });
+  it('fits a non-square content box inside the frame, centred, undistorted (200x100 -> 32x16)', () => {
+    const img = solid(300, 300, [0, 0, 0, 0]);
+    for (let y = 100; y < 200; y++)
+      for (let x = 50; x < 250; x++) img.data.set([10, 200, 30, 255], (y * 300 + x) * 4);
+    const r = fitPainted(img, [32, 32]);
+    expect(opaqueBounds(r.img)).toEqual({ x: 0, y: 8, width: 32, height: 16 });
+  });
+  it('a 1254px painted original with a tall box stays tall in the atlas frame', () => {
+    const img = solid(1254, 1254, [255, 0, 255, 255]); // magenta ground
+    for (let y = 100; y < 1100; y++)
+      for (let x = 400; x < 800; x++) img.data.set([200, 40, 40, 255], (y * 1254 + x) * 4);
+    const r = downscale(magentaToAlpha(img).img, [32, 32], 'icon');
+    const b = opaqueBounds(r.img);
+    expect(b.height).toBeGreaterThan(b.width * 2); // 400x1000 stays about 2.5:1
   });
 });
 
