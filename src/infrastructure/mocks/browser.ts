@@ -1,0 +1,95 @@
+import { setupWorker } from 'msw/browser';
+import type { RealtimeHandlers, RealtimePort } from '@/application/ports';
+import type { WorldEvent } from '@/domain/events';
+import { BattleStream } from './battle/BattleStream';
+import { createHandlers, mockBattles, mockWorld } from './handlers';
+
+/**
+ * Browser mock mode (`pnpm dev:mock`, issue #295). Dev builds only: the single caller is behind
+ * `import.meta.env.DEV && MODE === 'mock'` in `main.tsx`, so the bundler drops this whole module (and msw)
+ * from the production build.
+ */
+export async function startMockBrowser(): Promise<void> {
+  const worker = setupWorker(...createHandlers(mockWorld, mockBattles));
+  await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
+}
+
+/** Handlers of the running mock realtime, for the battle shortcut below. */
+let liveHandlers: RealtimeHandlers | null = null;
+
+/**
+ * Stands in for the WebSocket: the mock world has no socket, so new world events are pushed to the
+ * same handlers by polling `mockWorld.events` (same page, no network). Battle frames come from
+ * `window.__mock.startBattle()`.
+ */
+export class MockRealtime implements RealtimePort {
+  private last: number | null = null;
+  private timer: ReturnType<typeof setInterval> | null = null;
+
+  constructor(private readonly handlers: RealtimeHandlers) {}
+
+  get resumeFrom(): number | null {
+    return this.last;
+  }
+
+  seed(baseline: { seq: number }): void {
+    this.last ??= baseline.seq;
+  }
+
+  connect(): void {
+    liveHandlers = this.handlers;
+    this.handlers.onStatus('open');
+    this.timer = setInterval(() => this.poll(), 500);
+  }
+
+  close(): void {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+    if (liveHandlers === this.handlers) liveHandlers = null;
+    this.handlers.onStatus('closed');
+  }
+
+  private poll(): void {
+    const from = this.last ?? 0;
+    const fresh: WorldEvent[] = mockWorld.events.filter((e) => e.seq > from);
+    for (const e of fresh) {
+      this.last = e.seq;
+      this.handlers.onEvent(e);
+    }
+  }
+}
+
+/** Dev shortcuts on `window.__mock` for manual checks (mock world methods, e.g. `__mock.gainLevels(3)`). */
+export interface MockDevTools {
+  world: typeof mockWorld;
+  gainLevels(levels: number): boolean;
+  growTamed(amount?: number): boolean;
+  winBattle(): boolean;
+  setProgress(level: number, gold: number): void;
+  setSupplies(gold: number, food: number): void;
+  /** Plays the mock battle (start → frames → end) through the live realtime handlers. */
+  startBattle(): boolean;
+}
+
+export function installDevTools(): void {
+  const tools: MockDevTools = {
+    world: mockWorld,
+    gainLevels: (n) => mockWorld.gainLevels(n),
+    growTamed: (n) => mockWorld.growTamed(n),
+    winBattle: () => mockWorld.winBattle(),
+    setProgress: (level, gold) => mockWorld.setProgress(level, gold),
+    setSupplies: (gold, food) => mockWorld.setSupplies(gold, food),
+    startBattle: () => {
+      if (!liveHandlers) return false;
+      const snap = mockWorld.snapshot();
+      const stream = new BattleStream({
+        handlers: liveHandlers,
+        baseline: { seq: snap.seq, state_version: snap.state_version },
+      });
+      mockBattles.add(stream.battle);
+      stream.start();
+      return true;
+    },
+  };
+  (window as unknown as { __mock: MockDevTools }).__mock = tools;
+}
