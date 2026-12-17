@@ -67,6 +67,9 @@ import {
   attributesView,
   gainLevels,
   trainDummy,
+  startTraining,
+  stopTraining,
+  tickAutoTraining,
 } from './statActions';
 import { promoteUnit, refreshJobs } from './unitJobs';
 import { allocateUnitStat } from './unitStats';
@@ -252,6 +255,11 @@ export class MockWorld {
   }
 
   /** Dev/test shortcut: one visible step of a discovered skill's mastery bar. */
+  /** Dev/test shortcut: the running auto training makes `hits` more dummy hits (or stops when the stamina is out). */
+  tickAutoTraining(hits: number): void {
+    tickAutoTraining(this.ctx, hits);
+  }
+
   trainSkill(id: string): boolean {
     return trainSkill(this.ctx.state, id);
   }
@@ -425,7 +433,9 @@ export class MockWorld {
 
   private execute(req: ActionRequest): MockResponse {
     const s = this.ctx.state;
-    if (req.expected_state_version !== s.version) {
+    // Auto training toggles are idempotent and never stale (design/34 C).
+    const versionFree = req.action_id === 'start_training' || req.action_id === 'stop_training';
+    if (!versionFree && req.expected_state_version !== s.version) {
       return reject(
         s,
         'STALE_STATE_VERSION',
@@ -464,6 +474,10 @@ export class MockWorld {
         return promoteUnit(this.ctx, req.target_id);
       case 'train_dummy':
         return trainDummy(this.ctx);
+      case 'start_training':
+        return startTraining(this.ctx);
+      case 'stop_training':
+        return stopTraining(this.ctx);
       case 'set_tactic':
         return setTactic(this.ctx, req.target_id);
       case 'rest':

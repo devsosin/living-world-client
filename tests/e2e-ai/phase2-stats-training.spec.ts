@@ -61,7 +61,7 @@ test('능력치: 치명타·이동 속도·공격 속도가 서버 값 그대로
   await shot('attributes');
 });
 
-test('수련: 허수아비를 치면 막대가 차고, 가득 차면 서버가 스탯을 +1 한다', async () => {
+test('수련: 자동 수련을 켜면 막대가 차고, 가득 차면 서버가 스탯을 +1 한다', async () => {
   test.setTimeout(360_000);
   const sheet = await openAbilities();
   const training = sheet.getByRole('region', { name: '수련' });
@@ -75,12 +75,15 @@ test('수련: 허수아비를 치면 막대가 차고, 가득 차면 서버가 �
   const total = (c: CharLite) => c.base_stats?.find((s) => s.id === id)?.total ?? 0;
   const baseTotal = total(before);
   const gained0 = stat!.gained;
-  const hit = training.getByRole('button', { name: /허수아비 치기/ });
-  await expect(hit).toBeEnabled();
+  const start = training.getByRole('button', { name: '자동 수련 시작' });
+  await expect(start).toBeEnabled();
   await shot('training-start');
-  // hit until the server says +1: stamina, the request gap and the daily limit are the server's, a refused hit is retried
-  // One dummy hit is about 1% of the bar (the server's number), so +1 takes ~100 hits; a hit that races a state change is
-  // refused (409) and the button stays as it was: press again. Stamina, request gap and daily limit are the server's too.
+  // The server runs the training (start_training; no 409, no retries): wait until it confirms +1. Stamina, the daily
+  // limit and the stop reasons are the server's; when it stops (stamina) the next poll starts it again.
+  await start.click();
+  await expect(training.getByRole('status', { name: '자동 수련 요약' })).toContainText(
+    '자동 수련 중',
+  );
   const row = training
     .getByRole('list', { name: '수련 진행' })
     .getByRole('listitem')
@@ -91,12 +94,15 @@ test('수련: 허수아비를 치면 막대가 차고, 가득 차면 서버가 �
     .poll(
       async () => {
         if ((await gainedNow()) > gained0) return true;
-        if (await hit.isEnabled()) await hit.click({ timeout: 2000 }).catch(() => undefined);
+        // the server stops the training when the stamina is out (or at a cap): start it again once it is on offer
+        if (await start.isEnabled()) await start.click();
         return false;
       },
       { timeout: 330_000, intervals: [600] },
     )
     .toBe(true);
+  const stop = training.getByRole('button', { name: '자동 수련 멈추기' });
+  if (await stop.isVisible()) await stop.click();
   const after = await character();
   expect(total(after)).toBe(baseTotal + 1);
   // the bar and the counter in the panel show what the server confirmed
