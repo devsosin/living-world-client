@@ -7,6 +7,7 @@ import type { PathPreview, PathView } from '@/domain/path';
 import type { EventsPage } from '@/domain/events';
 import { decodeEvent } from '@/infrastructure/realtime/decode';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import type { AllocationPreview } from '@/domain/stats';
 
 /** Boundary checks: validate the fields the client relies on once, here, then trust the types. */
 
@@ -293,6 +294,28 @@ export function decodeAccepted(body: unknown): ActionAccepted {
   need(typeof body.state_version === 'number', 'action.state_version');
   need(typeof body.real_duration_seconds === 'number', 'action.real_duration_seconds');
   return body as unknown as ActionAccepted;
+}
+
+export function decodeAllocationPreview(body: unknown): AllocationPreview {
+  need(isObject(body), 'allocation preview');
+  need(isNum(body.unspent_points), 'allocation preview.unspent_points');
+  need(isNum(body.state_version), 'allocation preview.state_version');
+  need(Array.isArray(body.stats), 'allocation preview.stats');
+  const stats = body.stats.flatMap((s: unknown) =>
+    isObject(s) && typeof s.stat === 'string' && Array.isArray(s.attributes)
+      ? [
+          {
+            stat: s.stat,
+            attributes: s.attributes.flatMap((a: unknown) =>
+              isObject(a) && typeof a.id === 'string' && isNum(a.before) && isNum(a.after)
+                ? [{ id: a.id, before: a.before, after: a.after }]
+                : [],
+            ),
+          },
+        ]
+      : [],
+  );
+  return { unspent_points: body.unspent_points, state_version: body.state_version, stats };
 }
 
 export function decodePathPreview(body: unknown): PathPreview {

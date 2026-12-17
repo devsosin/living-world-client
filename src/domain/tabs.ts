@@ -42,6 +42,7 @@ export type RefTabId = (typeof REF_TABS)[number]['id'];
 /** Sections of the character sheet (phone: inside the 캐릭터 tab; desktop: left character panel). */
 export const SHEET_TABS = [
   { id: 'status', label: '상태' },
+  { id: 'stats', label: '능력' },
   { id: 'bag', label: '가방' },
   { id: 'skills', label: '스킬' },
   { id: 'class', label: '직업' },

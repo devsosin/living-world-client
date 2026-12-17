@@ -1,0 +1,36 @@
+import {
+  attributeText,
+  pointsJumpText,
+  partLabel,
+  partValueText,
+  statComposition,
+} from './statView';
+
+describe('stat view rules', () => {
+  it('writes values with grouping and percent units', () => {
+    expect(attributeText('max_hp', 12062)).toBe('12,062');
+    expect(attributeText('attack_speed', 125)).toBe('125%');
+    expect(attributeText('crit_chance', 35.7)).toBe('35.7%');
+    expect(partValueText('attack', -2)).toBe('-2');
+    expect(partValueText('attack_speed', 6)).toBe('+6%');
+  });
+
+  it('labels the sources without ever showing a raw id', () => {
+    expect(partLabel({ source: 'stat', ref: 'str', value: 1 }, undefined)).toBe('힘 기본식');
+    expect(partLabel({ source: 'mastery', ref: 'weapon_sword', value: 1 }, undefined)).toBe(
+      '검 숙련',
+    );
+    expect(partLabel({ source: 'passive', ref: 'zzz', value: 1 }, undefined)).toBe('단련 활동');
+    expect(partLabel({ source: 'gear', ref: 'zzz', value: 1 }, undefined)).toBe(
+      '장비 알 수 없는 아이템',
+    );
+  });
+
+  it('describes a stat and a points jump', () => {
+    expect(
+      statComposition({ id: 'str', total: 9, base: 6, growth: 2, allocated: 0, trained: 1 }),
+    ).toBe('직업 6 · 성장 +2 · 수련 +1');
+    expect(pointsJumpText(1)).toBeNull();
+    expect(pointsJumpText(30)).toBe('한 번에 +30');
+  });
+});

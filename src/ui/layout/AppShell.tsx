@@ -16,6 +16,7 @@ import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { ClassOfferNotice } from '@/ui/features/character/ClassOfferNotice';
+import { StatPointsNotice } from '@/ui/features/character/stats/StatPointsNotice';
 import { BattleRecordsSheet } from '@/ui/features/replay/BattleRecordsSheet';
 import { ReplayScreen } from '@/ui/features/replay/ReplayScreen';
 import { DialogueSheet } from '@/ui/features/dialogue/DialogueSheet';
@@ -94,6 +95,7 @@ export function AppShell() {
                   className={`${playTab === 'log' || !desktop ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
                 >
                   <ClassOfferNotice />
+                  <StatPointsNotice />
                   <TravelScene />
                   <PlaceCard />
                   <PlayLog className="flex-1" />
