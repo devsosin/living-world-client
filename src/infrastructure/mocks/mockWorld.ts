@@ -68,7 +68,7 @@ import {
   gainLevels,
   trainDummy,
 } from './statActions';
-import { promoteUnit, refreshJobs } from './unitJobs';
+import { promoteUnit, refreshJobs, setUnitService, type MockService } from './unitJobs';
 import { allocateUnitStat } from './unitStats';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
 import {
@@ -252,6 +252,14 @@ export class MockWorld {
   }
 
   /** Dev/test shortcut: one visible step of a discovered skill's mastery bar. */
+  /** Dev/test shortcut: a unit's service counters (wins, days, line count, lapse) for the promotion conditions. */
+  setUnitService(unitId: number | string, service: Partial<MockService>): boolean {
+    const unit = this.ctx.state.units.find((u) => String(u.id) === String(unitId));
+    if (!unit) return false;
+    setUnitService(unit, service);
+    return true;
+  }
+
   trainSkill(id: string): boolean {
     return trainSkill(this.ctx.state, id);
   }

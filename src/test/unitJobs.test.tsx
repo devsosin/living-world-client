@@ -14,7 +14,7 @@ import { SNAPSHOT_KEY } from '@/ui/hooks/useSnapshot';
 import action from './fixtures/server-jobs/action_promote_unit.json';
 import promoted from './fixtures/server-jobs/event_unit_promoted.json';
 import lowLevel from './fixtures/server-jobs/rejected_promote_level_too_low.json';
-import noGold from './fixtures/server-jobs/rejected_promote_not_enough_gold.json';
+import unmet from './fixtures/server-jobs/rejected_promote_condition_unmet.json';
 import rarityCap from './fixtures/server-jobs/rejected_promote_rarity_cap.json';
 import tavernView from './fixtures/server-jobs/tavern_view.json';
 import unitWithJob from './fixtures/server-jobs/unit_view_with_job.json';
@@ -42,10 +42,17 @@ describe('unit job contract (server fixtures #408, design/33 D-139)', () => {
     expect(v.promotion).toMatchObject({
       toName: '기사',
       minLevel: 100,
-      cost: 960,
       canPromote: false,
     });
-    expect(v.promotion?.reason).toBe('골드가 모자라요 (960 G 필요)');
+    expect(v.promotion?.reason).toBe('승전이 모자라요 (150회 필요)');
+    expect(v.promotion?.conditions.map((c) => [c.label, c.text, c.met])).toEqual([
+      ['레벨', '120 / 100', true],
+      ['승전', '96 / 150회', false],
+      ['복무 일수', '14 / 20일', false],
+      ['검 근접 적중', '820 / 1,500회', false],
+      ['사기', '72 / 60', true],
+      ['최근 이탈', '없음', true],
+    ]);
     const low = jobView({
       job: { ...unit.job!, next: { ...unit.job!.next!, blocked_reason: 'level_too_low' } },
     });
@@ -57,28 +64,35 @@ describe('unit job contract (server fixtures #408, design/33 D-139)', () => {
   it('the event decodes, the action sends only the unit id, refusals map to 422', () => {
     expect(decodeEvent(promoted)).toMatchObject({
       kind: 'unit_promoted',
-      payload: { unit_id: 7, from_job: 'sword_1', to_job: 'sword_2', gold_spent: 960 },
+      payload: { unit_id: 7, from_job: 'sword_1', to_job: 'sword_2', gold_spent: 0 },
     });
     expect(action).toMatchObject({ action_id: 'promote_unit', target_id: '7' });
-    for (const r of [lowLevel, noGold, rarityCap]) {
+    for (const r of [lowLevel, unmet, rarityCap]) {
       expect(ERROR_STATUS[r.code as keyof typeof ERROR_STATUS]).toBe(422);
     }
   });
 });
 
 describe('promotion on the army card', () => {
-  it('shows the job line, tier and next step with cost; a blocked step has a reason and no press', () => {
+  it('shows the job line, tier and next step with condition progress; a blocked step has a reason and no press', () => {
     mountArmy(unit);
     const job = screen.getByRole('group', { name: '약탈병 직업' });
     expect(job).toHaveTextContent('검사');
     expect(job).toHaveTextContent('1단계 / 최대 3단계');
-    expect(job).toHaveTextContent('다음: 기사 · Lv 100 이상');
-    expect(job).toHaveTextContent('960 G');
+    expect(job).toHaveTextContent('다음: 기사');
+    expect(job).not.toHaveTextContent(' G');
+    const conditions = within(job).getByRole('list', { name: '약탈병 승급 조건' });
+    expect(within(conditions).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(conditions).getByRole('progressbar', { name: '승전 진행' })).toHaveAttribute(
+      'aria-valuenow',
+      '64',
+    );
+    expect(conditions).toHaveTextContent('검 근접 적중');
     expect(within(job).getByRole('button', { name: /승급/ })).toBeDisabled();
-    expect(job).toHaveTextContent('골드가 모자라요');
+    expect(job).toHaveTextContent('승전이 모자라요');
   });
 
-  it('asks with the cost first and sends promote_unit only after the confirm', async () => {
+  it('asks first (no gold) and sends promote_unit only after the confirm', async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
     const submit = mockWorld.submit.bind(mockWorld);
@@ -91,7 +105,7 @@ describe('promotion on the army card', () => {
     expect(sent).toHaveLength(0);
     const ask = screen.getByRole('group', { name: '약탈병 승급 확인' });
     expect(ask).toHaveTextContent('검사 → 기사');
-    expect(ask).toHaveTextContent('960 G');
+    expect(ask).not.toHaveTextContent('G');
     expect(ask).toHaveTextContent('되돌릴 수 없습니다');
     await user.click(within(ask).getByRole('button', { name: '기사 승급 확정' }));
     await waitFor(() => expect(sent).toHaveLength(1));
@@ -165,5 +179,90 @@ describe('tavern: nothing before, reveal after (owner decision 2026-12-17)', () 
     expect(reveal).toHaveTextContent('직업 검사');
     await user.click(within(reveal).getByRole('button', { name: '확인' }));
     expect(screen.queryByRole('status', { name: /고용 결과/ })).toBeNull();
+  });
+});
+
+describe('promotion conditions (D-147)', () => {
+  const finalTier = {
+    ...unit,
+    job: {
+      ...unit.job!,
+      line: 'magic',
+      next: {
+        ...unit.job!.next!,
+        blocked_reason: 'needs_boss_fight',
+        progress: {
+          ...unit.job!.next!.progress,
+          lapse_free: false,
+          boss_fights: { current: 0, required: 1 },
+        },
+      },
+    },
+  } as Unit;
+
+  it('adds the boss fight on the final step and a yes/no for the recent lapse', () => {
+    const rows = jobView(finalTier)!.promotion!.conditions;
+    expect(rows.map((r) => r.id)).toEqual([
+      'level',
+      'wins',
+      'service_days',
+      'line_count',
+      'morale',
+      'lapse_free',
+      'boss_fights',
+    ]);
+    expect(rows[3]!.label).toBe('마법 스킬 사용');
+    expect(rows[5]).toMatchObject({ met: false, text: '최근 이탈 있음' });
+    expect(rows[6]).toMatchObject({ text: '0 / 1회', met: false });
+    expect(jobView(finalTier)!.promotion!.reason).toBe('마지막 단계는 보스전에 함께 나서야 해요');
+  });
+
+  it('words every blocked reason and keeps unknown ones generic', () => {
+    const reasons = [
+      'not_enough_service',
+      'line_count_too_low',
+      'morale_too_low',
+      'recent_lapse',
+      'something_new',
+    ];
+    const texts = reasons.map(
+      (r) =>
+        jobView({ job: { ...unit.job!, next: { ...unit.job!.next!, blocked_reason: r } } })!
+          .promotion!.reason,
+    );
+    expect(texts[0]).toBe('복무 일수가 모자라요 (20일 필요)');
+    expect(texts[1]).toBe('주특기 횟수가 모자라요 (1,500회 필요)');
+    expect(texts[2]).toBe('사기가 낮아요 (60 이상 필요)');
+    expect(texts[3]).toContain('이탈');
+    expect(texts[4]).toBe('지금은 승급할 수 없어요');
+  });
+
+  it('the mock refuses an unmet condition with PROMOTE_CONDITION_UNMET and promotes without gold', () => {
+    mockWorld.reset();
+    const state = mockWorld['ctx'].state;
+    const u = structuredClone(unit);
+    u.id = 77;
+    u.level = 120;
+    u.morale = 80;
+    state.units.push(u);
+    const send = (key: string) =>
+      mockWorld.submit({
+        action_id: 'promote_unit',
+        target_id: '77',
+        expected_state_version: mockWorld.snapshot().state_version,
+        idempotency_key: key,
+      });
+    const gold = state.character.gold;
+    mockWorld.setUnitService(77, { battles_won: 10, service_days: 30, line_count: 2000 });
+    const refused = send('k1');
+    expect(refused.status).toBe(422);
+    expect(refused.body).toMatchObject({ code: 'PROMOTE_CONDITION_UNMET' });
+    mockWorld.setUnitService(77, { battles_won: 150, service_days: 30, line_count: 2000 });
+    expect(send('k2').status).toBe(200);
+    expect(state.character.gold).toBe(gold);
+    expect(mockWorld.events.at(-1)).toMatchObject({
+      kind: 'unit_promoted',
+      payload: { gold_spent: 0 },
+    });
   });
 });
