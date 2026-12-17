@@ -32,7 +32,14 @@ export function PlayLog({ className }: { className?: string }) {
   const items = useSnapshot().data?.catalog?.items;
   // A special event's line appears when its card folds into it, not before.
   // Events with empty text (move_started, move_cancelled …) are silent: not a log line.
-  const events = log.filter((e) => e !== card && e.text !== '' && !special.pending.has(e.seq));
+  // Running auto-training progress lines carry hit counts: training is not shown (the place card has a one-line status).
+  const events = log.filter(
+    (e) =>
+      e !== card &&
+      e.text !== '' &&
+      !special.pending.has(e.seq) &&
+      !(e.kind === 'training_progress' && e.payload.stopped === undefined),
+  );
   const rows = useMemo(() => groupLog(events, (e) => isSpecialEvent(e, items)), [events, items]);
   const { ref, onScroll } = useStickToBottom(rows.length);
   const setRecordsOpen = useUiStore((s) => s.setRecordsOpen);
