@@ -1,3 +1,4 @@
+import { maxVitals } from '@/domain/character';
 import { positionLabel } from '@/domain/characterView';
 import { formatCount } from '@/domain/numberFormat';
 import { shownVitals } from '@/domain/rest';
@@ -29,7 +30,7 @@ export function StatusBar({ className }: { className?: string }) {
             {formatCount(
               shownVitals(data.character, data.rest, data.clock.game_time_seconds, now).hp,
             )}
-            /{formatCount(data.character.stats.max_hp)}
+            /{formatCount(maxVitals(data.character).max_hp)}
           </span>
           {data.character.stamina && (
             <span aria-label="스태미나" className="whitespace-nowrap tabular-nums">
