@@ -48,8 +48,18 @@ function syncLevelFields(c: Character): void {
 /** What the seed's legacy values hold beyond the formulas (class and passive bonuses of the mock). */
 const SEED_REMAINDER: Readonly<Record<string, number>> = { max_hp: 20, max_mp: 1 };
 
-/** Attributes the server lists today (crit, speeds follow with the battle work); the screen ignores unknown ids. */
-const ATTRIBUTE_IDS = ['max_hp', 'max_mp', 'attack', 'defense', 'accuracy', 'evasion'] as const;
+/** Attributes the server lists: the six, then crit (1/100 %p), move and attack speed (%). */
+const ATTRIBUTE_IDS = [
+  'max_hp',
+  'max_mp',
+  'attack',
+  'defense',
+  'accuracy',
+  'evasion',
+  'crit_chance',
+  'move_speed',
+  'attack_speed',
+] as const;
 
 const weaponOf = (c: Character) => {
   const id = c.equipment?.weapon;
@@ -187,7 +197,7 @@ export function allocationPreview({ state }: Ctx): AllocationPreview {
       const next = attributesView(copy, effectiveStats(copy));
       return {
         stat: s.id,
-        attributes: now.map((a) => ({
+        attributes: now.slice(0, 6).map((a) => ({
           id: a.id,
           before: a.value,
           after: next.find((x) => x.id === a.id)?.value ?? a.value,

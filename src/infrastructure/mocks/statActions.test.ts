@@ -109,6 +109,9 @@ describe('mock stat system (design/33)', () => {
       'defense',
       'accuracy',
       'evasion',
+      'crit_chance',
+      'move_speed',
+      'attack_speed',
     ]);
     for (const e of world.events.slice(-2)) {
       expect(decodeEvent(JSON.parse(JSON.stringify(e)))).not.toBeNull();

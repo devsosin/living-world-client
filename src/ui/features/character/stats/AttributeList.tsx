@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { Catalog } from '@/domain/items';
 import { formatCount } from '@/domain/numberFormat';
-import { attributeText, partLabel, partValueText, visibleParts } from '@/domain/statView';
+import {
+  attributeText,
+  knownAttributes,
+  partLabel,
+  partValueText,
+  visibleParts,
+} from '@/domain/statView';
 import type { AttributeEntry } from '@/domain/stats';
 
 interface Props {
@@ -13,7 +19,8 @@ interface Props {
 }
 
 /** Derived values; pressing one opens "공격력 15 = 힘 기본식 +14 + 장비 +1" so every number explains itself. */
-export function AttributeList({ attributes, catalog, fallback, label }: Props) {
+export function AttributeList({ attributes: all, catalog, fallback, label }: Props) {
+  const attributes = knownAttributes(all);
   const [openId, setOpenId] = useState<string | null>(null);
   if (attributes.length === 0) {
     return (
