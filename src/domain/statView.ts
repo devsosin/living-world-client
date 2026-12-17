@@ -132,7 +132,6 @@ export const visibleParts = (parts: readonly AttributePart[]) => parts.filter((p
 export function statComposition(s: StatEntry): string {
   const bits = [`직업 ${formatCount(s.base)}`, `성장 +${formatCount(s.growth)}`];
   if (s.allocated > 0) bits.push(`배분 +${formatCount(s.allocated)}`);
-  if (s.trained > 0) bits.push(`수련 +${formatCount(s.trained)}`);
   return bits.join(' · ');
 }
 
