@@ -20,7 +20,7 @@ describe('mock stat system (design/33)', () => {
     const { character: c } = setup().world.snapshot();
     expect(c.base_stats?.map((s) => s.id)).toEqual(['str', 'vit', 'agi', 'int']);
     for (const s of c.base_stats ?? []) {
-      expect(s.total).toBe(s.base + s.growth + s.allocated + s.trained);
+      expect(s.total).toBeGreaterThanOrEqual(s.base + s.growth + s.allocated);
     }
     expect(c.unspent_points).toBe(3);
     // Every attribute value is the sum of its parts (or cut by its cap).
@@ -125,7 +125,6 @@ describe('snapshot decoder: stats', () => {
       base_stats: unknown[] | undefined;
       stats: unknown;
       attributes: unknown;
-      training: unknown;
       passives?: unknown;
       effective_stats: { attack: number };
     };
@@ -135,11 +134,9 @@ describe('snapshot decoder: stats', () => {
   it('drops malformed entries one by one and keeps absent fields absent', () => {
     const body = base();
     body.character.base_stats?.push({ id: 'broken' });
-    body.character.training = [{ stat: 'str' }];
     delete body.character.passives;
     const c = decodeSnapshot(body).character;
     expect(c.base_stats).toHaveLength(4);
-    expect(c.training).toEqual([]);
     expect(c.passives).toBeUndefined();
   });
 

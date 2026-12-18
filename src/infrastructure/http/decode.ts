@@ -61,8 +61,7 @@ const isStatEntry = (v: unknown): boolean =>
   isNum(v.total) &&
   isNum(v.base) &&
   isNum(v.growth) &&
-  isNum(v.allocated) &&
-  isNum(v.trained);
+  isNum(v.allocated);
 
 const isAttributeEntry = (v: unknown): boolean =>
   isObject(v) &&
@@ -72,16 +71,7 @@ const isAttributeEntry = (v: unknown): boolean =>
   v.parts.every((p) => isObject(p) && typeof p.source === 'string' && isNum(p.value));
 
 const isPassive = (v: unknown): boolean =>
-  isObject(v) && typeof v.id === 'string' && isNum(v.level) && isNum(v.progress);
-
-const isTraining = (v: unknown): boolean =>
-  isObject(v) &&
-  typeof v.stat === 'string' &&
-  isNum(v.progress) &&
-  isNum(v.next_at) &&
-  isNum(v.gained) &&
-  isNum(v.cap) &&
-  isNum(v.daily_left);
+  isObject(v) && typeof v.id === 'string' && isNum(v.level) && typeof v.phrase === 'string';
 
 const isAutoTraining = (v: unknown): boolean =>
   isObject(v) && (v.kind === 'dummy_melee' || v.kind === 'staff_dummy') && Array.isArray(v.gained);
@@ -99,7 +89,6 @@ function decodeCharacterStats(c: Record<string, unknown>): Record<string, unknow
   const base_stats = list(c.base_stats, isStatEntry, 'character.base_stats');
   const attributes = list(c.attributes, isAttributeEntry, 'character.attributes');
   const passives = list(c.passives, isPassive, 'character.passives');
-  const training = list(c.training, isTraining, 'character.training');
   need(c.auto_training === undefined || isAutoTraining(c.auto_training), 'character.auto_training');
   need(c.unspent_points === undefined || isNum(c.unspent_points), 'character.unspent_points');
   return {
@@ -107,7 +96,6 @@ function decodeCharacterStats(c: Record<string, unknown>): Record<string, unknow
     ...(base_stats ? { base_stats } : {}),
     ...(attributes ? { attributes } : {}),
     ...(passives ? { passives } : {}),
-    ...(training ? { training } : {}),
   };
 }
 

@@ -4,11 +4,12 @@ import { changeLines } from '@/domain/statView';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 
-const GROWTH = new Set(['stat_trained', 'stat_allocated', 'passive_level_up']);
+// stat_trained / passive_level_up / training_hint go to the log and the toast (DiscoveryToast).
+const GROWTH = new Set(['stat_allocated']);
 const SHOWN = 3;
 
 /**
- * 수련·단련 알림: a training +1 or a passive tier that happened while the player is here. Events
+ * 스탯 배분 알림: a point the player spent while here. Events
  * from before the page opened (history reload) are not announced again. The wording is the
  * server's `text`; "확인" only hides the line, it changes no state.
  */
@@ -32,7 +33,7 @@ export function GrowthNotice({ className }: { className?: string }) {
         {shown.map((e) => (
           <li key={e.seq} className="break-words">
             {e.text}
-            {(e.kind === 'stat_allocated' || e.kind === 'stat_trained') && (
+            {e.kind === 'stat_allocated' && (
               <ul aria-label="바뀐 능력치" className="text-xs text-emerald-200 tabular-nums">
                 {changeLines(e.payload.changes).map((l) => (
                   <li key={l.id}>{l.text}</li>

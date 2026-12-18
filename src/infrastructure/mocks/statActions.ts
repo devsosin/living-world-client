@@ -75,7 +75,11 @@ const totals = (c: Character): Record<string, number> =>
   Object.fromEntries((c.base_stats ?? []).map((s) => [s.id, s.total]));
 
 function recomputeTotals(c: Character): void {
-  for (const s of c.base_stats ?? []) s.total = s.base + s.growth + s.allocated + s.trained;
+  for (const s of c.base_stats ?? []) {
+    // Training points are the mock's hidden share of the total (the wire carries only `total`).
+    const trained = c.training?.find((t) => t.stat === s.id)?.gained ?? 0;
+    s.total = s.base + s.growth + s.allocated + trained;
+  }
 }
 
 /**
@@ -89,15 +93,14 @@ export function withStatSystem(base: Character, unspent: number): Character {
     base: t.base,
     growth: Math.floor(t.growth * (c.level - 1)),
     allocated: 0,
-    trained: 0,
     total: 0,
   }));
   recomputeTotals(c);
   c.unspent_points = unspent;
   syncLevelFields(c);
   c.passives = [
-    { id: 'walking', level: 2, progress: 640, next_at: 1800 },
-    { id: 'toughness', level: 1, progress: 12, next_at: 40 },
+    { id: 'walking', level: 2, phrase: '걸음이 가벼워지고 있다' },
+    { id: 'toughness', level: 1, phrase: '맞는 데 아직 서툴다' },
   ] satisfies PassiveEntry[];
   c.training = [
     { stat: 'str', progress: 40, next_at: 100, gained: 0, cap: 1, daily_left: 1 },
@@ -117,6 +120,25 @@ export function syncLegacy(c: Character): void {
   for (const k of ['max_hp', 'max_mp', 'attack', 'defense', 'accuracy', 'evasion'] as const) {
     c.stats[k] = (statPart(k, t, w) ?? 0) + (SEED_REMAINDER[k] ?? 0);
   }
+}
+
+/** Coarse phrase of a weapon mastery tier (1..5), like the server's `passives[].phrase`. */
+const WEAPON_PHRASES = [
+  '아직 손에 설다',
+  '손에 익어 간다',
+  '제법 능숙하다',
+  '숙련된 솜씨다',
+  '달인의 경지다',
+];
+
+/** Snapshot `passives`: the activity passives plus one `weapon_<type>` entry per family used so far. */
+export function passivesView(c: Character): PassiveEntry[] {
+  const weapons = (c.weapon_proficiency ?? []).map((p): PassiveEntry => ({
+    id: `weapon_${p.weapon_type}`,
+    level: p.level,
+    phrase: WEAPON_PHRASES[Math.min(5, Math.max(1, p.level)) - 1]!,
+  }));
+  return [...(c.passives ?? []).filter((p) => !p.id.startsWith('weapon_')), ...weapons];
 }
 
 /** Snapshot `attributes`: the formula part, equipment and the mock's remainder, summing to the value. */
@@ -237,7 +259,6 @@ export function trainDummy({ state }: Ctx): MockResponse {
   entry.progress = 0;
   entry.gained += 1;
   entry.daily_left -= 1;
-  stat.trained += 1;
   recomputeTotals(c);
   reclamp(c);
   const changes = attributesView(c, effectiveStats(c)).flatMap((a) => {
@@ -246,7 +267,7 @@ export function trainDummy({ state }: Ctx): MockResponse {
   });
   confirm(
     state,
-    { kind: 'stat_trained', payload: { stat: stat.id, trained: stat.trained, changes } },
+    { kind: 'stat_trained', payload: { stat: stat.id, total: stat.total, changes } },
     `${baseStatLabel(stat.id)}이(가) 수련으로 +1 올랐다. 되돌릴 수 없다.`,
   );
   return accept(state, null, 0);
