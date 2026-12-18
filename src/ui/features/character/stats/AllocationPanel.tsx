@@ -1,9 +1,12 @@
+import { useEffect } from 'react';
 import { baseStatLabel, statLabel } from '@/domain/labels';
 import { attributeText, partValueText } from '@/domain/statView';
 import { useAllocationPreview } from '@/ui/hooks/useAllocationPreview';
 
 interface Props {
   stat: string;
+  /** Horizontal position (0..1) of the picked stat in the row; the arrow points there. */
+  anchor: number;
   /** Snapshot `state_version`: the preview is asked again when it changes. */
   stateVersion: number;
   pending: boolean;
@@ -17,19 +20,37 @@ interface Props {
  * respec (D-126), so nothing is sent before the second press. "이 배분의 효과" is the server's own
  * `allocation_preview` (the client has no formula copy); after confirming, the snapshot decides.
  */
-export function AllocationPanel({ stat, stateVersion, pending, onConfirm, onClose }: Props) {
+export function AllocationPanel({
+  stat,
+  anchor,
+  stateVersion,
+  pending,
+  onConfirm,
+  onClose,
+}: Props) {
   const name = baseStatLabel(stat);
   const preview = useAllocationPreview(stateVersion);
   const effects = (preview.data?.stats.find((s) => s.stat === stat)?.attributes ?? [])
     .filter((a) => a.after !== a.before)
     .map((a) => ({ ...a, delta: Math.round((a.after - a.before) * 10) / 10 }));
 
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
   return (
     <div
       role="group"
       aria-label={`${name} 배분`}
-      className="flex flex-col gap-2 rounded border border-amber-300/60 bg-neutral-900 p-2"
+      className="absolute inset-x-0 bottom-full z-20 mb-3 flex flex-col gap-2 rounded border border-amber-300/70 bg-neutral-900 p-3 shadow-lg shadow-black/60"
     >
+      <span
+        aria-hidden="true"
+        style={{ left: `${anchor * 100}%` }}
+        className="absolute top-full -mt-1 size-2 -translate-x-1/2 rotate-45 border-r border-b border-amber-300/70 bg-neutral-900"
+      />
       <p className="font-semibold">
         {name} <span className="text-amber-300">+1</span>
       </p>
@@ -64,9 +85,13 @@ export function AllocationPanel({ stat, stateVersion, pending, onConfirm, onClos
           onClick={onConfirm}
           className="min-h-11 flex-1 rounded border border-amber-300 px-3 font-semibold disabled:opacity-50"
         >
-          {name} +1 확정
+          확인
         </button>
-        <button type="button" onClick={onClose} className="min-h-11 px-3">
+        <button
+          type="button"
+          onClick={onClose}
+          className="min-h-11 rounded border border-neutral-600 px-4"
+        >
           취소
         </button>
       </div>
