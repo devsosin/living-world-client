@@ -1,22 +1,27 @@
 import { WEAPON_TYPES } from '@/domain/items';
 import { weaponTypeLabel } from '@/domain/labels';
 import type { WeaponProficiency as Proficiency } from '@/domain/skills';
+import type { PassiveEntry } from '@/domain/stats';
 import { SkillIcon } from '@/ui/common/SkillIcon';
 
-/** The server's cap (D-038: 5 levels per weapon family). */
-const MAX_LEVEL = 5;
-
 /**
- * Weapon proficiency as passive skills in the skills list (D-038). Unlike discovered skills the
- * level and progress are exact (public); only families the player has used are listed.
+ * Weapon proficiency as passive skills in the skills list (D-038). Only families the player has
+ * used are listed. The level is shown only as the server's coarse `phrase` of the matching
+ * `weapon_<type>` passive: no bar, no step number, no percent (owner, 2026-12-18).
  */
-export function WeaponProficiency({ list }: { list: readonly Proficiency[] | undefined }) {
+export function WeaponProficiency({
+  list,
+  passives,
+}: {
+  list: readonly Proficiency[] | undefined;
+  passives: readonly PassiveEntry[] | undefined;
+}) {
   const rows = WEAPON_TYPES.flatMap((t) => list?.filter((p) => p.weapon_type === t) ?? []);
   return (
     <>
       {rows.map((p) => {
-        const pct = Math.round(Math.min(1, Math.max(0, p.progress)) * 100);
         const name = `${weaponTypeLabel(p.weapon_type)} 숙련`;
+        const phrase = passives?.find((x) => x.id === `weapon_${p.weapon_type}`)?.phrase;
         return (
           <li
             key={p.weapon_type}
@@ -28,27 +33,12 @@ export function WeaponProficiency({ list }: { list: readonly Proficiency[] | und
                 <SkillIcon kind="passive" />
                 {name}
               </h3>
-              <span className="text-xs text-neutral-400">
-                패시브 · {p.level}/{MAX_LEVEL}단계
-              </span>
+              <span className="text-xs text-neutral-400">패시브</span>
             </div>
             <p className="text-sm text-neutral-300">
-              {weaponTypeLabel(p.weapon_type)} 계열을 쓸수록 단계마다 +3% 보정이 붙는다.
+              {weaponTypeLabel(p.weapon_type)} 계열을 쓸수록 손에 익는다.
             </p>
-            <div className="flex items-center gap-2 text-sm">
-              <div
-                role="meter"
-                aria-label={`${weaponTypeLabel(p.weapon_type)} 숙련 진행`}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={pct}
-                aria-valuetext={`${pct}%`}
-                className="h-2 flex-1 overflow-hidden rounded bg-neutral-700"
-              >
-                <div className="h-full bg-amber-400" style={{ width: `${pct}%` }} />
-              </div>
-              <span className="w-10 shrink-0 text-right tabular-nums">{pct}%</span>
-            </div>
+            {phrase && <p className="text-sm break-words text-amber-200">{phrase}</p>}
           </li>
         );
       })}

@@ -65,6 +65,7 @@ import {
   allocateStat,
   allocationPreview,
   attributesView,
+  passivesView,
   gainLevels,
   trainDummy,
   startTraining,
@@ -345,6 +346,7 @@ export class MockWorld {
         ...structuredClone({ ...s.character, training: undefined }),
         ...(s.character.equipment ? { effective_stats: effectiveStats(s.character) } : {}),
         attributes: attributesView(s.character, effectiveStats(s.character)),
+        ...(s.character.passives ? { passives: passivesView(s.character) } : {}),
         ...(s.character.stamina
           ? {
               stamina: {
