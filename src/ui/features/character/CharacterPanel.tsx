@@ -14,7 +14,7 @@ import { SkillsPanel } from './SkillsPanel';
 import { AbilitySheet } from './stats/AbilitySheet';
 import { StatusSheet } from './StatusSheet';
 import { StartingWeaponChoice } from './StartingWeaponChoice';
-import { StatMeter } from './StatMeter';
+import { Meter } from '@/ui/common/Meter';
 import { Food } from '@/ui/common/Food';
 import { Gold } from '@/ui/common/Gold';
 
@@ -63,7 +63,7 @@ export function CharacterPanel() {
       </header>
       <div className="flex flex-col gap-1">
         {exp && (
-          <StatMeter
+          <Meter
             label="경험"
             value={exp.into}
             max={exp.span}
@@ -73,10 +73,10 @@ export function CharacterPanel() {
             valueWidth="w-28"
           />
         )}
-        <StatMeter label="HP" value={vitals.hp} max={maxVitals(c).max_hp} barClass="bg-red-500" />
-        <StatMeter label="MP" value={vitals.mp} max={maxVitals(c).max_mp} barClass="bg-blue-500" />
+        <Meter label="HP" value={vitals.hp} max={maxVitals(c).max_hp} barClass="bg-red-500" />
+        <Meter label="MP" value={vitals.mp} max={maxVitals(c).max_mp} barClass="bg-blue-500" />
         {c.stamina && (
-          <StatMeter
+          <Meter
             label="스태"
             value={c.stamina.current}
             max={c.stamina.max}
