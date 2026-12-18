@@ -16,6 +16,10 @@ export function stopReasonText(stopped: string): string {
       return '스탯이 지금 레벨의 수련 상한에 닿아서 멈췄다.';
     case 'day_cap':
       return '오늘 얻을 수 있는 수련 +1 을 다 얻어서 멈췄다.';
+    case 'window_closed':
+      return '이 곳에서 더 익힐 수 있는 때가 지나서 멈췄다.';
+    case 'hidden_capped':
+      return '오늘은 더 익히기 어려워서 멈췄다.';
     case 'battle_started':
       return '전투가 시작되어 멈췄다.';
     case 'moving':

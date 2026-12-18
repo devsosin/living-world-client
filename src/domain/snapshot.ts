@@ -7,6 +7,7 @@ import type { DungeonEntrance, DungeonRun, Places, Shop, Tavern } from './places
 import type { WorldClock } from './clock';
 import type { GameMap } from './map';
 import type { ClassOffer, NpcHere, OpenDialogue } from './dialogue';
+import type { QuestView } from './quest';
 import type { AiState } from './ai';
 import type { Nearby } from './nearby';
 import type { WorldView } from './world';
@@ -62,6 +63,8 @@ export interface WorldSnapshot {
   npcs_here?: NpcHere[];
   /** The open NPC conversation, if any (server snapshot restores it on reload). */
   dialogue?: OpenDialogue | null;
+  /** Quests the character holds (server SRV-178); absent = none. */
+  quests?: QuestView[];
   /** Open class offers; no time limit, gone only when the server removes them. Absent = none. */
   class_offers?: ClassOffer[];
   /** PHASE 3 AI mode/health; absent = AI off. */
