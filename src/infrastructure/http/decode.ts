@@ -18,10 +18,10 @@ export class DecodeError extends Error {
   }
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> =>
+export const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-function need(ok: boolean, what: string): asserts ok {
+export function need(ok: boolean, what: string): asserts ok {
   if (!ok) throw new DecodeError(what);
 }
 
