@@ -4,6 +4,7 @@ import type { MapPoint } from '@/domain/map';
 import { findLocation } from '@/domain/mapPosition';
 import type { LocationId } from '@/domain/types';
 import type { MoveMode, PathView } from '@/domain/path';
+import { movementMode } from '@/domain/moveMode';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
@@ -29,8 +30,10 @@ export interface MoveFlow {
   /** Name of the chosen location, for the panel text. */
   targetName: string | null;
   path: PathView | null;
-  /** Travel mode the move will be sent with (the player's choice, `walk` by default). */
+  /** Travel mode the move will be sent with: the player's choice (`walk` by default), or the mode of the move in progress. */
   mode: MoveMode;
+  /** A move is in progress: the map's moving panel switches its mode, so no second picker is shown. */
+  moving: boolean;
   /** Server previews of both modes once known, to compare the times. */
   times: Partial<Record<MoveMode, PathView>>;
   setMode(mode: MoveMode): void;
@@ -67,7 +70,10 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
   );
   const target = enabled ? (picked?.point ?? null) : null;
   const location = target ? (picked?.location ?? null) : null;
-  const [mode, setMode] = useState<MoveMode>('walk');
+  const [chosenMode, setMode] = useState<MoveMode>('walk');
+  const moving = snapshot.movement !== null;
+  // A retarget keeps the mode the character moves in; the next snapshot confirms any switch.
+  const mode = moving ? movementMode(snapshot.movement) : chosenMode;
   const walk = usePathPreview(target, snapshot.state_version, 'walk');
   const run = usePathPreview(target, snapshot.state_version, 'run');
   const preview = mode === 'run' ? run : walk;
@@ -93,6 +99,7 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
     targetName: location ? (findLocation(snapshot.map, location)?.name ?? location) : null,
     path,
     mode,
+    moving,
     times,
     setMode,
     message: step === 'blocked' || rejection ? message : null,

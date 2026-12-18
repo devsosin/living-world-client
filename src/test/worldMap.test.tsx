@@ -73,6 +73,22 @@ describe('WorldMap', () => {
     expect(y).toBeLessThan(66.5);
   });
 
+  it('offers walk/run once: under the map while standing, only on the map while moving', async () => {
+    const standing = renderMap();
+    expect(await screen.findByRole('group', { name: '이동 수단' })).toBeInTheDocument();
+    standing.unmount();
+
+    const departed = mockWorld.snapshot().clock.game_time_seconds - 4500;
+    const m = { route: 'gate_north_forest', from: 'gate', to: 'north_forest' };
+    serveAt(
+      { type: 'on_route', ...m, departed_at: departed },
+      { ...m, path: GATE_PATH, started_at_seconds: departed, arrives_at_seconds: departed + 9000 },
+    );
+    renderMap();
+    await marker();
+    expect(screen.queryByRole('group', { name: '이동 수단' })).not.toBeInTheDocument();
+  });
+
   it('shows a stopped_on_route position still, at traveled_seconds', async () => {
     serveAt({
       type: 'stopped_on_route',

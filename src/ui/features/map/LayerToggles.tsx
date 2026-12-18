@@ -25,7 +25,7 @@ export function LayerToggles({ hasWorld }: { hasWorld: boolean }) {
             role="switch"
             aria-checked={on}
             onClick={() => set(key, !on)}
-            className={`flex min-h-8 items-center gap-1.5 rounded-full border bg-neutral-900/90 py-1 pr-2.5 pl-1.5 ${on ? 'border-amber-300 text-neutral-100' : 'border-neutral-600 text-neutral-400'}`}
+            className={`flex min-h-8 pointer-coarse:min-h-11 items-center gap-1.5 rounded-full border bg-neutral-900/90 py-1 pr-2.5 pl-1.5 ${on ? 'border-amber-300 text-neutral-100' : 'border-neutral-600 text-neutral-400'}`}
           >
             <span
               aria-hidden="true"

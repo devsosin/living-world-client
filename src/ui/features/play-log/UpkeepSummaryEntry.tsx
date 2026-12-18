@@ -20,7 +20,7 @@ export function UpkeepSummaryEntry({
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-9 w-full items-baseline gap-2 text-left"
+        className="flex min-h-9 pointer-coarse:min-h-11 w-full items-baseline gap-2 text-left"
       >
         <span className="shrink-0 rounded bg-neutral-700 px-1.5 text-xs text-neutral-200">
           정산
