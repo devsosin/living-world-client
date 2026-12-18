@@ -20,7 +20,7 @@ export function BagPanel() {
   const shown =
     selection &&
     (selection.from === 'bag'
-      ? c.inventory.stacks.some((s) => s.item === selection.item)
+      ? c.inventory.stacks[selection.index]?.item === selection.item
       : !!c.equipment?.[selection.slot])
       ? selection
       : null;
@@ -51,8 +51,8 @@ export function BagPanel() {
       <BagGrid
         cells={cells}
         catalog={catalog}
-        selected={shown?.from === 'bag' ? shown.item : null}
-        onPick={(item) => setSelection({ from: 'bag', item })}
+        selected={shown?.from === 'bag' ? shown.index : null}
+        onPick={(item, index) => setSelection({ from: 'bag', item, index })}
       />
       {shown && (
         <ItemDetail
