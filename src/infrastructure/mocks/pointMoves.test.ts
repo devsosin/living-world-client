@@ -52,7 +52,7 @@ describe('mock path preview and move_to_point', () => {
     const s0 = world.snapshot();
     const { path } = s0.movement!;
     expect(path).toBeDefined();
-    expect(s0.available_actions).toEqual([
+    expect(s0.available_actions.filter((a) => !a.startsWith('party_'))).toEqual([
       'cancel_move',
       'set_move_mode',
       'set_tactic',

@@ -14,6 +14,7 @@ import type {
 } from './dialogue';
 import type { EventStaging } from './ai';
 import type { Bearing } from './nearby';
+import type { Party, PartyInvite, PartyInviteEnd } from './party';
 import type { SpecialAction } from './specialActions';
 import type { Stats } from './stats';
 import type { MoveMode, MoveSwitch } from './path';
@@ -281,7 +282,12 @@ export type EventBody =
         unspent_points: number;
         changes: { id: string; before: number; after: number }[];
       };
-    };
+    }
+  // Party (design/15 PHASE 4 draft; server #515). The snapshot is the truth; these only log and trigger the refetch.
+  /** Members, roles or presence changed; `party: null` = this character is in no party any more. */
+  | { kind: 'party_updated'; payload: { party: Party | null } }
+  | { kind: 'party_invite_received'; payload: { invite: PartyInvite } }
+  | { kind: 'party_invite_ended'; payload: { invite_id: number; reason: PartyInviteEnd } };
 
 /** Why a bond changed: `battle_won`, `downed`, `feed_action`, … (unknown values possible). */
 export type BondReason = string;

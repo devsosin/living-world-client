@@ -54,7 +54,7 @@ describe('MockWorld', () => {
       path: { total_seconds: 9000, segments: [{ seconds: 9000 }] },
     });
     expect(mid.character.position).toMatchObject({ type: 'on_route', departed_at: start });
-    expect(mid.available_actions).toEqual([
+    expect(mid.available_actions.filter((a) => !a.startsWith('party_'))).toEqual([
       'cancel_move',
       'set_move_mode',
       'set_tactic',

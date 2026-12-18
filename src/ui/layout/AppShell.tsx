@@ -22,6 +22,8 @@ import { BattleRecordsSheet } from '@/ui/features/replay/BattleRecordsSheet';
 import { ReplayScreen } from '@/ui/features/replay/ReplayScreen';
 import { DialogueSheet } from '@/ui/features/dialogue/DialogueSheet';
 import { TavernSheet } from '@/ui/features/tavern/TavernSheet';
+import { PartyBar } from '@/ui/features/party/PartyBar';
+import { PartySheet } from '@/ui/features/party/PartySheet';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
@@ -95,6 +97,7 @@ export function AppShell() {
                   aria-labelledby="play-tab-log"
                   className={`${playTab === 'log' || !desktop ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
                 >
+                  <PartyBar />
                   <ClassOfferNotice />
                   <StatPointsNotice />
                   <GrowthNotice />
@@ -145,6 +148,7 @@ export function AppShell() {
       <ShopSheet />
       <TavernSheet />
       <DialogueSheet />
+      <PartySheet />
       <BattleRecordsSheet />
       <ReplayScreen />
       <nav className="pb-[env(safe-area-inset-bottom)] lg:hidden">

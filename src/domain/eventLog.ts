@@ -121,6 +121,9 @@ const KIND_LABELS: Record<EventKind, string> = {
   quest_completed: '의뢰',
   unit_stat_allocated: '부대 스탯',
   unit_promoted: '승급',
+  party_updated: '파티',
+  party_invite_received: '파티 초대',
+  party_invite_ended: '파티 초대',
 };
 
 export function eventLabel(kind: EventKind): string {

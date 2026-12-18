@@ -46,6 +46,14 @@ const ACTION_LABELS: Record<ActionId, string> = {
   talk_npc: '대화',
   dialogue_choose: '대답',
   dialogue_end: '대화 끝내기',
+  party_create: '파티 만들기',
+  party_invite: '파티 초대',
+  party_accept: '초대 수락',
+  party_decline: '초대 거절',
+  party_leave: '파티 나가기',
+  party_kick: '내보내기',
+  party_transfer: '파티장 넘기기',
+  party_disband: '파티 해산',
 };
 
 export const TACTIC_LABELS: Record<Tactic, string> = {

@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import type { Party, PartyPlayer, PlayerView } from './party';
+import type { WorldSnapshot } from './snapshot';
+import {
+  formatCountdown,
+  hasRoom,
+  inviteName,
+  memberRows,
+  onlineCount,
+  partyPlayers,
+  secondsLeft,
+} from './partyView';
+
+const member = (id: number, online = true) => ({
+  character_ref: id,
+  name: `m${id}`,
+  online,
+});
+const party: Party = { id: 1, leader: 1, members: [member(1), member(2, false)] };
+const player = (id: number): PartyPlayer => ({
+  visibility: 'party',
+  id,
+  name: `m${id}`,
+  job: 'adventurer',
+  point: { x: 1, y: 2 },
+  hp: 40,
+  max_hp: 80,
+  mp: 5,
+  max_mp: 10,
+  online: true,
+});
+const me = { id: 2, hp: 7, mp: 3, stats: { max_hp: 70, max_mp: 30 } };
+const snapshot = (players?: PlayerView[]) =>
+  ({ character: me, players }) as unknown as Pick<WorldSnapshot, 'character' | 'players'>;
+const clock = { game_time_seconds: 0, time_scale: 6, server_time_ms: 10_000 };
+
+describe('partyView', () => {
+  it('marks the leader and the viewer and keeps join order', () => {
+    const rows = memberRows(party, snapshot());
+    expect(rows.map((r) => [r.isLeader, r.isMe, r.presence])).toEqual([
+      [true, false, '접속 중'],
+      [false, true, '오프라인'],
+    ]);
+    expect(onlineCount(party)).toBe(1);
+  });
+
+  it("takes other members' vitals from snapshot.players and the viewer's own from the character", () => {
+    const unknown = { visibility: 'ghost' } as unknown as PlayerView;
+    const rows = memberRows(party, snapshot([player(1), unknown]));
+    expect(rows[0]?.vitals).toEqual({ hp: 40, max_hp: 80, mp: 5, max_mp: 10 });
+    expect(rows[1]?.vitals).toEqual({ hp: 7, max_hp: 70, mp: 3, max_mp: 30 });
+    expect(memberRows(party, snapshot())[0]?.vitals).toBeNull();
+    expect(partyPlayers(snapshot([player(1), unknown]))).toHaveLength(1);
+  });
+
+  it('has room below four members', () => {
+    expect(hasRoom(party)).toBe(true);
+    expect(hasRoom({ ...party, members: [1, 2, 3, 4].map((i) => member(i)) })).toBe(false);
+  });
+
+  it('counts down from the snapshot clock, not the local wall clock', () => {
+    // Snapshot read at server 10 s, arrived locally at 500; 2 s later 58 s of a 60 s invite remain.
+    expect(secondsLeft(70_000, clock, 500, 2_500)).toBe(58);
+    expect(secondsLeft(70_000, clock, 500, 500_000)).toBe(0);
+    expect(secondsLeft(70_000, clock, 500, 0)).toBe(60);
+  });
+
+  it('formats m:ss and trims names', () => {
+    expect(formatCountdown(42)).toBe('0:42');
+    expect(formatCountdown(65)).toBe('1:05');
+    expect(inviteName('  하린 ')).toBe('하린');
+    expect(inviteName('   ')).toBeNull();
+  });
+});
