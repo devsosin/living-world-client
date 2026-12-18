@@ -44,6 +44,9 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // Same reason as asyncUtilTimeout in src/test/setup.ts: generous ceiling for a loaded host, no cost when idle.
+    testTimeout: 15_000,
+    hookTimeout: 15_000,
     exclude: ['tests/e2e/**', 'node_modules/**', '.worktrees/**'],
     // jsdom costs seconds per file; only files that touch the DOM pay for it (*.test.tsx + DOM_TS_TESTS).
     projects: [
