@@ -2,7 +2,7 @@ import { formatCount } from '@/domain/numberFormat';
 import { growthView } from '@/domain/unitGrowth';
 import type { Unit } from '@/domain/army';
 import type { UnitSkillDef } from '@/domain/skills';
-import { StatMeter } from './StatMeter';
+import { Meter } from '@/ui/common/Meter';
 
 /** Level, XP and bond bars and the unlocked signature skills of a tamed monster. */
 export function UnitGrowth({ unit, unitSkills }: { unit: Unit; unitSkills?: UnitSkillDef[] }) {
@@ -28,7 +28,7 @@ export function UnitGrowth({ unit, unitSkills }: { unit: Unit; unitSkills?: Unit
           <span className="text-xs text-neutral-400">다음 레벨까지 {formatCount(g.xpToNext)}</span>
         )}
       </div>
-      <StatMeter
+      <Meter
         label="XP"
         meterLabel={`${unit.name} 경험치`}
         value={g.capped ? xpMax : g.xp}
@@ -37,7 +37,7 @@ export function UnitGrowth({ unit, unitSkills }: { unit: Unit; unitSkills?: Unit
         display={g.capped ? String(g.xp) : undefined}
       />
       {g.bond !== undefined && (
-        <StatMeter
+        <Meter
           label="유대"
           meterLabel={`${unit.name} 유대감`}
           value={g.bond}

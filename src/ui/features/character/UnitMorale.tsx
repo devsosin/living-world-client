@@ -1,6 +1,6 @@
 import type { Unit } from '@/domain/army';
 import { moraleView, unitReadiness, type MoraleTier } from '@/domain/upkeep';
-import { StatMeter } from './StatMeter';
+import { Meter } from '@/ui/common/Meter';
 
 const BAR: Record<MoraleTier, string> = {
   steady: 'bg-emerald-500',
@@ -16,7 +16,7 @@ export function UnitMorale({ unit }: { unit: Unit }) {
   const readiness = unitReadiness(unit);
   return (
     <div className="flex flex-col gap-0.5">
-      <StatMeter
+      <Meter
         label="사기"
         meterLabel={`${unit.name} 사기`}
         value={m.value}
