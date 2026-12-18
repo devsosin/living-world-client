@@ -1,6 +1,6 @@
 import { remainingSeconds, type BattleFrame, type BattleStartInfo } from '@/domain/battle';
 import { skillName } from '@/domain/labels';
-import { Meter } from './Meter';
+import { Meter } from '@/ui/common/Meter';
 import type { HudPlayer } from './hudPlayer';
 
 interface Props {
@@ -48,8 +48,20 @@ export function BattleHud({ start, frame, player, ended }: Props) {
       {player && (
         <>
           <div className="flex gap-3">
-            <Meter label="HP" value={player.hp} max={player.maxHp} barClass="bg-emerald-400" />
-            <Meter label="MP" value={player.mp} max={player.maxMp} barClass="bg-sky-400" />
+            <Meter
+              layout="stacked"
+              label="HP"
+              value={player.hp}
+              max={player.maxHp}
+              barClass="bg-emerald-400"
+            />
+            <Meter
+              layout="stacked"
+              label="MP"
+              value={player.mp}
+              max={player.maxMp}
+              barClass="bg-sky-400"
+            />
           </div>
           {player.cooldowns.length > 0 && (
             <ul aria-label="재사용 대기" className="flex flex-wrap gap-2 text-xs">

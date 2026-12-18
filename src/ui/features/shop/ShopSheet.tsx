@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { Sheet } from '@/ui/common/Sheet';
+import { useEffect, useState } from 'react';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { WorldEvent } from '@/domain/events';
 import type { ActionDraft } from '@/domain/actions';
@@ -71,8 +72,6 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
   // Which sell row (item id, or BULK) shows 취소/확인; one at a time.
   const [sellAsk, setSellAsk] = useState<string | null>(null);
   const [openedAt] = useState(data.seq);
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => closeRef.current?.focus(), []);
   const shop = data.shop;
   if (!shop) return null;
 
@@ -93,29 +92,21 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
 
   return (
     <>
-      <div aria-hidden className="fixed inset-0 z-20 bg-black/50" onClick={close} />
       {lastTrade && <TradeToast key={lastTrade.seq} event={lastTrade} />}
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="shop-title"
-        onKeyDown={(e) => e.key === 'Escape' && close()}
-        className="fixed inset-x-0 bottom-0 z-30 flex max-h-[85dvh] flex-col gap-3 overflow-y-auto rounded-t-xl border border-neutral-600 bg-neutral-900 p-4 shadow-xl lg:inset-x-auto lg:bottom-4 lg:left-4 lg:w-[26rem] lg:rounded-xl"
+      <Sheet
+        title="상점"
+        onClose={close}
+        extra={
+          <>
+            <span aria-label="보유 골드" className="tabular-nums text-amber-200">
+              <Gold amount={character.gold} />
+            </span>
+            <span aria-label="보유 식량" className="tabular-nums text-amber-200">
+              <Food amount={character.food} />
+            </span>
+          </>
+        }
       >
-        <div className="flex items-center gap-2">
-          <h2 id="shop-title" className="flex-1 text-base font-semibold">
-            상점
-          </h2>
-          <span aria-label="보유 골드" className="tabular-nums text-amber-200">
-            <Gold amount={character.gold} />
-          </span>
-          <span aria-label="보유 식량" className="tabular-nums text-amber-200">
-            <Food amount={character.food} />
-          </span>
-          <button ref={closeRef} type="button" onClick={close} className={btn}>
-            닫기
-          </button>
-        </div>
         <div role="group" aria-label="거래 종류" className="flex gap-2">
           {(['buy', 'sell'] as const).map((t) => (
             <button
@@ -292,7 +283,7 @@ function ShopBody({ data }: { data: WorldSnapshot }) {
             {rejection}
           </p>
         )}
-      </div>
+      </Sheet>
     </>
   );
 }
