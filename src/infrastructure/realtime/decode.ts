@@ -70,6 +70,7 @@ const EVENT_KINDS = new Set([
   'upkeep_settled',
   'unit_morale_changed',
   'unit_deserted',
+  'leadership_tier_changed',
   'unit_recruited',
   'unit_dismissed',
   // tamed-monster growth

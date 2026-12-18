@@ -131,6 +131,8 @@ export interface Army {
   /** PHASE 2 */
   slots_cap?: number;
   upkeep_preview?: UpkeepPreview;
+  /** 통솔 tier 0..4 (design/34 H-2); absent until the server sends it (server #443). Shown as a phrase only. */
+  leadership_tier?: number;
 }
 
 /** The server keeps at most this many waiting captures; a 4th auto-releases the oldest (SRV-20). */

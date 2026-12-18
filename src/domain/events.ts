@@ -191,6 +191,8 @@ export type EventBody =
       kind: 'unit_morale_changed';
       payload: { unit_id: EntityId; morale: number; delta: number; reason: string };
     }
+  /** 통솔 moved to another coarse tier, up or down (design/34 H-2); the wording is the server's `text`. */
+  | { kind: 'leadership_tier_changed'; payload: { tier: number; previous?: number } }
   | { kind: 'unit_deserted'; payload: { unit_id: EntityId; name: string } }
   | { kind: 'unit_recruited'; payload: { unit: Unit; signing_fee: number } }
   | { kind: 'unit_dismissed'; payload: { unit_id: EntityId } }
