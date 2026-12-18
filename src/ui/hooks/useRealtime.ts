@@ -16,7 +16,7 @@ import { useSnapshot } from './useSnapshot';
  * starts a battle right after the encounter, the refetch already reports it, and the real
  * `battle_started` is then dropped as a replay, so the battle screen never opens.
  */
-export function useRealtime(): void {
+export function useRealtime(): { reconnect: () => void } {
   const factory = use(RealtimeContext);
   const queryClient = useQueryClient();
   const sink = useEventSink();
@@ -53,4 +53,7 @@ export function useRealtime(): void {
       seeded.current = true;
     }
   }, [snapshot]);
+
+  // After `replaced` the socket is stopped; connecting again resumes and displaces the other tab.
+  return { reconnect: () => port.current?.connect() };
 }

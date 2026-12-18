@@ -4,7 +4,7 @@ import { decodeNearby } from '@/infrastructure/http/decode';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { decodeBattleEnd, decodeBattleMessage, isBattleStart } from './decodeBattle';
 import type { BattleMessage } from '@/domain/battle';
-import { SNAPSHOT_FRAME_KIND, snapshotFromFrame } from './protocol';
+import { SESSION_REPLACED_FRAME_KIND, SNAPSHOT_FRAME_KIND, snapshotFromFrame } from './protocol';
 
 /** A parsed server frame, classified at the boundary. Anything else is `ignored`. */
 export type ServerMessage =
@@ -13,6 +13,8 @@ export type ServerMessage =
   | { type: 'battle'; message: BattleMessage }
   /** `nearby_updated`: no seq, no state_version, not replayed (recovered from a snapshot). */
   | { type: 'nearby'; nearby: Nearby }
+  /** Another tab/device took over this character's connection. */
+  | { type: 'replaced' }
   | { type: 'ignored'; reason: string };
 
 const EVENT_KINDS = new Set([
@@ -124,6 +126,7 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
       ? { type: 'nearby', nearby }
       : { type: 'ignored', reason: 'malformed nearby_updated' };
   }
+  if (kind === SESSION_REPLACED_FRAME_KIND) return { type: 'replaced' };
   if (kind === SNAPSHOT_FRAME_KIND) {
     try {
       return { type: 'snapshot', snapshot: snapshotFromFrame(body) };

@@ -8,7 +8,7 @@ import { GameSocket, type SocketLike } from './GameSocket';
 class FakeSocket implements SocketLike {
   onopen: (() => void) | null = null;
   onmessage: ((e: { data: unknown }) => void) | null = null;
-  onclose: (() => void) | null = null;
+  onclose: ((e?: { code?: number }) => void) | null = null;
   onerror: (() => void) | null = null;
   sent: unknown[] = [];
   send(data: string) {
@@ -21,8 +21,8 @@ class FakeSocket implements SocketLike {
   push(msg: unknown) {
     this.onmessage?.({ data: typeof msg === 'string' ? msg : JSON.stringify(msg) });
   }
-  drop() {
-    this.onclose?.();
+  drop(code?: number) {
+    this.onclose?.(code === undefined ? undefined : { code });
   }
 }
 
@@ -107,6 +107,47 @@ describe('GameSocket', () => {
     t.sockets[0]!.push(ev(1));
     t.sockets[0]!.push(ev(1));
     expect(t.events).toHaveLength(1);
+  });
+
+  describe('session replaced (another tab/device took the character)', () => {
+    const replacedFrame = { kind: 'session_replaced', payload: { code: 'SESSION_REPLACED' } };
+
+    it.each([
+      ['the session_replaced frame', (s: FakeSocket) => s.push(replacedFrame)],
+      ['close code 4001', (s: FakeSocket) => s.drop(4001)],
+    ])('%s stops auto-reconnect; connect() resumes from the last seq', (_, trigger) => {
+      const t = setup();
+      t.socket.connect();
+      t.sockets[0]!.open();
+      t.sockets[0]!.push(ev(5));
+      trigger(t.sockets[0]!);
+      expect(t.statuses.at(-1)).toBe('replaced');
+      vi.advanceTimersByTime(60_000);
+      expect(t.sockets).toHaveLength(1);
+      // A close following the frame must not revive the old socket's retry.
+      t.sockets[0]!.drop(4001);
+      vi.advanceTimersByTime(60_000);
+      expect(t.sockets).toHaveLength(1);
+      expect(t.statuses.filter((s) => s === 'reconnecting')).toHaveLength(0);
+
+      t.socket.connect(); // the user's "여기서 다시 접속"
+      expect(t.sockets).toHaveLength(2);
+      t.sockets[1]!.open();
+      expect(t.sockets[1]!.sent).toEqual([{ type: 'resume', resume_from: 5 }]);
+      expect(t.statuses.at(-1)).toBe('open');
+    });
+
+    it('a normal abnormal close (1006) still auto-reconnects with resume_from', () => {
+      const t = setup();
+      t.socket.connect();
+      t.sockets[0]!.open();
+      t.sockets[0]!.push(ev(7));
+      t.sockets[0]!.drop(1006);
+      expect(t.statuses.at(-1)).toBe('reconnecting');
+      vi.advanceTimersByTime(500);
+      t.sockets[1]!.open();
+      expect(t.sockets[1]!.sent).toEqual([{ type: 'resume', resume_from: 7 }]);
+    });
   });
 
   it('reconnects with backoff and sends resume_from the last seq', () => {
