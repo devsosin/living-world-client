@@ -14,6 +14,7 @@ const TOAST_KINDS: readonly EventKind[] = [
   'stat_trained',
   'passive_level_up',
   'training_hint',
+  'npc_bond_changed',
 ];
 
 /** Seconds a toast stays up. */

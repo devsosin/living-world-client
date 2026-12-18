@@ -7,6 +7,7 @@ import type { MapPoint } from './map';
 import type {
   ClassOfferAvailable,
   ClassOfferWithdrawn,
+  AffinityBand,
   DialogueEnded,
   DialogueLine,
 } from './dialogue';
@@ -161,6 +162,10 @@ export type EventBody =
   // NPC dialogue and class offers (design/15; server SRV-171)
   | { kind: 'dialogue_line'; payload: DialogueLine }
   | { kind: 'dialogue_ended'; payload: DialogueEnded }
+  /** An NPC's coarse band toward the character changed (design/35 D-155 B): the new band id only, no value. */
+  | { kind: 'npc_bond_changed'; payload: { npc_id: string; band: AffinityBand } }
+  /** A training window closed (design/35 D-153 A): the level passed the stage's range. Earned hidden score stays. */
+  | { kind: 'training_window_closed'; payload: { stage_id: string; reason: 'level' | string } }
   | { kind: 'class_offer_available'; payload: ClassOfferAvailable }
   | { kind: 'class_offer_withdrawn'; payload: ClassOfferWithdrawn }
   /** An NPC's task was accepted through a dialogue choice (e.g. `gate_patrol` for the gate captain); state-changing. */
