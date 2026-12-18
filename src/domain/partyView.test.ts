@@ -6,7 +6,9 @@ import {
   hasRoom,
   inviteName,
   memberRows,
+  moveSummary,
   onlineCount,
+  partyPins,
   partyPlayers,
   secondsLeft,
 } from './partyView';
@@ -70,5 +72,47 @@ describe('partyView', () => {
     expect(formatCountdown(65)).toBe('1:05');
     expect(inviteName('  하린 ')).toBe('하린');
     expect(inviteName('   ')).toBeNull();
+  });
+});
+
+describe('joint move view (mock only until server #131)', () => {
+  const base: Party = { id: 1, leader: 1, members: [member(1), member(2), member(3, false)] };
+  const move = {
+    move_id: 'pm_1',
+    state: 'ready_check' as const,
+    target: { x: 40.4, y: 41 },
+    proposed_by: 1,
+    ready: [1],
+    speed_kmh: 3.2,
+    slowest: 2,
+  };
+
+  it('lists each member answer in join order; offline members are not waited for', () => {
+    const s = moveSummary({ ...base, move }, 2)!;
+    expect(s.rows.map((r) => [r.name, r.state, r.isMe])).toEqual([
+      ['m1', 'ready', false],
+      ['m2', 'waiting', true],
+      ['m3', 'offline', false],
+    ]);
+    expect(s.iAmReady).toBe(false);
+    expect(s.where).toBe('(40, 41)');
+    expect(s.speed).toBe('3.2 km/h · m2 기준');
+  });
+
+  it('after departure lists who stayed behind', () => {
+    const s = moveSummary(
+      { ...base, move: { ...move, state: 'departed', participants: [1, 2] } },
+      1,
+    )!;
+    expect(s.iTravel).toBe(true);
+    expect(s.stayed).toEqual(['m3']);
+  });
+
+  it('no move, no summary; pins come from the party players of snapshot.players', () => {
+    expect(moveSummary(base, 1)).toBeNull();
+    expect(partyPins({})).toEqual([]);
+    expect(partyPins({ players: [player(3)] }).map((p) => [p.name, p.point])).toEqual([
+      ['m3', { x: 1, y: 2 }],
+    ]);
   });
 });

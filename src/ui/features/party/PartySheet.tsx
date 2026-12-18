@@ -9,6 +9,7 @@ import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { InviteRow } from './InviteRow';
+import { PartyMoveCard } from './PartyMoveCard';
 
 const btn =
   'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-3 text-sm hover:bg-neutral-700 disabled:opacity-50';
@@ -49,6 +50,7 @@ function PartyBody({ data }: { data: WorldSnapshot }) {
       )}
       {party ? (
         <>
+          {party.move && <PartyMoveCard party={party} me={data.character.id} />}
           <Members
             party={party}
             snapshot={data}

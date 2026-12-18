@@ -22,6 +22,11 @@ export interface Party {
   id: number;
   leader: EntityId;
   members: PartyMember[];
+  /**
+   * NOT SENT BY THE SERVER YET (joint movement, server #131): the joint move in progress. Absent on
+   * a real server, so the move card never shows; the MSW mock fills it.
+   */
+  move?: PartyMove | null;
 }
 
 /** An invite this character received (`snapshot.party_invites`, event `party_invite_received`). */
@@ -65,3 +70,33 @@ export interface NearbyPlayer {
 
 /** A `players` entry; entries with an unknown `visibility` are to be ignored. */
 export type PlayerView = PartyPlayer | NearbyPlayer;
+
+/** Real seconds the party has to answer a proposed joint move (design/12 D-187). */
+export const READY_CHECK_SECONDS = 30;
+
+/**
+ * A joint move (D-187): the leader proposes a destination (`ready_check`, 30 s real time); everyone
+ * ready leaves at once, or at the deadline with whoever is ready (`departed`). The party walks at
+ * the slowest member's speed and meets encounters once per party. Those not ready stay where they
+ * are, still in the party.
+ *
+ * NOT IN THE SERVER PROTOCOL YET (server #131): the shape is the client's guess, served by the
+ * MSW mock only. Positions of members are real (`snapshot.players`); the ready check is not.
+ */
+export interface PartyMove {
+  move_id: string;
+  state: 'ready_check' | 'departed';
+  target: MapPoint;
+  /** Place name when the destination is a location. */
+  target_name?: string;
+  proposed_by: EntityId;
+  /** `ready_check` only: server wall-clock Unix ms the check ends. */
+  deadline_ms?: number;
+  /** `ready_check` only: the members who answered ready. */
+  ready?: EntityId[];
+  /** The party's speed: the slowest member's (of the online members while checking, of the travellers once departed). */
+  speed_kmh: number;
+  slowest: EntityId;
+  /** `departed` only: who travels (this character included or not; the rest stayed). */
+  participants?: EntityId[];
+}

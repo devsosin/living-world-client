@@ -77,3 +77,71 @@ describe('party bar and sheet (CLT-44)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('찾지 못했습니다');
   });
 });
+
+describe('joint move card (CLT-45)', () => {
+  beforeEach(() => {
+    mockWorld.reset();
+    uiStore.setState({ partyOpen: false });
+  });
+
+  async function partyOfThree() {
+    const send = async (draft: Parameters<typeof mockWorld.submit>[0]) => mockWorld.submit(draft);
+    const base = () => ({
+      expected_state_version: mockWorld.snapshot().state_version,
+      idempotency_key: crypto.randomUUID(),
+    });
+    await send({ action_id: 'party_create', ...base() });
+    for (const name of ['하린', '도윤']) {
+      await send({ action_id: 'party_invite', target_id: name, ...base() });
+      mockWorld.answerPartyInvite(name, true);
+    }
+    await send({ action_id: 'party_propose_move', target: { x: 40, y: 40 }, ...base() });
+  }
+
+  function mount() {
+    const { Wrapper, queryClient } = createWrapper();
+    render(
+      <Wrapper>
+        <PartyBar />
+      </Wrapper>,
+    );
+    return { refetch: () => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }) };
+  }
+
+  it('shows the ready check with each answer, the shared pace and 준비 취소 for a ready leader', async () => {
+    const user = userEvent.setup();
+    await partyOfThree();
+    const { refetch } = mount();
+    const card = await screen.findByRole('region', { name: '파티 이동' });
+    expect(card).toHaveTextContent('레온의 이동 제안');
+    expect(card).toHaveTextContent('3.2 km/h · 도윤 기준');
+    const answers = within(card).getByRole('list', { name: '준비 상태' });
+    expect(answers).toHaveTextContent('레온 준비');
+    expect(answers).toHaveTextContent('하린 대기 중');
+    expect(within(card).getByLabelText(/초 남음/)).toHaveTextContent(/^0:(2\d|30)$/);
+
+    await user.click(within(card).getByRole('button', { name: '준비 취소' }));
+    await waitFor(() =>
+      expect(within(card).getByRole('button', { name: '준비' })).toBeInTheDocument(),
+    );
+    expect(answers).toHaveTextContent('레온 대기 중');
+
+    mockWorld.answerPartyMove('하린', true);
+    await refetch();
+    await waitFor(() => expect(answers).toHaveTextContent('하린 준비'));
+  });
+
+  it('after departure shows the pace and 따로 가기 behind a confirm step', async () => {
+    const user = userEvent.setup();
+    await partyOfThree();
+    mockWorld.answerPartyMove('하린', true);
+    mockWorld.answerPartyMove('도윤', true);
+    mount();
+    const card = await screen.findByRole('region', { name: '파티 이동' });
+    expect(card).toHaveTextContent('파티 이동 중');
+    expect(card).toHaveTextContent('3.2 km/h · 도윤 기준');
+    await user.click(within(card).getByRole('button', { name: '따로 가기' }));
+    await user.click(within(card).getByRole('button', { name: '따로 가기 확인' }));
+    await waitFor(() => expect(screen.queryByRole('region', { name: '파티 이동' })).toBeNull());
+  });
+});

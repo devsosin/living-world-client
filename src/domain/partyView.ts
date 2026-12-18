@@ -1,9 +1,11 @@
 import type { WorldClock } from './clock';
+import type { MapPoint } from './map';
 import {
   PARTY_MAX_MEMBERS,
   type Party,
   type PartyInvite,
   type PartyMember,
+  type PartyMove,
   type PartyPlayer,
 } from './party';
 import type { WorldSnapshot } from './snapshot';
@@ -110,4 +112,73 @@ export function formatCountdown(seconds: number): string {
 export function inviteName(raw: string): string | null {
   const name = raw.trim();
   return name.length > 0 ? name : null;
+}
+
+/** A member's answer in a running ready check. */
+export type ReadyState = 'ready' | 'waiting' | 'offline';
+
+export interface ReadyRow {
+  name: string;
+  state: ReadyState;
+  isMe: boolean;
+}
+
+export interface MoveSummary {
+  phase: PartyMove['state'];
+  /** Place name, or "(x, y)". */
+  where: string;
+  proposer: string;
+  /** "3.2 km/h · 도윤 기준" */
+  speed: string;
+  /** `ready_check`: each member's answer, in join order. */
+  rows: ReadyRow[];
+  /** This character's own answer in the check (`false` once it answered "not ready" or never answered). */
+  iAmReady: boolean;
+  /** `departed`: this character travels with the party (can split off). */
+  iTravel: boolean;
+  /** `departed`: members who stayed behind. */
+  stayed: string[];
+}
+
+const nameOf = (party: Party, id: EntityId) =>
+  party.members.find((m) => m.character_ref === id)?.name ?? '파티원';
+
+/** What the joint-move card shows; `null` when the party has no joint move running (always, on a real server for now). */
+export function moveSummary(party: Party, me: EntityId): MoveSummary | null {
+  const move = party.move;
+  if (!move) return null;
+  const travellers = new Set(move.participants ?? []);
+  const ready = new Set(move.ready ?? []);
+  return {
+    phase: move.state,
+    where: move.target_name ?? `(${Math.round(move.target.x)}, ${Math.round(move.target.y)})`,
+    proposer: nameOf(party, move.proposed_by),
+    speed: `${move.speed_kmh} km/h · ${nameOf(party, move.slowest)} 기준`,
+    rows: party.members.map((m) => ({
+      name: m.name,
+      isMe: m.character_ref === me,
+      state: !m.online ? 'offline' : ready.has(m.character_ref) ? 'ready' : 'waiting',
+    })),
+    iAmReady: ready.has(me),
+    iTravel: travellers.has(me),
+    stayed: party.members.filter((m) => !travellers.has(m.character_ref)).map((m) => m.name),
+  };
+}
+
+/** A party member to draw on the map (the viewer is drawn as the player marker). */
+export interface PartyPin {
+  id: EntityId;
+  name: string;
+  point: MapPoint;
+  online: boolean;
+}
+
+/** Pins of the other members, from `snapshot.players` (real: exact positions for party members). */
+export function partyPins(snapshot: Pick<WorldSnapshot, 'players'>): PartyPin[] {
+  return partyPlayers(snapshot).map((p) => ({
+    id: p.id,
+    name: p.name,
+    point: p.point,
+    online: p.online,
+  }));
 }

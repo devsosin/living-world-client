@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { findLocation, placePlayer } from '@/domain/mapPosition';
+import { partyPins } from '@/domain/partyView';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { LocationId } from '@/domain/types';
 import { SNAPSHOT_KEY, useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -68,6 +69,7 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
   }, [overdue, queryClient]);
 
   const { marker, path } = flow;
+  const pins = useMemo(() => partyPins(snapshot), [snapshot]);
   const view = useMemo(() => {
     const place = placePlayer(
       map,
@@ -83,7 +85,7 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
       selected,
       name,
       { target: marker, preview: path },
-      { world, territory: layers.territory, incidents: layers.incidents },
+      { world, territory: layers.territory, incidents: layers.incidents, party: pins },
     );
   }, [
     map,
@@ -96,6 +98,7 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
     path,
     world,
     layers,
+    pins,
   ]);
 
   // Pins only point at the news card: the phone shows it in the play tab, desktop beside the map.
