@@ -2,6 +2,12 @@ import type { AdminPort, AdminSessionPort } from '@/application/ports';
 import { ApiError } from '@/application/errors';
 import { apiFetch } from './api';
 import { decodeAiProposals } from './decode';
+import {
+  decodeReviewApproved,
+  decodeReviewDetail,
+  decodeReviewItem,
+  decodeReviewList,
+} from './decodeAdminReview';
 import { decodeAdminWorld, decodeAiUsage, decodeAuditPage, decodeReports } from './decodeAdmin';
 
 /** `ApiPort`'s sibling for operations: same `/api` prefix, every call carries the session token as a Bearer header. */
@@ -14,7 +20,9 @@ export function createHttpAdmin(session: AdminSessionPort): AdminPort {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     });
   };
-  const post = (path: string) => call(path, { method: 'POST' });
+  const send = (method: 'POST' | 'PUT', path: string, body?: unknown) =>
+    call(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  const post = (path: string) => send('POST', path);
   return {
     async verify(token) {
       decodeAiProposals(await call('/ai/proposals', {}, token));
@@ -47,6 +55,22 @@ export function createHttpAdmin(session: AdminSessionPort): AdminPort {
     },
     async getAiProposals() {
       return decodeAiProposals(await call('/ai/proposals'));
+    },
+    async listReviews(status) {
+      const qs = status ? `?${new URLSearchParams({ status })}` : '';
+      return decodeReviewList(await call(`/admin/proposals${qs}`));
+    },
+    async getReview(id) {
+      return decodeReviewDetail(await call(`/admin/proposals/${id}`));
+    },
+    async editReview(id, proposal, note) {
+      return decodeReviewItem(await send('PUT', `/admin/proposals/${id}`, { proposal, note }));
+    },
+    async approveReview(id) {
+      return decodeReviewApproved(await post(`/admin/proposals/${id}/approve`));
+    },
+    async rejectReview(id, note) {
+      return decodeReviewItem(await send('POST', `/admin/proposals/${id}/reject`, { note }));
     },
   };
 }

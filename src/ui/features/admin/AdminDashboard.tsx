@@ -5,6 +5,7 @@ import { LogsSection } from './LogsSection';
 import { MetricsSection } from './MetricsSection';
 import { PauseSection } from './PauseSection';
 import { ProposalsSection } from './ProposalsSection';
+import { ReviewSection } from './ReviewSection';
 import { ReportsSection } from './ReportsSection';
 
 /** The operations sections (D-194 A): pause, event cancel, logs, metrics, AI proposals, reports, audit. */
@@ -23,6 +24,9 @@ export function AdminDashboard() {
         </button>
       </header>
       <div className="grid gap-3 md:grid-cols-2">
+        <div className="md:col-span-2">
+          <ReviewSection />
+        </div>
         <PauseSection />
         <CancelEventSection />
         <MetricsSection />

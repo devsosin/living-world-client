@@ -1,3 +1,10 @@
+import type {
+  ProposalEnvelope,
+  ReviewApproved,
+  ReviewDetail,
+  ReviewItem,
+  ReviewStatus,
+} from '@/domain/adminReview';
 import type { AbuseReports, AdminWorldState, AuditPage } from '@/domain/admin';
 import type { AiProposals, AiStatus, AiUsageSummary } from '@/domain/ai';
 import type { AssetManifest } from '@/domain/assets';
@@ -130,4 +137,12 @@ export interface AdminPort {
   getAiUsage(month?: string): Promise<AiUsageSummary>;
   /** `GET /api/ai/proposals`: the latest proposal decisions, oldest first. */
   getAiProposals(): Promise<AiProposals>;
+  /** Review queue (server SRV-179), oldest first; all statuses when `status` is omitted. */
+  listReviews(status?: ReviewStatus): Promise<ReviewItem[]>;
+  getReview(id: number): Promise<ReviewDetail>;
+  /** Replaces the body of a pending item (`proposal_id` and `layer` unchanged). Rules are checked on approve. */
+  editReview(id: number, proposal: ProposalEnvelope, note?: string): Promise<ReviewItem>;
+  /** The server re-validates; a failed check still answers 200 with `status: 'invalid'`. */
+  approveReview(id: number): Promise<ReviewApproved>;
+  rejectReview(id: number, note?: string): Promise<ReviewItem>;
 }

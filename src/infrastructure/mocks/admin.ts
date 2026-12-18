@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import type { AbuseReport, AdminWorldState, AuditEntry } from '@/domain/admin';
+import { createReviewHandlers, MockReviewQueue } from './adminReview';
 import type { AiLayer, AiProposals, AiUsageSummary, AiUsageTotals } from '@/domain/ai';
 
 /** The admin token the mock server accepts (`pnpm dev:mock`, tests). Anything else answers 401. */
@@ -50,11 +51,13 @@ export class MockAdmin {
   private audit: AuditEntry[] = [];
   private nextAuditId = 1;
   readonly reports: AbuseReport[] = seedReports();
+  readonly reviews = new MockReviewQueue();
 
   reset(): void {
     this.paused = false;
     this.audit = [];
     this.nextAuditId = 1;
+    this.reviews.reset();
     this.reports.splice(0, this.reports.length, ...seedReports());
   }
 
@@ -141,6 +144,7 @@ export function createAdminHandlers(admin: MockAdmin) {
     ({ request }: { request: Request }) =>
       isAdmin(request) ? answer(request) : unauthorized();
   return [
+    ...createReviewHandlers(admin.reviews, guarded),
     http.get(
       '/api/ai/proposals',
       guarded(() => HttpResponse.json(admin.aiProposals())),
