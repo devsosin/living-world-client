@@ -4,6 +4,7 @@ import type { EquipSlot, WeaponType } from './items';
 import type { DiscoveredPlace, DungeonRoom, DungeonSummary, Trail } from './places';
 import type { BattleEnd, BattleStartInfo } from './battle/types';
 import type { MapPoint } from './map';
+import type { QuestView } from './quest';
 import type {
   ClassOfferAvailable,
   ClassOfferWithdrawn,
@@ -166,6 +167,13 @@ export type EventBody =
   | { kind: 'npc_bond_changed'; payload: { npc_id: string; band: AffinityBand } }
   /** A training window closed (design/35 D-153 A): the level passed the stage's range. Earned hidden score stays. */
   | { kind: 'training_window_closed'; payload: { stage_id: string; reason: 'level' | string } }
+  // Quests (server SRV-178): title, goal and reward are the server's template
+  | { kind: 'quest_accepted'; payload: Pick<QuestView, 'quest_id' | 'title' | 'npc_id' | 'goal'> }
+  | { kind: 'quest_progressed'; payload: Pick<QuestView, 'quest_id' | 'progress' | 'goal'> }
+  | {
+      kind: 'quest_completed';
+      payload: { quest_id: string; title: string; reward_gold: number; reward_items?: ItemStack[] };
+    }
   | { kind: 'class_offer_available'; payload: ClassOfferAvailable }
   | { kind: 'class_offer_withdrawn'; payload: ClassOfferWithdrawn }
   /** An NPC's task was accepted through a dialogue choice (e.g. `gate_patrol` for the gate captain); state-changing. */

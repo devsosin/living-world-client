@@ -94,3 +94,29 @@ export interface AiProposals {
   /** Oldest first. */
   recent: ProposalDecided[];
 }
+
+/** One (layer, provider, model, mode) line of the month in `GET /api/ai/usage` (server #333; the provider name is ops-only, admin screen). */
+export interface AiUsageRow {
+  layer: AiLayer;
+  provider: string;
+  model: string;
+  mode: string;
+  totals: AiUsageTotals;
+}
+
+/** `GET /api/ai/usage?month=YYYY-MM` (admin-only read, D-118). */
+export interface AiUsageSummary {
+  month: string;
+  by_layer: Partial<Record<AiLayer, AiUsageTotals>>;
+  rows: AiUsageRow[];
+}
+
+/** micro-USD (1e-6 dollar) as a dollar string for the ops screen. */
+export function formatMicroUsd(micro: number): string {
+  return `$${(micro / 1_000_000).toFixed(2)}`;
+}
+
+/** Mean call latency in ms; `null` with no calls (never divide by zero). */
+export function meanLatencyMs(t: Pick<AiUsageTotals, 'calls' | 'latency_ms_sum'>): number | null {
+  return t.calls > 0 ? Math.round(t.latency_ms_sum / t.calls) : null;
+}

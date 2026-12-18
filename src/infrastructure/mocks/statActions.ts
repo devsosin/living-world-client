@@ -11,6 +11,7 @@ import type {
   TrainingEntry,
 } from '@/domain/stats';
 import { baseStatLabel } from '@/domain/labels';
+import { withSubject } from './narration';
 import type { MockResponse } from './idempotency';
 import { itemDef } from './phase2/catalog';
 import { effectiveStats, refreshStats } from './phase2/itemActions';
@@ -201,7 +202,7 @@ export function allocateStat(
       kind: 'stat_allocated',
       payload: { stat: entry.id, unspent_points: c.unspent_points, changes },
     },
-    `${baseStatLabel(entry.id)}이(가) 1 올랐습니다.`,
+    `${withSubject(baseStatLabel(entry.id))} 1 올랐습니다.`,
   );
   return accept(state, null, 0);
 }
@@ -268,7 +269,7 @@ export function trainDummy({ state }: Ctx): MockResponse {
   confirm(
     state,
     { kind: 'stat_trained', payload: { stat: stat.id, total: stat.total, changes } },
-    `${baseStatLabel(stat.id)}이(가) 1 올랐습니다.`,
+    `${withSubject(baseStatLabel(stat.id))} 1 올랐습니다.`,
   );
   return accept(state, null, 0);
 }
