@@ -128,9 +128,12 @@ describe('AI proposal review', () => {
     expect(await within(detail).findByText('region:greenvales')).toBeInTheDocument();
 
     await user.click(within(detail).getByRole('button', { name: '승인' }));
-    expect(await within(detail).findByText(/재검증에서 걸러져/)).toHaveTextContent(
+    expect(await within(detail).findByText(/재검증에서 걸러졌다/)).toHaveTextContent(
       '모르는 지역이다',
     );
+    // The failure is shown once, as the validation-result line (no extra alert).
+    expect(within(detail).getAllByText(/재검증에서 걸러/)).toHaveLength(1);
+    expect(within(detail).queryByRole('alert')).toBeNull();
   });
 
   it('edits a pending proposal, keeps the audit trail and then applies it', async () => {

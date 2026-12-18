@@ -100,16 +100,12 @@ function EditForm({ item, onDone }: { item: ReviewItem; onDone: (edited: ReviewI
   );
 }
 
+/** Success note only: a failed re-validation shows as the status line ("재검증에서 걸러졌다") once the detail refreshes. */
 function Outcome({ result }: { result: ReviewApproved }) {
-  const { decision } = result;
-  return decision.accepted ? (
+  if (!result.decision.accepted) return null;
+  return (
     <p role="status" className="text-sm text-emerald-300">
       승인해서 서버가 다시 검증하고 적용했다.
-    </p>
-  ) : (
-    <p role="alert" className="text-sm text-red-300">
-      승인했지만 서버 재검증에서 걸러져 적용되지 않았다:{' '}
-      {reasonLabel(decision.reject_reason ?? '사유 없음')}
     </p>
   );
 }
