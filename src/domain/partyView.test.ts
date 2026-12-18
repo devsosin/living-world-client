@@ -75,13 +75,14 @@ describe('partyView', () => {
   });
 });
 
-describe('joint move view (mock only until server #131)', () => {
+describe('joint move view', () => {
   const base: Party = { id: 1, leader: 1, members: [member(1), member(2), member(3, false)] };
   const move = {
     move_id: 'pm_1',
     state: 'ready_check' as const,
     target: { x: 40.4, y: 41 },
     proposed_by: 1,
+    mode: 'walk' as const,
     ready: [1],
     speed_kmh: 3.2,
     slowest: 2,
