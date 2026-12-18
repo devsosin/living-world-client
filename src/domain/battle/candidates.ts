@@ -1,3 +1,4 @@
+import { weaponNeededText } from '../labels';
 import type { EntityId } from '../types';
 import type { BattleErrorCode } from './errors';
 import type { BattleInputDraft } from './input';
@@ -36,8 +37,11 @@ export const BATTLE_REASON_TEXT: Record<string, string> = {
   INVALID_ACTION: '잘못된 입력',
 };
 
-export const reasonText = (code: string | null | undefined): string =>
-  (code && BATTLE_REASON_TEXT[code]) || '입력이 거절되었다';
+/** `weapon`: the family the rejected skill needs, to name it in the `SKILL_WEAPON_REQUIRED` message. */
+export const reasonText = (code: string | null | undefined, weapon?: string | null): string =>
+  code === 'SKILL_WEAPON_REQUIRED'
+    ? weaponNeededText(weapon)
+    : (code && BATTLE_REASON_TEXT[code]) || '입력이 거절되었다';
 
 /**
  * The input a candidate stands for, aimed at `target` (chosen by the caller from `c.targets`); the

@@ -15,7 +15,7 @@ import { settleTamed, tamedFromEncounter } from './tamedSettle';
 import { approachNearby } from './nearbyActions';
 import { nearbyAt } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
-import { MOCK_ITEMS, MOCK_UNIT_SKILLS } from './phase2/catalog';
+import { MOCK_ITEMS, MOCK_UNIT_SKILLS, skillForWeapon } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
 import { activeSpecials, advanceDiscovery, investigate, offerSpecial } from './discovery';
 import type { AiState, AiStatus } from '@/domain/ai';
@@ -333,11 +333,13 @@ export class MockWorld {
     const s = this.ctx.state;
     refreshJobs(s);
     const specials = [...activeSpecials(s), ...trainingSpecials(s)];
+    const weaponId = s.character.equipment?.weapon;
+    const weapon = MOCK_ITEMS.find((i) => i.id === weaponId)?.weapon_type ?? null;
     const catalog = {
       items: structuredClone(MOCK_ITEMS),
       unit_skills: structuredClone(MOCK_UNIT_SKILLS),
       unit_traits: structuredClone(MOCK_UNIT_TRAITS),
-      skills: structuredClone(s.p2.discoveredSkills),
+      skills: structuredClone(s.p2.discoveredSkills.map((d) => skillForWeapon(d, weapon))),
     };
     return {
       seq: s.seq,

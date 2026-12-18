@@ -103,6 +103,15 @@ export const baseStatLabel = (k: string) => own(BASE_STATS, k, '스탯');
 export const partSourceLabel = (k: string) => own(PART_SOURCES, k, '기타');
 export const slotLabel = (k: string) => own(SLOTS, k, '장비 칸');
 export const weaponTypeLabel = (k: string | null | undefined) => own(WEAPON_TYPES_KO, k, '무기');
+const WEAPON_NEEDED_KO: Record<string, string> = {
+  sword: '검이',
+  staff: '지팡이가',
+  dagger: '단검이',
+  bow: '활이',
+};
+/** "활이 필요해요": why a weapon technique is off; generic when the family is unknown. */
+export const weaponNeededText = (k: string | null | undefined): string =>
+  `${(k && Object.hasOwn(WEAPON_NEEDED_KO, k) && WEAPON_NEEDED_KO[k]) || '맞는 무기가'} 필요해요`;
 export const jobLabel = (k: string | null | undefined) => own(JOBS, k, '알 수 없는 직업');
 export const rarityLabel = (k: string | null | undefined) => own(RARITIES, k, '일반');
 export const itemKindLabel = (k: string | null | undefined) => own(ITEM_KINDS, k, '아이템');

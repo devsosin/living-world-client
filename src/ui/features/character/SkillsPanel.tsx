@@ -1,6 +1,6 @@
 import { baseStatLabel, statLabel } from '@/domain/labels';
 import { equippedWeaponType, mainStatOf } from '@/domain/statView';
-import { skillCards, splitSkillCards, type SkillCard } from '@/domain/skillView';
+import { skillCards, splitSkillCards, unusableReason, type SkillCard } from '@/domain/skillView';
 import { SkillIcon } from '@/ui/common/SkillIcon';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
@@ -23,8 +23,12 @@ function Card({ card }: { card: SkillCard }) {
   // Which base stat feeds each unmet value, so the player knows what to raise (design/33).
   const hints = [...new Set(card.unmet.map((u) => baseStatLabel(mainStatOf(u.stat, weapon))))];
   const reqs = Object.entries(def.requirements ?? {});
+  const blocked = unusableReason(def);
   return (
-    <li className="flex flex-col gap-1 rounded border border-neutral-600 bg-neutral-800 p-2">
+    <li
+      aria-disabled={blocked ? true : undefined}
+      className={`flex flex-col gap-1 rounded border p-2 ${blocked ? 'border-neutral-700 bg-neutral-900 opacity-60' : 'border-neutral-600 bg-neutral-800'}`}
+    >
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="flex items-center gap-1 font-semibold">
           <SkillIcon kind={def.kind} icon={def.icon} />
@@ -34,6 +38,9 @@ function Card({ card }: { card: SkillCard }) {
           {KIND_LABEL[def.kind] ?? '기술'} · 숙련 {card.mastery}
         </span>
       </div>
+      {blocked && (
+        <p className="text-sm font-semibold text-amber-200">지금은 쓸 수 없다 · {blocked}</p>
+      )}
       {def.description && <p className="text-sm text-neutral-300">{def.description}</p>}
       <MasteryBar steps={card.steps} name={def.name} />
       {def.mastery_effects && def.mastery_effects.length > 0 && (
