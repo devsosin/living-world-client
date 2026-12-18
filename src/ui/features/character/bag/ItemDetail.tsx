@@ -8,7 +8,13 @@ import { itemKindLabel, rarityLabel, slotLabel, statLabel, weaponTypeLabel } fro
 import { ItemIcon } from '@/ui/common/ItemIcon';
 import { StatDeltas } from '@/ui/common/StatDeltas';
 
-export type Selection = { from: 'bag'; item: string } | { from: 'slot'; slot: EquipSlot };
+/**
+ * `index` is the position of the stack in the snapshot's `inventory.stacks`. The server sends no
+ * stack/instance id, so it is the only way to tell two stacks of the same item apart (fallback key,
+ * selection only). Actions still address the item by `item`, as the server contract says.
+ */
+export type Selection =
+  { from: 'bag'; item: string; index: number } | { from: 'slot'; slot: EquipSlot };
 
 interface Props {
   selection: Selection;
@@ -46,7 +52,10 @@ export function ItemDetail({
   const itemId =
     selection.from === 'bag' ? selection.item : (character.equipment?.[selection.slot] ?? null);
   const def = itemById(catalog, itemId);
-  const stack = character.inventory.stacks.find((s) => s.item === itemId);
+  const stack =
+    selection.from === 'bag'
+      ? character.inventory.stacks[selection.index]
+      : character.inventory.stacks.find((s) => s.item === itemId);
   const can = (id: ActionId) => offered.includes(id) && !busy;
   const slots = selection.from === 'bag' ? slotsFor(def) : [];
   const target = slots.length > 0 ? defaultSlot(def, character) : null;
