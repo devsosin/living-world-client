@@ -1,5 +1,6 @@
 import type { CodexEntry } from './codex';
 import { itemKindLabel, rarityLabel, slotLabel, statLabel, weaponTypeLabel } from './labels';
+import { unusableReason } from './skillView';
 import type { Stats } from './stats';
 
 const SKILL_KIND: Record<string, string> = {
@@ -28,7 +29,13 @@ export function codexSummary(e: CodexEntry): string {
         .filter(Boolean)
         .join(' · ');
     case 'skill':
-      return `${SKILL_KIND[e.def.kind] ?? '기술'}${e.def.learned === false ? ' · 아직 익히지 못함' : ''}`;
+      return [
+        SKILL_KIND[e.def.kind] ?? '기술',
+        e.def.learned === false ? '아직 익히지 못함' : null,
+        unusableReason(e.def),
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'class':
       return e.advanced ? '상위 직업' : '직업';
     case 'dungeon':
@@ -55,6 +62,8 @@ export function codexDetails(e: CodexEntry): string[] {
       const lines: string[] = [];
       if (d.description) lines.push(d.description);
       if (d.learned === false) lines.push(d.hint ? `단서: ${d.hint}` : '아직 익히지 못했다.');
+      const blocked = unusableReason(d);
+      if (blocked) lines.push(`지금은 쓸 수 없다 · ${blocked}`);
       const reqs = Object.entries(d.requirements ?? {});
       if (reqs.length > 0) {
         lines.push(`요건 ${reqs.map(([k, v]) => `${statLabel(k)} ${v}`).join(', ')}`);

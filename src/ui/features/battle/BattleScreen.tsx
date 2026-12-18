@@ -67,7 +67,11 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   if (fleeingNow && !fledSeen) setFledSeen(true);
   const playerId = useMemo(() => start.units.find((u) => u.is_player)?.id ?? null, [start.units]);
   const hudPlayer = useMemo(() => hudPlayerOf(start, current), [start, current]);
-  const controls = useBattleControls(start.battle_id, hudPlayer?.pos ?? null);
+  const controls = useBattleControls(
+    start.battle_id,
+    hudPlayer?.pos ?? null,
+    snapshot?.catalog?.skills,
+  );
   const { send } = controls;
   const skills = snapshot?.catalog
     ? { defs: snapshot.catalog.skills, stats: checkedStats(snapshot.character) }

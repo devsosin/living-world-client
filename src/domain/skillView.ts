@@ -1,6 +1,7 @@
 import type { Character } from './character';
 import type { Catalog } from './items';
 import type { SkillDef, SkillProgress } from './skills';
+import { weaponNeededText } from './labels';
 import { masterySteps } from './skills';
 import type { Stats } from './stats';
 
@@ -53,6 +54,13 @@ export function masteryHint(steps: number): string {
 
 /** Usable only once learned. A missing flag means learned (servers before the field send learned skills only). */
 export const isLearned = (def: SkillDef): boolean => def.learned !== false;
+
+/** False when a weapon technique needs a weapon family that is not equipped (server flag; absent = usable). */
+export const isUsableNow = (def: SkillDef): boolean => def.usable !== false;
+
+/** The short reason a weapon technique is off ("활이 필요해요"), or null while it is usable. */
+export const unusableReason = (def: SkillDef): string | null =>
+  isUsableNow(def) ? null : weaponNeededText(def.requires_weapon);
 
 /** Learned skills are usable and show mastery; discovered-only ones are listed apart and never as usable. */
 export function splitSkillCards(cards: SkillCard[]): { learned: SkillCard[]; seen: SkillCard[] } {

@@ -1,3 +1,4 @@
+import type { SkillDef } from '@/domain/skills';
 import type { BattleFrame } from '@/domain/battle';
 import { buildControls } from './controls';
 
@@ -100,5 +101,29 @@ describe('buildControls with many foes', () => {
     expect(guard!.draft).toEqual({ action_id: 'use_skill', skill_id: 'guard' });
     expect(fireball!.draft).toEqual({ action_id: 'use_skill', skill_id: 'fireball', target_id: 6 });
     expect(tame!.draft).toEqual({ action_id: 'tame', target_id: 7 });
+  });
+});
+
+describe('buildControls: weapon techniques', () => {
+  const defs: SkillDef[] = [
+    { id: 'power_strike', name: '강타', kind: 'active', usable: false, requires_weapon: 'sword' },
+  ];
+  it('shows the missing weapon as the hint of a disabled skill', () => {
+    const [b] = buildControls(
+      start,
+      frame({
+        available_actions: [
+          {
+            action_id: 'use_skill',
+            skill_id: 'power_strike',
+            enabled: false,
+            reason: 'SKILL_WEAPON_REQUIRED',
+          },
+        ],
+      }),
+      1,
+      { defs, stats: {} as never },
+    );
+    expect(b).toMatchObject({ enabled: false, hint: '검이 필요해요', draft: null });
   });
 });

@@ -9,7 +9,7 @@ import {
 } from '@/domain/battle';
 import { skillName, statLabel } from '@/domain/labels';
 import type { SkillDef } from '@/domain/skills';
-import { unmetRequirements } from '@/domain/skillView';
+import { unmetRequirements, unusableReason } from '@/domain/skillView';
 import type { Stats } from '@/domain/stats';
 import type { EntityId } from '@/domain/types';
 
@@ -48,6 +48,16 @@ function requirementHint(c: BattleActionCandidate, skills?: SkillContext): strin
   return unmet.length
     ? unmet.map((u) => `${statLabel(u.stat)} ${u.needed} 필요`).join(' · ')
     : null;
+}
+
+/** Why a disabled button is off: the missing weapon, else unmet stats, else the server's reason. */
+function disabledHint(c: BattleActionCandidate, skills?: SkillContext): string {
+  const def = skills?.defs.find((d) => d.id === c.skill_id);
+  return (
+    (def && unusableReason(def)) ||
+    requirementHint(c, skills) ||
+    reasonText(c.reason, def?.requires_weapon)
+  );
 }
 
 function skillOf(c: BattleActionCandidate, skills?: SkillContext): ControlButton['skill'] {
@@ -101,7 +111,7 @@ export function buildControls(
       label: labelOf(c, skills),
       shortcut: SHORTCUTS[i] ?? '',
       enabled: c.enabled,
-      hint: c.enabled ? null : (requirementHint(c, skills) ?? reasonText(c.reason)),
+      hint: c.enabled ? null : disabledHint(c, skills),
       cooldownSeconds,
       draft: c.enabled ? draftOf(c, nearestTarget(c.targets ?? [], frame, playerId)) : null,
       skill: skillOf(c, skills),

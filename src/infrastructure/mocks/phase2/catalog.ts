@@ -147,6 +147,21 @@ export const DISCOVERABLE: Record<string, SkillDef> = {
     kind: 'exploration',
     description: '흔적과 기척을 읽는 감.',
   },
+  power_strike: {
+    id: 'power_strike',
+    name: '강타',
+    kind: 'active',
+    description: '검에 힘을 실어 내려치는 기술.',
+    requires_weapon: 'sword',
+    requirements: { attack: 3 },
+  },
+  aimed_shot: {
+    id: 'aimed_shot',
+    name: '조준 사격',
+    kind: 'active',
+    description: '활시위를 당겨 한 곳을 노린다.',
+    requires_weapon: 'bow',
+  },
   guard: {
     id: 'guard',
     name: '방어',
@@ -176,3 +191,12 @@ export const MOCK_UNIT_SKILLS: UnitSkillDef[] = [
     description: '사거리 4 안의 적에게 두 배 속도로 달려 첫 타 ×1.5. 쿨다운 75틱.',
   },
 ];
+
+/**
+ * The wire form of a discovered skill for the equipped weapon (server rule): `usable: false` only
+ * when a weapon technique's family is not held; spells and unbound skills are sent as they are.
+ */
+export function skillForWeapon(def: SkillDef, weapon: WeaponType | null): SkillDef {
+  const blocked = def.requires_weapon !== undefined && def.requires_weapon !== weapon;
+  return blocked ? { ...def, usable: false } : def;
+}

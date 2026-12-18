@@ -18,6 +18,13 @@ export interface SkillDef {
   hint?: string;
   /** Hashed icon file name, sent only for discovered skills (design/25). */
   icon?: string;
+  /**
+   * Usable with the equipped weapon right now. Sent only when false (a weapon technique whose weapon
+   * family is not held); absent = usable. Spells have no weapon family and are always usable.
+   */
+  usable?: boolean;
+  /** Weapon family a weapon technique needs; why `usable` is false. Absent for spells and the like. */
+  requires_weapon?: WeaponType;
   /** Stat requirements, shown once the skill is discovered (D-039). */
   requirements?: Partial<Stats>;
   mastery_effects?: string[];
