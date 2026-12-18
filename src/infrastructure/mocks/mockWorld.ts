@@ -393,6 +393,7 @@ export class MockWorld {
       ...(atTavern(this.ctx) ? { tavern: tavernView(s) } : {}),
       ...(npcsHere(this.ctx).length > 0 ? { npcs_here: npcsHere(this.ctx) } : {}),
       ...(this.ai.mode !== 'off' || this.ai.degraded ? { ai: { ...this.ai } } : {}),
+      ...(s.p2.quests.length > 0 ? { quests: structuredClone(s.p2.quests) } : {}),
       ...(s.p2.offers.length > 0 ? { class_offers: structuredClone(s.p2.offers) } : {}),
       ...(s.discovery.hint ? { exploration: { hint: { ...s.discovery.hint } } } : {}),
       ...(specials.length > 0 ? { special_actions: structuredClone(specials) } : {}),

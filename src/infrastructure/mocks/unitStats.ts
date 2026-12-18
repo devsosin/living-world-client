@@ -1,5 +1,6 @@
 import type { Unit, UnitRarity, UnitStatEntry } from '@/domain/army';
 import { baseStatLabel } from '@/domain/labels';
+import { withSubject } from './narration';
 import type { MockResponse } from './idempotency';
 import { accept, confirm, reject, type Ctx, type WorldState } from './worldState';
 
@@ -87,7 +88,7 @@ export function allocateUnitStat(
         changes,
       },
     },
-    `${unit.name}의 ${baseStatLabel(entry.id)}이(가) 1 올랐습니다.`,
+    `${unit.name}의 ${withSubject(baseStatLabel(entry.id))} 1 올랐습니다.`,
   );
   return accept(state, null, 0);
 }

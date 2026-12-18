@@ -1,4 +1,12 @@
-import type { ApiPort, AssetsPort, RealtimeFactory } from '@/application/ports';
+import type {
+  AdminPort,
+  AdminSessionPort,
+  ApiPort,
+  AssetsPort,
+  RealtimeFactory,
+} from '@/application/ports';
+import { createHttpAdmin } from '@/infrastructure/http/admin';
+import { createAdminSession } from '@/infrastructure/http/adminSession';
 import { createHttpApi } from '@/infrastructure/http/api';
 import { createHttpAssets } from '@/infrastructure/http/assets';
 import { GameSocket } from '@/infrastructure/realtime/GameSocket';
@@ -9,6 +17,9 @@ const WORLD_ID = 'dev';
 export interface Services {
   api: ApiPort;
   assets: AssetsPort;
+  /** Operations screen (`/admin`): the token store and the calls that send it. */
+  admin: AdminPort;
+  adminSession: AdminSessionPort;
   createRealtime: RealtimeFactory;
 }
 
@@ -18,9 +29,12 @@ export function createServices(): Services {
   const battle = import.meta.env.VITE_BATTLE_DELTA === '1' ? '?battle=delta' : '';
   const wsUrl = `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/worlds/${WORLD_ID}/ws${battle}`;
   const api = createHttpApi(WORLD_ID);
+  const adminSession = createAdminSession();
   return {
     api,
     assets: createHttpAssets(),
+    admin: createHttpAdmin(adminSession),
+    adminSession,
     createRealtime: (handlers) =>
       new GameSocket({ url: wsUrl, handlers, fetchSnapshot: () => api.getSnapshot() }),
   };

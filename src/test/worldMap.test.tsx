@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw';
 import type { Position } from '@/domain/character';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
+import { TIME_SCALE } from '@/infrastructure/mocks/seed';
 import { server } from '@/infrastructure/mocks/server';
 import { createWrapper } from '@/test/queryWrapper';
 import { WorldMap } from '@/ui/features/map/WorldMap';
@@ -139,6 +140,7 @@ describe('WorldMap', () => {
   it('selecting a node shows route time and danger and sends no action', async () => {
     const posted = vi.fn();
     server.use(http.post('/api/worlds/:worldId/actions', () => (posted(), HttpResponse.json({}))));
+    const startedAt = Date.now();
     const before = mockWorld.snapshot();
     renderMap();
     fireEvent.click(await screen.findByRole('button', { name: /^북쪽 숲, 탐험 지역/ }));
@@ -148,7 +150,11 @@ describe('WorldMap', () => {
     expect(screen.getByText(/북쪽 숲 → 아르덴 성문 · 게임 2시간 30분/)).toBeInTheDocument();
     expect(posted).not.toHaveBeenCalled();
     const after = mockWorld.snapshot();
-    expect(after.clock.game_time_seconds - before.clock.game_time_seconds).toBeLessThan(5);
+    // The mock clock follows the wall clock (x TIME_SCALE), so allow what really elapsed: a loaded host is slow, not wrong.
+    const elapsedS = (Date.now() - startedAt) / 1000;
+    expect(after.clock.game_time_seconds - before.clock.game_time_seconds).toBeLessThanOrEqual(
+      Math.ceil(elapsedS * TIME_SCALE) + 1,
+    );
     expect(after.character).toEqual(before.character);
     expect(after.state_version).toBe(before.state_version);
   });

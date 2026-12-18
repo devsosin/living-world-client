@@ -3,9 +3,14 @@ import { aiActive, aiState, eventDisplayText } from '@/domain/ai';
 import { server } from '@/infrastructure/mocks/server';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { decodeEvent } from '@/infrastructure/realtime/decode';
+import { createHttpAdmin } from './admin';
+import { createAdminSession } from './adminSession';
 import { createHttpApi } from './api';
 
 const api = createHttpApi('dev');
+const session = createAdminSession(null);
+session.setToken('t');
+const admin = createHttpAdmin(session);
 
 describe('PHASE 3 AI contract (design/15, server #297)', () => {
   afterEach(() => mockWorld.reset());
@@ -105,9 +110,9 @@ describe('server fixtures ai/ (server #334)', () => {
     server.use(
       http.get('/api/ai/proposals', () => HttpResponse.json({ recent: [fx('proposal_decided')] })),
     );
-    const p = await api.getAiProposals();
+    const p = await admin.getAiProposals();
     expect(p.recent[0]).toMatchObject({ layer: 'chief', accepted: false, source: 'policy' });
     server.use(http.get('/api/ai/proposals', () => HttpResponse.json({ recent: [{ layer: 1 }] })));
-    await expect(api.getAiProposals()).rejects.toThrow();
+    await expect(admin.getAiProposals()).rejects.toThrow();
   });
 });
