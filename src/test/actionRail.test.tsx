@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { delay, http, HttpResponse } from 'msw';
+import { http, HttpResponse } from 'msw';
 import type { SpecialAction } from '@/domain/specialActions';
 import { discoveryFixtures } from '@/infrastructure/mocks/discovery';
 import { mockWorld } from '@/infrastructure/mocks/handlers';
@@ -118,10 +118,13 @@ describe('ActionRail: special actions only (CLT-101)', () => {
   it('sends one request when an item is clicked twice quickly, and shows the server reason on rejection', async () => {
     const user = userEvent.setup();
     let posts = 0;
+    // Held until the second click is done: a fixed delay raced the clicks on a loaded host.
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
     server.use(
       http.post('/api/worlds/:id/actions', async () => {
         posts += 1;
-        await delay(100);
+        await gate;
         return HttpResponse.json(
           {
             status: 'rejected',
@@ -138,6 +141,7 @@ describe('ActionRail: special actions only (CLT-101)', () => {
     setup();
     await user.click(await screen.findByRole('button', { name: /발자국/ }));
     await user.click(screen.getByRole('button', { name: /발자국/ }));
+    release();
     expect(await screen.findByRole('alert')).toHaveTextContent('상태가 달라졌습니다.');
     expect(posts).toBe(1);
   });
