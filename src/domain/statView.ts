@@ -128,7 +128,7 @@ export function partLabel(part: AttributePart, catalog: Catalog | undefined): st
 /** Parts that add something, in the server's order (a 0 part tells nothing). */
 export const visibleParts = (parts: readonly AttributePart[]) => parts.filter((p) => p.value !== 0);
 
-/** "직업 6 · 성장 +6 · 배분 +2 · 수련 +1": the stat's makeup, zero extras left out. */
+/** "직업 6 · 성장 +6 · 배분 +2": the stat's makeup, zero extras left out (no training share, D-160). */
 export function statComposition(s: StatEntry): string {
   const bits = [`직업 ${formatCount(s.base)}`, `성장 +${formatCount(s.growth)}`];
   if (s.allocated > 0) bits.push(`배분 +${formatCount(s.allocated)}`);

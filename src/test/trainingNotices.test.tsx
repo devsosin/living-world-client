@@ -47,6 +47,9 @@ describe('수련·단련 알림 in the play tab (CLT-321)', () => {
     expect(within(toast).getByText(/공격 19 → 20/)).toBeInTheDocument();
     // No counts, no remaining amount, no training share.
     expect(toast.textContent).not.toMatch(/남은|횟수|수련 \+/);
+    // The cause stays hidden (D-160): no 수련 chip or word on the gain line or the toast.
+    expect(log.textContent).not.toContain('수련');
+    expect(toast.textContent).not.toContain('수련');
   });
 
   it('toasts a training_hint and a 단련 tier with the server wording', async () => {

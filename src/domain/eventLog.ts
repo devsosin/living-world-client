@@ -110,7 +110,8 @@ const KIND_LABELS: Record<EventKind, string> = {
   bond_changed: '유대감',
   stat_points_gained: '스탯 포인트',
   stat_allocated: '스탯',
-  stat_trained: '수련',
+  // Same chip as an allocation: the cause of the gain stays hidden (D-160, open question 213).
+  stat_trained: '스탯',
   training_progress: '자동 수련',
   passive_level_up: '단련',
   training_hint: '단련',
