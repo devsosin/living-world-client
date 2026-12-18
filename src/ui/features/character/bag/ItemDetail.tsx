@@ -158,6 +158,11 @@ export function ItemDetail({
           </button>
         )}
       </div>
+      {busy && (
+        <p role="status" className="text-xs text-neutral-400">
+          처리 중…
+        </p>
+      )}
       {discarding && stack && (
         <div
           role="group"

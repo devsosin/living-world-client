@@ -62,7 +62,7 @@ export function PlayLog({ className }: { className?: string }) {
         <button
           type="button"
           onClick={() => setRecordsOpen(true)}
-          className="mb-2 min-h-9 rounded border border-neutral-600 px-2 text-xs text-neutral-300 hover:bg-neutral-800"
+          className="mb-2 min-h-9 pointer-coarse:min-h-11 rounded border border-neutral-600 px-2 text-xs text-neutral-300 hover:bg-neutral-800"
         >
           지난 전투 기록
         </button>

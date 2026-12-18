@@ -89,7 +89,7 @@ export function MovePopup({ flow, placement }: { flow: MoveFlow; placement: Popu
   );
 }
 
-/** Under the map: the travel mode and "continue after battle" the next move is sent with. */
+/** Under the map: the travel mode (while standing; a move in progress is switched on the map) and "continue after battle" the next move is sent with. */
 export function MoveOptions({ flow }: { flow: MoveFlow }) {
   if (!flow.enabled) return null;
   return (
@@ -97,22 +97,24 @@ export function MoveOptions({ flow }: { flow: MoveFlow }) {
       aria-label="이동 설정"
       className="flex flex-wrap items-center gap-x-3 gap-y-0 text-sm text-neutral-200"
     >
-      <div role="group" aria-label="이동 수단" className="flex gap-1">
-        {(['walk', 'run'] as const).map((m: MoveMode) => (
-          <button
-            key={m}
-            type="button"
-            aria-pressed={flow.mode === m}
-            disabled={flow.sending}
-            onClick={() => flow.setMode(m)}
-            className={`${button} ${flow.mode === m ? 'border-amber-300 bg-amber-300/10 text-amber-200' : 'border-neutral-600'}`}
-          >
-            {MOVE_MODE_LABELS[m]}
-          </button>
-        ))}
-      </div>
+      {!flow.moving && (
+        <div role="group" aria-label="이동 수단" className="flex gap-1">
+          {(['walk', 'run'] as const).map((m: MoveMode) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={flow.mode === m}
+              disabled={flow.sending}
+              onClick={() => flow.setMode(m)}
+              className={`${button} ${flow.mode === m ? 'border-amber-300 bg-amber-300/10 text-amber-200' : 'border-neutral-600'}`}
+            >
+              {MOVE_MODE_LABELS[m]}
+            </button>
+          ))}
+        </div>
+      )}
       <ContinueAfterBattleToggle disabled={flow.sending} />
-      {flow.mode === 'run' && (
+      {flow.mode === 'run' && !flow.moving && (
         <span className="basis-full text-xs text-amber-200">
           스태미나를 쓰고, 바닥나면 걷기로 바뀝니다. {RUN_TRACE_HINT}
         </span>
