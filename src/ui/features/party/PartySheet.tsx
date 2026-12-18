@@ -51,6 +51,7 @@ function PartyBody({ data }: { data: WorldSnapshot }) {
       )}
       {party ? (
         <>
+          {party.move && <PartyMoveCard party={party} me={data.character.id} />}
           <Members
             party={party}
             me={data.character.id}
