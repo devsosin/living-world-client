@@ -12,6 +12,7 @@ import type { UnitTraitDef } from '@/domain/variant';
 import { UpkeepPreview } from './UpkeepPreview';
 import type { ActionId } from '@/domain/actions';
 import type { UnitSkillDef } from '@/domain/skills';
+import { leadershipPhrase } from '@/domain/leadership';
 import { summarizeArmy, type Army, type Unit } from '@/domain/army';
 
 function unitKindLabel(unit: Unit): string {
@@ -51,6 +52,7 @@ export function ArmySummary({
   unitTraits?: UnitTraitDef[];
 }) {
   const sum = summarizeArmy(army);
+  const leadership = leadershipPhrase(army.leadership_tier);
   return (
     <section aria-label="부대" className="flex flex-col gap-1 text-sm">
       <div className="flex items-baseline justify-between">
@@ -62,6 +64,12 @@ export function ArmySummary({
       <p className="text-neutral-400">
         용병 {sum.mercenaries} · 사병 {sum.soldiers} · 몬스터 {sum.monsters}
       </p>
+      {leadership && (
+        <p aria-label="통솔" className="break-words text-neutral-300">
+          <span className="text-neutral-400">통솔 </span>
+          {leadership}
+        </p>
+      )}
       <UpkeepPreview army={army} />
       {army.units.length === 0 ? (
         <p className="text-neutral-500">부대원이 없습니다. 혼자서 성장하고 스킬을 익히세요.</p>

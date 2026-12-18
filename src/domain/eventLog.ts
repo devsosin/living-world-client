@@ -101,6 +101,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   upkeep_settled: '정산',
   unit_morale_changed: '사기',
   unit_deserted: '이탈',
+  leadership_tier_changed: '통솔',
   unit_recruited: '고용',
   unit_dismissed: '해고',
   unit_xp_gained: '경험치',
