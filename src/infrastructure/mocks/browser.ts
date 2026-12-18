@@ -16,7 +16,7 @@ export async function startMockBrowser(): Promise<void> {
 
 /** Handlers of the running mock realtime, for the battle shortcut below. */
 let liveHandlers: RealtimeHandlers | null = null;
-let liveRealtime: MockRealtime | null = null;
+let stopLivePolling: (() => void) | null = null;
 
 /**
  * Stands in for the WebSocket: the mock world has no socket, so new world events are pushed to the
@@ -39,7 +39,7 @@ export class MockRealtime implements RealtimePort {
 
   connect(): void {
     liveHandlers = this.handlers;
-    liveRealtime = this;
+    stopLivePolling = () => this.stop();
     this.handlers.onStatus('open');
     if (this.timer) clearInterval(this.timer);
     this.timer = setInterval(() => this.poll(), 500);
@@ -91,7 +91,7 @@ export function installDevTools(): void {
     setSupplies: (gold, food) => mockWorld.setSupplies(gold, food),
     replaceSession: () => {
       if (!liveHandlers) return false;
-      liveRealtime?.stop();
+      stopLivePolling?.();
       liveHandlers.onStatus('replaced');
       return true;
     },
