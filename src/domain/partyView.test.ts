@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import type { Party } from './party';
+import type { Party, PartyPlayer, PlayerView } from './party';
+import type { WorldSnapshot } from './snapshot';
 import {
   formatCountdown,
-  freePlaces,
+  hasRoom,
   inviteName,
   memberRows,
   moveSummary,
   onlineCount,
   partyPins,
+  partyPlayers,
   secondsLeft,
 } from './partyView';
 
@@ -15,16 +17,28 @@ const member = (id: number, online = true) => ({
   character_ref: id,
   name: `m${id}`,
   online,
-  hp_ratio: 1,
-  mp_ratio: 1,
-  ready: false,
 });
 const party: Party = { id: 1, leader: 1, members: [member(1), member(2, false)] };
+const player = (id: number): PartyPlayer => ({
+  visibility: 'party',
+  id,
+  name: `m${id}`,
+  job: 'adventurer',
+  point: { x: 1, y: 2 },
+  hp: 40,
+  max_hp: 80,
+  mp: 5,
+  max_mp: 10,
+  online: true,
+});
+const me = { id: 2, hp: 7, mp: 3, stats: { max_hp: 70, max_mp: 30 } };
+const snapshot = (players?: PlayerView[]) =>
+  ({ character: me, players }) as unknown as Pick<WorldSnapshot, 'character' | 'players'>;
 const clock = { game_time_seconds: 0, time_scale: 6, server_time_ms: 10_000 };
 
 describe('partyView', () => {
   it('marks the leader and the viewer and keeps join order', () => {
-    const rows = memberRows(party, 2);
+    const rows = memberRows(party, snapshot());
     expect(rows.map((r) => [r.isLeader, r.isMe, r.presence])).toEqual([
       [true, false, '접속 중'],
       [false, true, '오프라인'],
@@ -32,11 +46,18 @@ describe('partyView', () => {
     expect(onlineCount(party)).toBe(1);
   });
 
-  it('counts waiting invites against the free places', () => {
-    expect(freePlaces(party)).toBe(2);
-    expect(
-      freePlaces({ ...party, pending_invites: [{ invite_id: 1, to_name: 'a', expires_at_ms: 1 }] }),
-    ).toBe(1);
+  it("takes other members' vitals from snapshot.players and the viewer's own from the character", () => {
+    const unknown = { visibility: 'ghost' } as unknown as PlayerView;
+    const rows = memberRows(party, snapshot([player(1), unknown]));
+    expect(rows[0]?.vitals).toEqual({ hp: 40, max_hp: 80, mp: 5, max_mp: 10 });
+    expect(rows[1]?.vitals).toEqual({ hp: 7, max_hp: 70, mp: 3, max_mp: 30 });
+    expect(memberRows(party, snapshot())[0]?.vitals).toBeNull();
+    expect(partyPlayers(snapshot([player(1), unknown]))).toHaveLength(1);
+  });
+
+  it('has room below four members', () => {
+    expect(hasRoom(party)).toBe(true);
+    expect(hasRoom({ ...party, members: [1, 2, 3, 4].map((i) => member(i)) })).toBe(false);
   });
 
   it('counts down from the snapshot clock, not the local wall clock', () => {
@@ -54,21 +75,14 @@ describe('partyView', () => {
   });
 });
 
-describe('joint move view', () => {
-  const base = {
-    id: 1,
-    leader: 1,
-    members: [
-      { ...member(1), ready: true },
-      { ...member(2), ready: false },
-      { ...member(3, false), pos: { x: 5, y: 6 } },
-    ],
-  };
+describe('joint move view (mock only until server #131)', () => {
+  const base: Party = { id: 1, leader: 1, members: [member(1), member(2), member(3, false)] };
   const move = {
     move_id: 'pm_1',
     state: 'ready_check' as const,
     target: { x: 40.4, y: 41 },
     proposed_by: 1,
+    ready: [1],
     speed_kmh: 3.2,
     slowest: 2,
   };
@@ -94,10 +108,11 @@ describe('joint move view', () => {
     expect(s.stayed).toEqual(['m3']);
   });
 
-  it('no move, no summary; pins skip the viewer and members without a position', () => {
+  it('no move, no summary; pins come from the party players of snapshot.players', () => {
     expect(moveSummary(base, 1)).toBeNull();
-    expect(partyPins(base, 3)).toEqual([]);
-    expect(partyPins(base, 2).map((p) => [p.name, p.online])).toEqual([['m3', false]]);
-    expect(partyPins(null, 1)).toEqual([]);
+    expect(partyPins({})).toEqual([]);
+    expect(partyPins({ players: [player(3)] }).map((p) => [p.name, p.point])).toEqual([
+      ['m3', { x: 1, y: 2 }],
+    ]);
   });
 });

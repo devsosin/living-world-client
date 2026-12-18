@@ -52,10 +52,9 @@ describe('party bar and sheet (CLT-44)', () => {
     await user.click(await screen.findByRole('button', { name: '파티 만들기' }));
     await user.type(await screen.findByLabelText(/초대할 모험가 이름/), '하린');
     await user.click(screen.getByRole('button', { name: '초대' }));
-    const waiting = await screen.findByRole('list', { name: '보낸 초대' });
-    expect(waiting).toHaveTextContent('하린 · 초대 중');
 
-    mockWorld.answerPartyInvite('하린', true);
+    // The server has recorded the invite once the invitee can answer it.
+    await waitFor(() => expect(mockWorld.answerPartyInvite('하린', true)).toBe(true));
     mockWorld.setPartyMemberOnline('하린', false);
     await refetch();
     const members = await screen.findByRole('list', { name: '파티원' });

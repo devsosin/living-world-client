@@ -6,6 +6,7 @@ import {
   type PartyInvite,
   type PartyMember,
   type PartyMove,
+  type PartyPlayer,
 } from './party';
 import type { WorldSnapshot } from './snapshot';
 import type { EntityId } from './types';
@@ -24,12 +25,20 @@ export function receivedInvites(snapshot: Pick<WorldSnapshot, 'party_invites'>):
   return [...(snapshot.party_invites ?? [])].sort((a, b) => a.expires_at_ms - b.expires_at_ms);
 }
 
-/** Places left for new members, counting invites still waiting (D-186: sends are capped at the free places). */
-export function freePlaces(party: Party): number {
-  return Math.max(
-    0,
-    PARTY_MAX_MEMBERS - party.members.length - (party.pending_invites?.length ?? 0),
-  );
+/**
+ * True while the party is below its size limit. The server also counts live invites against the
+ * limit (`PARTY_FULL`) but does not list the invites a leader sent, so this is only an upper bound.
+ */
+export function hasRoom(party: Party): boolean {
+  return party.members.length < PARTY_MAX_MEMBERS;
+}
+
+/** HP/MP of one member as the server shows it (exact values, party members only). */
+export interface Vitals {
+  hp: number;
+  max_hp: number;
+  mp: number;
+  max_mp: number;
 }
 
 export interface MemberRow {
@@ -38,16 +47,40 @@ export interface MemberRow {
   isMe: boolean;
   /** "접속 중" / "오프라인" */
   presence: string;
+  /** Absent when the snapshot carries no `players` entry for the member (older server). */
+  vitals: Vitals | null;
 }
 
-/** Members in join order (the server's order), with the leader and the viewer marked. */
-export function memberRows(party: Party, me: EntityId): MemberRow[] {
-  return party.members.map((member) => ({
-    member,
-    isLeader: member.character_ref === party.leader,
-    isMe: member.character_ref === me,
-    presence: member.online ? '접속 중' : '오프라인',
-  }));
+/**
+ * Members in join order (the server's order), with the leader and the viewer marked. Vitals of
+ * other members come from `snapshot.players` (`visibility: 'party'`), the viewer's own from the character.
+ */
+export function memberRows(
+  party: Party,
+  snapshot: Pick<WorldSnapshot, 'character' | 'players'>,
+): MemberRow[] {
+  const me = snapshot.character;
+  const others = new Map(partyPlayers(snapshot).map((p) => [p.id, p]));
+  return party.members.map((member) => {
+    const isMe = member.character_ref === me.id;
+    const other = others.get(member.character_ref);
+    return {
+      member,
+      isLeader: member.character_ref === party.leader,
+      isMe,
+      presence: member.online ? '접속 중' : '오프라인',
+      vitals: isMe
+        ? { hp: me.hp, max_hp: me.stats.max_hp, mp: me.mp, max_mp: me.stats.max_mp }
+        : other
+          ? { hp: other.hp, max_hp: other.max_hp, mp: other.mp, max_mp: other.max_mp }
+          : null,
+    };
+  });
+}
+
+/** `players` entries of party members (other `visibility` values, known or not, are skipped). */
+export function partyPlayers(snapshot: Pick<WorldSnapshot, 'players'>): PartyPlayer[] {
+  return (snapshot.players ?? []).filter((p): p is PartyPlayer => p.visibility === 'party');
 }
 
 export function onlineCount(party: Party): number {
@@ -110,11 +143,12 @@ export interface MoveSummary {
 const nameOf = (party: Party, id: EntityId) =>
   party.members.find((m) => m.character_ref === id)?.name ?? '파티원';
 
-/** What the joint-move card shows; `null` when the party has no joint move running. */
+/** What the joint-move card shows; `null` when the party has no joint move running (always, on a real server for now). */
 export function moveSummary(party: Party, me: EntityId): MoveSummary | null {
   const move = party.move;
   if (!move) return null;
   const travellers = new Set(move.participants ?? []);
+  const ready = new Set(move.ready ?? []);
   return {
     phase: move.state,
     where: move.target_name ?? `(${Math.round(move.target.x)}, ${Math.round(move.target.y)})`,
@@ -123,9 +157,9 @@ export function moveSummary(party: Party, me: EntityId): MoveSummary | null {
     rows: party.members.map((m) => ({
       name: m.name,
       isMe: m.character_ref === me,
-      state: !m.online ? 'offline' : m.ready ? 'ready' : 'waiting',
+      state: !m.online ? 'offline' : ready.has(m.character_ref) ? 'ready' : 'waiting',
     })),
-    iAmReady: party.members.find((m) => m.character_ref === me)?.ready ?? false,
+    iAmReady: ready.has(me),
     iTravel: travellers.has(me),
     stayed: party.members.filter((m) => !travellers.has(m.character_ref)).map((m) => m.name),
   };
@@ -139,11 +173,12 @@ export interface PartyPin {
   online: boolean;
 }
 
-export function partyPins(party: Party | null, me: EntityId): PartyPin[] {
-  if (!party) return [];
-  return party.members.flatMap((m) =>
-    m.character_ref !== me && m.pos
-      ? [{ id: m.character_ref, name: m.name, point: m.pos, online: m.online }]
-      : [],
-  );
+/** Pins of the other members, from `snapshot.players` (real: exact positions for party members). */
+export function partyPins(snapshot: Pick<WorldSnapshot, 'players'>): PartyPin[] {
+  return partyPlayers(snapshot).map((p) => ({
+    id: p.id,
+    name: p.name,
+    point: p.point,
+    online: p.online,
+  }));
 }

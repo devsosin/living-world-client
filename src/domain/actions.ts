@@ -62,6 +62,8 @@ export const ACTION_IDS = [
   'party_leave',
   'party_kick',
   'party_transfer',
+  'party_disband',
+  // Joint move (D-187): NOT in the server protocol yet (server #131); served by the MSW mock only.
   'party_propose_move',
   'party_ready',
   'party_split',
@@ -89,12 +91,14 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `promote_unit` = unit id in `target_id`: the unit's job moves to `job.next`; no gold (D-147: conditions); instant and final. Offered only while some unit can be promoted; refused in battle (`IN_BATTLE`), in a dungeon, at the line's end or rarity cap (`INVALID_ACTION`), below `min_level` (`LEVEL_TOO_LOW`), any other unmet condition (`PROMOTE_CONDITION_UNMET`, see `job.next.blocked_reason`), unknown unit `TARGET_NOT_FOUND`.
  * `start_training` / `stop_training` (자동 수련, design/34 C): no target, no body; both idempotent and the server ignores `expected_state_version`, so they never answer 409. `start_training` is refused with `INVALID_ACTION` (no stamina, stat capped, already gained today, moving/resting/dungeon, bow) or `IN_BATTLE`; while it runs `train_dummy` is `INVALID_ACTION`. Progress: `character.auto_training` and `training_progress` events.
  * `train_dummy` (수련) takes no target: one hit on the training dummy of a settlement, 2 stamina. Offered in `available_actions` only while standing still at a settlement with a training yard (not in battle, no bow); `ON_COOLDOWN` when hit again too soon, `INVALID_ACTION` without stamina. Whether the hit gave +1 shows only as a `stat_trained` event (the snapshot carries no training counter).
- * Party (design/15 PHASE 4 draft; server #515): `party_create` takes none (the creator is alone in it until someone accepts);
- * `party_invite` = the invitee's character name in `target_id` (leader only; `PARTY_FULL` past the free places, `ALREADY_IN_PARTY`, unknown name `TARGET_NOT_FOUND`);
- * `party_accept` / `party_decline` = the received invite's id in `target_id` (`INVITE_EXPIRED` after 60 s real time);
+ * Party (design/15 PHASE 4; server #515): `party_create` takes none (the creator is alone in it until someone accepts; `ALREADY_IN_PARTY`);
+ * `party_invite` = the invitee's character name or character id in `target_id` (no party yet: the server creates one first; leader only, `NOT_PARTY_LEADER`;
+ * `PARTY_FULL` when members + live invites reach 4, `ALREADY_IN_PARTY` for the invitee, `INVALID_ACTION` for oneself or a repeated invite, unknown `TARGET_NOT_FOUND`);
+ * `party_accept` / `party_decline` = the received invite's id in `target_id` (`INVITE_EXPIRED` after 60 s real time until the server's 5 s tick removes it, then `INVALID_ACTION`; `ALREADY_IN_PARTY`, `PARTY_FULL` on accept);
  * `party_leave` takes none (the leader leaving hands the party on; one member left = disbanded);
- * `party_kick` / `party_transfer` = the member's `character_ref` in `target_id` (leader only, `NOT_PARTY_LEADER`).
- * Joint move (D-187): `party_propose_move` = destination in `target` (+ `mode`; leader only, `NOT_PARTY_LEADER`, 422 `UNREACHABLE` like a move);
+ * `party_kick` / `party_transfer` = the member's `character_ref` in `target_id` (leader only, `NOT_PARTY_LEADER`; oneself `INVALID_ACTION`, not a member `TARGET_NOT_FOUND`);
+ * `party_disband` takes none (leader only).
+ * Joint move (D-187; mock only until server #131): `party_propose_move` = destination in `target` (+ `mode`; leader only, `NOT_PARTY_LEADER`, 422 `UNREACHABLE` like a move);
  * `party_ready` = the proposed move's id in `target_id` + `ready` (answer again to change it before the deadline);
  * `party_split` ("따로 가기") = the departed move's id in `target_id`: the character stops where it is and stays in the party.
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
@@ -123,7 +127,7 @@ export interface ActionDraft {
   filter?: BulkFilter;
   /** `set_formation` (design/28) */
   formation?: FormationRequest;
-  /** `party_ready`: ready (true) or not (false) for the proposed joint move. */
+  /** `party_ready` (mock only): ready (true) or not (false) for the proposed joint move. */
   ready?: boolean;
   /** `dialogue_choose`: one of the line's `choices[].choice_id`. */
   choice_id?: string;
@@ -162,6 +166,8 @@ export const ERROR_STATUS = {
   EVENT_NOT_ACTIVE: 422,
   // PHASE 2
   BAG_FULL: 422,
+  /** A character other than the session's (x-character-id / ?character_id=) was addressed. */
+  FORBIDDEN: 403,
   // Party (PHASE 4)
   PARTY_FULL: 422,
   ALREADY_IN_PARTY: 422,

@@ -69,10 +69,7 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
   }, [overdue, queryClient]);
 
   const { marker, path } = flow;
-  const pins = useMemo(
-    () => partyPins(snapshot.party ?? null, character.id),
-    [snapshot.party, character.id],
-  );
+  const pins = useMemo(() => partyPins(snapshot), [snapshot]);
   const view = useMemo(() => {
     const place = placePlayer(
       map,
