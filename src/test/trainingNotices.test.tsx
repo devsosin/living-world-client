@@ -39,7 +39,7 @@ describe('수련·단련 알림 in the play tab (CLT-321)', () => {
   it('shows a stat_trained line in the log and a toast with the changed attributes', async () => {
     const send = setup(mockWorld);
     send({ ...(decodeEvent(trained) as WorldEvent), seq: 11 });
-    const text = '힘이(가) 수련으로 +1 올랐다. 되돌릴 수 없다.';
+    const text = '힘이(가) 1 올랐습니다.';
     const log = await screen.findByRole('log', { name: '이벤트 기록' });
     expect(within(log).getByText(text)).toBeInTheDocument();
     const toast = await screen.findByRole('status');

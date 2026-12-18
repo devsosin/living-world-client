@@ -201,7 +201,7 @@ export function allocateStat(
       kind: 'stat_allocated',
       payload: { stat: entry.id, unspent_points: c.unspent_points, changes },
     },
-    `${baseStatLabel(entry.id)} +1. 되돌릴 수 없다.`,
+    `${baseStatLabel(entry.id)}이(가) 1 올랐습니다.`,
   );
   return accept(state, null, 0);
 }
@@ -268,7 +268,7 @@ export function trainDummy({ state }: Ctx): MockResponse {
   confirm(
     state,
     { kind: 'stat_trained', payload: { stat: stat.id, total: stat.total, changes } },
-    `${baseStatLabel(stat.id)}이(가) 수련으로 +1 올랐다. 되돌릴 수 없다.`,
+    `${baseStatLabel(stat.id)}이(가) 1 올랐습니다.`,
   );
   return accept(state, null, 0);
 }
