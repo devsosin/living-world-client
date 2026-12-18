@@ -5,7 +5,6 @@ import { decodeBattleRecords, decodeReplayResponse } from './decodeReplay';
 import { decodeCodexIndex, decodeCodexTable } from './decodeCodex';
 import {
   decodeAccepted,
-  decodeAiProposals,
   decodeAiStatus,
   decodeAllocationPreview,
   decodePathPreview,
@@ -75,9 +74,6 @@ export function createHttpApi(worldId: string): ApiPort {
     },
     async getAiStatus() {
       return decodeAiStatus(await apiFetch('/ai/status'));
-    },
-    async getAiProposals() {
-      return decodeAiProposals(await apiFetch('/ai/proposals'));
     },
     async getCodexTable(table) {
       return decodeCodexTable(await apiFetch(`/codex/${encodeURIComponent(table)}`));
