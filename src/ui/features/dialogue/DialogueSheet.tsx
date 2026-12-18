@@ -1,7 +1,13 @@
 import { StagingMark } from '@/ui/common/StagingMark';
 import { useEffect, useRef } from 'react';
 import { useUiStore } from '@/ui/hooks/useUiStore';
-import { activeDialogue, canAnswer, speakerName, type ActiveDialogue } from '@/domain/dialogueView';
+import {
+  activeDialogue,
+  canAnswer,
+  speakerBand,
+  speakerName,
+  type ActiveDialogue,
+} from '@/domain/dialogueView';
 import type { NpcHere } from '@/domain/dialogue';
 import type { ActionId } from '@/domain/actions';
 import { useEventLog } from '@/ui/hooks/useEventLog';
@@ -54,6 +60,7 @@ export function DialogueBody({
   const dismiss = useUiStore((s) => s.dismissDialogue);
   const { current } = dialogue;
   const name = speakerName(dialogue.npcId, npcs);
+  const band = speakerBand(dialogue, npcs);
   const history = dialogue.lines.slice(0, -1);
   const firstRef = useRef<HTMLButtonElement>(null);
   // Each new line moves focus to its first answer (or the end button), so a keyboard can keep going.
@@ -77,6 +84,7 @@ export function DialogueBody({
         <h2 id="dialogue-title" className="text-base font-semibold">
           {name}
         </h2>
+        {band && <p className="-mt-2 text-xs text-neutral-400">{band}</p>}
         {history.length > 0 && (
           <ol
             aria-label="앞선 대화"

@@ -73,6 +73,26 @@ describe('bag and equipment screen', () => {
     await waitFor(() => expect(world.snapshot().character.hp).toBeGreaterThan(hp));
   });
 
+  it('selects only the clicked stack when two stacks hold the same item', async () => {
+    const user = userEvent.setup();
+    const world = new MockWorld();
+    // The server splits a kind over several stacks once the stack cap is hit; it sends no stack id.
+    const stacks = (
+      world as unknown as {
+        ctx: { state: { character: { inventory: { stacks: { item: string; count: number }[] } } } };
+      }
+    ).ctx.state.character.inventory.stacks;
+    stacks.push({ item: 'wolf_pelt', count: 2 });
+    setup(world);
+    const pelts = await screen.findAllByRole('button', { name: /늑대 가죽/ });
+    expect(pelts).toHaveLength(2);
+    await user.click(pelts[1]!);
+    const after = screen.getAllByRole('button', { name: /늑대 가죽/ });
+    expect(after[0]).toHaveAttribute('aria-pressed', 'false');
+    expect(after[1]).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('region', { name: '늑대 가죽 상세' })).toHaveTextContent('×2');
+  });
+
   it('asks before discarding and sends the chosen count', async () => {
     const user = userEvent.setup();
     const world = setup();

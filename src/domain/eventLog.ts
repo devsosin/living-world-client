@@ -114,6 +114,8 @@ const KIND_LABELS: Record<EventKind, string> = {
   training_progress: '자동 수련',
   passive_level_up: '단련',
   training_hint: '단련',
+  npc_bond_changed: '호감',
+  training_window_closed: '수련',
   unit_stat_allocated: '부대 스탯',
   unit_promoted: '승급',
 };
