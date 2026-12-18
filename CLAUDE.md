@@ -66,6 +66,7 @@ pnpm dev          # /api and /ws proxy to API_PROXY_TARGET (default http://local
 pnpm dev:mock     # no server: MSW mock world in the browser (dev only), shortcuts on window.__mock (see README "목 모드")
 scripts/verify.sh # typecheck, lint, unit test, build (local CI, no GitHub Actions)
 scripts/verify.sh --e2e   # also Playwright (first: pnpm exec playwright install chromium; e2e not run in this task)
+scripts/verify.sh --quick   # per-PR: typecheck + eslint on changed files + `vitest related` (changed vs origin/develop); no build
 ```
 
 Battle render benchmark (dev only, `bench.html`): `pnpm bench:battle -- --sizes 1000v1000 --profiles mobile` (Playwright; mobile = 4x CPU throttle).
@@ -75,7 +76,10 @@ Individual: `pnpm typecheck | lint | test | build | e2e | format`. Clean `node_m
 ## Workflow
 
 - Branch flow: feature branch → PR to `develop` → `develop` → `deploy` → `main` via PRs. Never commit to `develop`, `deploy` or `main` directly; no force-push.
-- Run `scripts/verify.sh` (or the commands above) before opening a PR.
+- Verification policy (verify cost is dominated by the jsdom environment; `*.test.ts` run in node, `*.test.tsx` and the `DOM_TS_TESTS` list in `vite.config.ts` run in jsdom — a new `.test.ts` that needs `document`/`window`/relative-URL `fetch` goes into that list):
+  - Per PR: `scripts/verify.sh --quick` before opening it. A change to `vite.config.ts`, `src/test/setup.ts` or `src/domain` makes `related` select (nearly) every test; that is expected.
+  - Full `scripts/verify.sh` (with build): once per batch on the combined branches, and once after merges into `develop`.
+  - Merge tasks do not re-run per-PR checks when the branch already passed and `develop` has not moved since; if `develop` moved, run the full verify after the merge.
 - Deployment is out of scope for now.
 
 ## Issues

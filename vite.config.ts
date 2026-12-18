@@ -5,6 +5,18 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vitest/config';
 
+/** `.test.ts` files that need a DOM; every other `.test.ts` runs in node. */
+const DOM_TS_TESTS = [
+  'src/state/dismissedOutcome.test.ts',
+  'src/ui/features/battle/canvas/CrowdPainter.range.test.ts',
+  // relative `/api` fetches need a document base URL
+  'src/infrastructure/http/aiContract.test.ts',
+  'src/infrastructure/http/api.test.ts',
+  'src/infrastructure/http/pathContract.test.ts',
+  'src/test/battleFlow.test.ts',
+  'src/test/serverStatsContract.test.ts',
+];
+
 const target = process.env.API_PROXY_TARGET ?? 'http://localhost:8080';
 
 /** Serves msw's service worker script for `pnpm dev:mock` only (`apply: 'serve'`): nothing is copied into `public/` or `dist/`. */
@@ -31,10 +43,29 @@ export default defineConfig({
     proxy: { '/api': { target, ws: true } },
   },
   test: {
-    environment: 'jsdom',
     globals: true,
-    setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.mjs'],
     exclude: ['tests/e2e/**', 'node_modules/**', '.worktrees/**'],
+    // jsdom costs seconds per file; only files that touch the DOM pay for it (*.test.tsx + DOM_TS_TESTS).
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: 'node',
+          environment: 'node',
+          setupFiles: ['./src/test/setup.ts'],
+          include: ['src/**/*.test.ts', 'scripts/**/*.test.mjs'],
+          exclude: DOM_TS_TESTS,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'dom',
+          environment: 'jsdom',
+          setupFiles: ['./src/test/setup.ts'],
+          include: ['src/**/*.test.tsx', ...DOM_TS_TESTS],
+        },
+      },
+    ],
   },
 });
