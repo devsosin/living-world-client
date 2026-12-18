@@ -18,4 +18,5 @@ export type RouteId = string;
 export type RegionId = string;
 export type SpeciesId = string;
 
-export type ConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed';
+export type ConnectionStatus =
+  'idle' | 'connecting' | 'open' | 'reconnecting' | 'closed' | 'replaced';

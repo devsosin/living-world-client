@@ -10,6 +10,7 @@ import { DungeonScreen } from '@/ui/features/dungeon/DungeonScreen';
 import { DungeonSummary } from '@/ui/features/dungeon/DungeonSummary';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { SurroundingsPanel } from '@/ui/features/surroundings/SurroundingsPanel';
+import { SessionReplacedNotice } from '@/ui/features/game-screen/SessionReplacedNotice';
 import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
 import { TravelScene } from '@/ui/features/travel-scene/TravelScene';
 import { PlaceCard } from '@/ui/features/place/PlaceCard';
@@ -44,7 +45,8 @@ const SCROLL_ON_PHONE =
   'lg:shrink-0 max-lg:overflow-y-auto max-lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))]';
 
 export function AppShell() {
-  useRealtime();
+  const { reconnect } = useRealtime();
+  const replaced = useUiStore((s) => s.connection === 'replaced');
   useEventHistory();
   useStagingRefresh();
   const selected = useUiStore((s) => s.mobileTab);
@@ -61,100 +63,103 @@ export function AppShell() {
   }, [battleId, setTab]);
   const gameShown = isGameTab(active);
   return (
-    <div className="flex h-dvh flex-col lg:block">
-      <StatusBar className="lg:hidden" />
-      <main
-        className={`min-h-0 flex-1 lg:grid lg:h-full lg:grid-cols-[var(--split-game)_var(--split-reference)]`}
-      >
-        <div
-          className={`${gameShown ? 'flex' : 'hidden'} h-full min-h-0 flex-col lg:flex border border-neutral-700`}
+    <>
+      <div inert={replaced} className="flex h-dvh flex-col lg:block">
+        <StatusBar className="lg:hidden" />
+        <main
+          className={`min-h-0 flex-1 lg:grid lg:h-full lg:grid-cols-[var(--split-game)_var(--split-reference)]`}
         >
-          <GameScreen
-            className="flex-1"
-            character={
-              <Pane tab="character" active={active} className={SCROLL_ON_PHONE}>
-                <CharacterPanel />
-              </Pane>
-            }
-            army={
-              <Pane tab="army" active={active} phoneOnly className={SCROLL_ON_PHONE}>
-                {/* One mount: phone = 부대 bottom tab, desktop = 부대/전술 tab beside the log. */}
-                {!desktop && <ArmyPanel />}
-              </Pane>
-            }
-            news={
-              <div className={active === 'play' ? 'block lg:hidden' : 'hidden'}>
-                <WorldNews compact />
-              </div>
-            }
-            log={
-              <Pane tab="play" active={active} className="flex-1">
-                <PlayTabs className="max-lg:hidden" />
-                {/* Both stay mounted: the log keeps its scroll position while 부대/전술 is open (phone: the log is all this tab has). */}
-                <div
-                  id="play-panel-log"
-                  role="tabpanel"
-                  aria-labelledby="play-tab-log"
-                  className={`${playTab === 'log' || !desktop ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
-                >
-                  <PartyBar />
-                  <ClassOfferNotice />
-                  <StatPointsNotice />
-                  <GrowthNotice />
-                  <TravelScene />
-                  <PlaceCard />
-                  <PlayLog className="flex-1" />
-                  <DiscoveryToast />
+          <div
+            className={`${gameShown ? 'flex' : 'hidden'} h-full min-h-0 flex-col lg:flex border border-neutral-700`}
+          >
+            <GameScreen
+              className="flex-1"
+              character={
+                <Pane tab="character" active={active} className={SCROLL_ON_PHONE}>
+                  <CharacterPanel />
+                </Pane>
+              }
+              army={
+                <Pane tab="army" active={active} phoneOnly className={SCROLL_ON_PHONE}>
+                  {/* One mount: phone = 부대 bottom tab, desktop = 부대/전술 tab beside the log. */}
+                  {!desktop && <ArmyPanel />}
+                </Pane>
+              }
+              news={
+                <div className={active === 'play' ? 'block lg:hidden' : 'hidden'}>
+                  <WorldNews compact />
                 </div>
-                <div
-                  id="play-panel-army"
-                  role="tabpanel"
-                  aria-labelledby="play-tab-army"
-                  className={`${playTab === 'army' && desktop ? 'block' : 'hidden'} min-h-0 flex-1 overflow-y-auto`}
-                >
-                  {desktop && <ArmyPanel />}
-                </div>
-              </Pane>
-            }
-            rail={<RailSlot active={active} />}
-            battle={<BattleScreen className="flex-1" />}
-            dungeon={
-              <Pane tab="play" active={active} className="flex-1">
-                <DungeonPane />
-              </Pane>
-            }
-          />
-        </div>
-        {/* Reference area (read-only). Phone: map and bestiary are bottom tabs. lg..wide: its own tabs,
+              }
+              log={
+                <Pane tab="play" active={active} className="flex-1">
+                  <PlayTabs className="max-lg:hidden" />
+                  {/* Both stay mounted: the log keeps its scroll position while 부대/전술 is open (phone: the log is all this tab has). */}
+                  <div
+                    id="play-panel-log"
+                    role="tabpanel"
+                    aria-labelledby="play-tab-log"
+                    className={`${playTab === 'log' || !desktop ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col`}
+                  >
+                    <PartyBar />
+                    <ClassOfferNotice />
+                    <StatPointsNotice />
+                    <GrowthNotice />
+                    <TravelScene />
+                    <PlaceCard />
+                    <PlayLog className="flex-1" />
+                    <DiscoveryToast />
+                  </div>
+                  <div
+                    id="play-panel-army"
+                    role="tabpanel"
+                    aria-labelledby="play-tab-army"
+                    className={`${playTab === 'army' && desktop ? 'block' : 'hidden'} min-h-0 flex-1 overflow-y-auto`}
+                  >
+                    {desktop && <ArmyPanel />}
+                  </div>
+                </Pane>
+              }
+              rail={<RailSlot active={active} />}
+              battle={<BattleScreen className="flex-1" />}
+              dungeon={
+                <Pane tab="play" active={active} className="flex-1">
+                  <DungeonPane />
+                </Pane>
+              }
+            />
+          </div>
+          {/* Reference area (read-only). Phone: map and bestiary are bottom tabs. lg..wide: its own tabs,
             one panel with the full column height. wide: all three stacked. */}
-        <div
-          className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-surroundings)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'}`}
-        >
-          <RefTabs />
-          <RefPane id="news" active={active} refTab={refTab}>
-            <WorldNews className="flex-1" />
-          </RefPane>
-          <RefPane id="map" tab="map" active={active} refTab={refTab}>
-            <WorldMap className="flex-1" />
-          </RefPane>
-          <RefPane id="surroundings" tab="surroundings" active={active} refTab={refTab}>
-            <SurroundingsPanel className="flex-1" />
-          </RefPane>
-          <RefPane id="bestiary" tab="bestiary" active={active} refTab={refTab}>
-            <Bestiary className="flex-1" />
-          </RefPane>
-        </div>
-      </main>
-      <ShopSheet />
-      <TavernSheet />
-      <DialogueSheet />
-      <PartySheet />
-      <BattleRecordsSheet />
-      <ReplayScreen />
-      <nav className="pb-[env(safe-area-inset-bottom)] lg:hidden">
-        <MobileTabs />
-      </nav>
-    </div>
+          <div
+            className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-surroundings)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'}`}
+          >
+            <RefTabs />
+            <RefPane id="news" active={active} refTab={refTab}>
+              <WorldNews className="flex-1" />
+            </RefPane>
+            <RefPane id="map" tab="map" active={active} refTab={refTab}>
+              <WorldMap className="flex-1" />
+            </RefPane>
+            <RefPane id="surroundings" tab="surroundings" active={active} refTab={refTab}>
+              <SurroundingsPanel className="flex-1" />
+            </RefPane>
+            <RefPane id="bestiary" tab="bestiary" active={active} refTab={refTab}>
+              <Bestiary className="flex-1" />
+            </RefPane>
+          </div>
+        </main>
+        <ShopSheet />
+        <TavernSheet />
+        <DialogueSheet />
+        <PartySheet />
+        <BattleRecordsSheet />
+        <ReplayScreen />
+        <nav className="pb-[env(safe-area-inset-bottom)] lg:hidden">
+          <MobileTabs />
+        </nav>
+      </div>
+      <SessionReplacedNotice onReconnect={reconnect} />
+    </>
   );
 }
 

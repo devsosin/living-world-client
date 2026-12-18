@@ -16,6 +16,12 @@ export function resumeMessage(lastSeq: EventSeq): string {
 /** `kind` of the server frame that replaces replay when the gap is too large. */
 export const SNAPSHOT_FRAME_KIND = 'snapshot';
 
+/** Frame sent to the old connection when a newer one for the same character replaces it. */
+export const SESSION_REPLACED_FRAME_KIND = 'session_replaced';
+
+/** Close code that follows `session_replaced`; auto-reconnect must stop on it (server#539). */
+export const SESSION_REPLACED_CLOSE_CODE = 4001;
+
 /** Snapshot frame = `{ "kind": "snapshot", "payload": <WorldSnapshot> }`. Throws on a bad payload. */
 export function snapshotFromFrame(frame: Record<string, unknown>): WorldSnapshot {
   return decodeSnapshot(frame.payload);

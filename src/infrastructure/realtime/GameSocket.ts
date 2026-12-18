@@ -4,14 +4,14 @@ import type { WorldSnapshot } from '@/domain/snapshot';
 import type { EventSeq } from '@/domain/types';
 import { backoffDelay } from './backoff';
 import { decodeServerMessage } from './decode';
-import { resumeMessage } from './protocol';
+import { SESSION_REPLACED_CLOSE_CODE, resumeMessage } from './protocol';
 import { SeqTracker, type SeqBaseline } from './SeqTracker';
 
 /** The slice of the browser `WebSocket` this adapter uses (a fake implements it in tests). */
 export interface SocketLike {
   onopen: (() => void) | null;
   onmessage: ((e: { data: unknown }) => void) | null;
-  onclose: (() => void) | null;
+  onclose: ((e?: { code?: number }) => void) | null;
   onerror: (() => void) | null;
   send(data: string): void;
   close(): void;
@@ -33,6 +33,8 @@ export interface GameSocketOptions {
  * - Events are applied strictly in `seq` order; duplicates are dropped; a gap triggers a
  *   snapshot refetch (events arriving meanwhile are held, then replayed if newer).
  * - Battle frames have no seq and go to `handlers.onBattle` untouched.
+ * - `session_replaced` frame or close code 4001 → status `replaced`, no auto-reconnect; `connect()`
+ *   again (the user's choice) resumes from the last seq and replaces the other connection.
  * - Unexpected close → `reconnecting` with exponential backoff (500 ms … 30 s).
  */
 export class GameSocket implements RealtimePort {
@@ -72,6 +74,11 @@ export class GameSocket implements RealtimePort {
   }
 
   close(): void {
+    this.shutdown();
+    this.handlers.onStatus('closed');
+  }
+
+  private shutdown(): void {
     this.stopped = true;
     this.generation++;
     this.abandonResync();
@@ -82,7 +89,6 @@ export class GameSocket implements RealtimePort {
       s.onopen = s.onmessage = s.onclose = s.onerror = null;
       s.close();
     }
-    this.handlers.onStatus('closed');
   }
 
   private open(status: 'connecting' | 'reconnecting'): void {
@@ -100,12 +106,20 @@ export class GameSocket implements RealtimePort {
     s.onmessage = (e) => {
       if (gen === this.generation) this.receive(e.data);
     };
-    s.onclose = () => {
-      if (gen === this.generation) this.scheduleReconnect();
+    s.onclose = (e) => {
+      if (gen !== this.generation) return;
+      if (e?.code === SESSION_REPLACED_CLOSE_CODE) this.replaced();
+      else this.scheduleReconnect();
     };
     s.onerror = () => {
       // `close` follows an error; reconnect is handled there.
     };
+  }
+
+  /** Stops like `close()` (no retry) but reports `replaced`; `connect()` starts over. */
+  private replaced(): void {
+    this.shutdown();
+    this.handlers.onStatus('replaced');
   }
 
   private scheduleReconnect(): void {
@@ -146,6 +160,9 @@ export class GameSocket implements RealtimePort {
         break;
       case 'event':
         this.receiveEvent(msg.event);
+        break;
+      case 'replaced':
+        this.replaced();
         break;
       case 'ignored':
         break;

@@ -101,3 +101,15 @@ describe('AppShell', () => {
     expect(screen.getByRole('region', { name: '플레이 로그' })).toBeInTheDocument();
   });
 });
+
+describe('AppShell when the session was replaced', () => {
+  afterEach(() => uiStore.setState({ connection: 'idle' }));
+
+  it('keeps the last state visible but inert behind the notice', () => {
+    uiStore.setState({ connection: 'replaced' });
+    resetWithSpecialAction();
+    const { container } = renderShell();
+    expect(screen.getByRole('alertdialog', { name: '다른 곳에서 접속했어요' })).toBeTruthy();
+    expect(container.querySelector('main')?.closest('[inert]')).not.toBeNull();
+  });
+});

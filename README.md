@@ -68,7 +68,7 @@ tests/e2e/           # Playwright
 서버 없이 `vite --mode mock` 으로 MSW 서비스 워커가 `/api` 를 목 월드(`src/infrastructure/mocks`)로 응답합니다. 실시간은 소켓 대신 `MockRealtime` 이 목 월드의 새 이벤트를 밀어 줍니다.
 
 - 개발 서버에서만 켜집니다. `main.tsx` 의 `import.meta.env.DEV && MODE === 'mock'` 분기 안에서만 목 모듈을 동적으로 불러오므로 프로덕션 번들에는 msw 코드가 들어가지 않습니다 (`pnpm build` 후 `dist` 에서 msw·`mockServiceWorker` 를 찾아 확인). 워커 스크립트는 vite 플러그인이 개발 서버에서만 내려 주며 `public/` 에 복사하지 않습니다.
-- 콘솔의 `window.__mock` 으로 개발용 지름길을 부릅니다: `gainLevels(n)`, `growTamed(n)`, `winBattle()`, `setProgress(level, gold)`, `setSupplies(gold, food)`, `startBattle()`(목 전투 재생), `world`(`MockWorld` 전체: `discoverSkill`, `settleUpkeep` 등).
+- 콘솔의 `window.__mock` 으로 개발용 지름길을 부릅니다: `gainLevels(n)`, `growTamed(n)`, `winBattle()`, `setProgress(level, gold)`, `setSupplies(gold, food)`, `startBattle()`(목 전투 재생), `replaceSession()`(다른 곳에서 접속한 상황: 안내 화면), `world`(`MockWorld` 전체: `discoverSkill`, `settleUpkeep` 등).
 - 폰 화면 확인: 브라우저 뷰포트를 390x844 로 두고 `pnpm dev:mock` 주소를 엽니다.
 - 새로고침하면 목 월드가 처음 상태로 돌아갑니다.
 - 운영 화면: `/admin` 을 열고 토큰 `mock-admin` 을 넣습니다(`MOCK_ADMIN_TOKEN`). 토큰은 탭 세션 저장소에만 남고 `Authorization: Bearer` 로 보냅니다. `/api/ai/usage`·`/api/ai/proposals` 는 서버에 있는 경로이고, `/api/admin/*`(일시정지·사건 취소·감사 로그·신고)는 서버에 아직 없어 목이 임시 계약(design/15)대로 응답합니다. 화면은 별도 청크라 일반 플레이 번들에 들어가지 않고, 플레이 화면에는 링크가 없습니다.
