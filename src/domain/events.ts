@@ -191,6 +191,8 @@ export type EventBody =
       kind: 'unit_morale_changed';
       payload: { unit_id: EntityId; morale: number; delta: number; reason: string };
     }
+  /** 통솔 moved to another coarse tier, up or down (design/34 H-2); the wording is the server's `text`. */
+  | { kind: 'leadership_tier_changed'; payload: { tier: number; previous?: number } }
   | { kind: 'unit_deserted'; payload: { unit_id: EntityId; name: string } }
   | { kind: 'unit_recruited'; payload: { unit: Unit; signing_fee: number } }
   | { kind: 'unit_dismissed'; payload: { unit_id: EntityId } }
@@ -239,12 +241,12 @@ export type EventBody =
         changes: { id: string; before: number; after: number }[];
       };
     }
-  /** Training (수련) gave `stat` +1; `trained` is the new training total, `changes` as in `stat_allocated`. */
+  /** Training (수련) gave `stat` +1; `total` is the stat's new total, `changes` as in `stat_allocated`. */
   | {
       kind: 'stat_trained';
       payload: {
         stat: string;
-        trained: number;
+        total: number;
         changes: { id: string; before: number; after: number }[];
       };
     }
@@ -253,6 +255,8 @@ export type EventBody =
       kind: 'training_progress';
       payload: { kind: string; gained: string[]; stopped?: string };
     }
+  /** The hidden 단련 score moved to another coarse phrase: one line, the wording is the server's `text` (design/35). */
+  | { kind: 'training_hint'; payload: { phrase_id?: string } }
   /** A passive (단련: walking, toughness) reached `level`. Weapon mastery has its own `weapon_proficiency_up`. */
   | { kind: 'passive_level_up'; payload: { passive: string; level: number } }
   /** One point went into a unit's `stat` (final); `changes` as in `stat_allocated`, `unspent_points` is the unit's new total. */

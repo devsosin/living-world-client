@@ -65,12 +65,14 @@ import {
   allocateStat,
   allocationPreview,
   attributesView,
+  passivesView,
   gainLevels,
   trainDummy,
   startTraining,
   stopTraining,
   tickAutoTraining,
 } from './statActions';
+import { setLeadershipTier } from './leadership';
 import { promoteUnit, refreshJobs, setUnitService, type MockService } from './unitJobs';
 import { allocateUnitStat } from './unitStats';
 import { canFeed, enlistUnit, feedUnit, releaseUnit, replaceUnit, setTactic } from './unitActions';
@@ -255,6 +257,11 @@ export class MockWorld {
     return learnSkill(this.ctx.state, id);
   }
 
+  /** Dev/test shortcut: 통솔 moves to `tier` (0..4), sending `leadership_tier_changed` (up or down). */
+  setLeadershipTier(tier: number): void {
+    setLeadershipTier(this.ctx.state, tier);
+  }
+
   /** Dev/test shortcut: a unit's service counters (wins, days, line count, lapse) for the promotion conditions. */
   setUnitService(unitId: number | string, service: Partial<MockService>): boolean {
     const unit = this.ctx.state.units.find((u) => String(u.id) === String(unitId));
@@ -342,9 +349,10 @@ export class MockWorld {
       },
       map: MOCK_MAP,
       character: {
-        ...structuredClone(s.character),
+        ...structuredClone({ ...s.character, training: undefined }),
         ...(s.character.equipment ? { effective_stats: effectiveStats(s.character) } : {}),
         attributes: attributesView(s.character, effectiveStats(s.character)),
+        ...(s.character.passives ? { passives: passivesView(s.character) } : {}),
         ...(s.character.stamina
           ? {
               stamina: {
@@ -363,6 +371,7 @@ export class MockWorld {
           }),
         ),
         slots_cap: s.slotLimit,
+        ...(s.leadershipTier !== undefined ? { leadership_tier: s.leadershipTier } : {}),
         ...(upkeepPreview(s) ? { upkeep_preview: upkeepPreview(s) } : {}),
       },
       pending_tamed: { units: structuredClone(s.pending) },

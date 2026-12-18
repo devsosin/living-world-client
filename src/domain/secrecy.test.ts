@@ -9,6 +9,7 @@ const sources = import.meta.glob(
 ) as Record<string, string>;
 
 // Ids and names of the design/21 skill list that the client has no reason to know.
+// (통솔/leadership left the list: D-162 shows it as a coarse 5-step phrase, see domain/leadership.ts.)
 const HIDDEN = [
   'power_strike',
   'aimed_shot',
@@ -16,7 +17,6 @@ const HIDDEN = [
   'field_medicine',
   'trade_sense',
   'haggling',
-  'leadership',
   'tracking',
   'scouting',
   '강타',
@@ -25,7 +25,6 @@ const HIDDEN = [
   '응급처치',
   '거래감',
   '흥정',
-  '통솔',
 ];
 
 describe('undiscovered skills stay out of the client', () => {

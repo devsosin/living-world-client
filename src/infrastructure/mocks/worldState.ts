@@ -36,6 +36,8 @@ export interface WorldState {
   /** Gold and food the daily settlement draws on (the mock keeps them apart from the bag). */
   supplies: { gold: number; food: number };
   units: Unit[];
+  /** 통솔 tier 0..4; absent = the server does not send it yet (server #443). */
+  leadershipTier?: number;
   /** Waiting captures, oldest first. */
   pending: Unit[];
   tactic: Tactic;

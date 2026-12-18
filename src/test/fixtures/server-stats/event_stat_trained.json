@@ -1,0 +1,13 @@
+{
+  "seq": 530,
+  "state_version": 1520,
+  "text": "힘이(가) 1 올랐습니다.",
+  "kind": "stat_trained",
+  "payload": {
+    "stat": "str",
+    "total": 14,
+    "changes": [
+      { "id": "attack", "before": 19, "after": 20 }
+    ]
+  }
+}
