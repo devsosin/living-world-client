@@ -11,6 +11,7 @@ import {
   decodeBattleAccepted,
   decodeEventsPage,
   decodeRejected,
+  isObject,
   decodeSnapshot,
 } from './decode';
 
@@ -35,9 +36,10 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<unknow
   const body = await readJson(res);
   if (res.ok) return body;
   const rejected = decodeRejected(body);
-  throw rejected
-    ? ApiError.fromRejection(res.status, rejected)
-    : new ApiError(res.status, res.statusText);
+  if (rejected) throw ApiError.fromRejection(res.status, rejected);
+  // The admin endpoints answer `{ "error": "<code>" }` (server docs/admin-proposals.md).
+  const adminCode = isObject(body) && typeof body.error === 'string' ? body.error : null;
+  throw new ApiError(res.status, res.statusText, adminCode);
 }
 
 /** `ApiPort` over `fetch` for one world. The server owns all state; this only sends intents. */

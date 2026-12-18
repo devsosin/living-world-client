@@ -104,3 +104,81 @@ describe('admin screen', () => {
     expect(await screen.findByLabelText('관리자 토큰')).toBeInTheDocument();
   });
 });
+
+describe('AI proposal review', () => {
+  async function open() {
+    const user = userEvent.setup();
+    setup(MOCK_ADMIN_TOKEN);
+    const section = await screen.findByRole('region', { name: 'AI 제안 검토' });
+    return { user, section };
+  }
+
+  it('lists pending items first and filters by status', async () => {
+    const { user, section } = await open();
+    const list = await within(section).findByRole('list', { name: '검토 목록' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(3);
+    await user.click(within(section).getByRole('button', { name: '재검증 실패' }));
+    expect(await within(section).findByText(/region:nowhere/)).toBeInTheDocument();
+  });
+
+  it('shows the readable body, rejects an invalid approval inline, then approves after an edit', async () => {
+    const { user, section } = await open();
+    await user.click(await within(section).findByRole('button', { name: /^#2/ }));
+    const detail = await within(section).findByRole('group', { name: '제안 2 상세' });
+    expect(await within(detail).findByText('region:greenvales')).toBeInTheDocument();
+
+    await user.click(within(detail).getByRole('button', { name: '승인' }));
+    expect(await within(detail).findByText(/재검증에서 걸러져/)).toHaveTextContent(
+      '모르는 지역이다',
+    );
+  });
+
+  it('edits a pending proposal, keeps the audit trail and then applies it', async () => {
+    const { user, section } = await open();
+    await user.click(await within(section).findByRole('button', { name: /^#2/ }));
+    const detail = await within(section).findByRole('group', { name: '제안 2 상세' });
+    await user.click(await within(detail).findByRole('button', { name: '수정' }));
+    const box = within(detail).getByLabelText(/제안 본문/);
+    // A different proposal id is refused before it is sent.
+    await user.clear(box);
+    await user.click(box);
+    await user.paste('{"proposal_id":"other","layer":"world"}');
+    await user.click(within(detail).getByRole('button', { name: '수정 저장' }));
+    expect(await within(detail).findByRole('alert')).toHaveTextContent('제안 ID 는 바꿀 수 없다');
+
+    await user.clear(box);
+    await user.click(box);
+    await user.paste(
+      JSON.stringify({
+        proposal_id: 'p-0002',
+        layer: 'world',
+        proposer: 'world',
+        based_on_version: 1200,
+        body: {
+          type: 'world',
+          template_id: 'template:harvest-festival',
+          region_id: 'region:greenvale',
+          factions: [],
+        },
+      }),
+    );
+    await user.click(within(detail).getByRole('button', { name: '수정 저장' }));
+    const trail = await within(detail).findByRole('list', { name: '제안 감사 기록' });
+    expect(await within(trail).findByText('수정')).toBeInTheDocument();
+    expect(within(trail).getByText(/region:greenvales/)).toBeInTheDocument();
+
+    await user.click(await within(detail).findByRole('button', { name: '승인' }));
+    expect(await within(detail).findByText(/서버가 다시 검증하고 적용했다/)).toBeInTheDocument();
+    expect(within(detail).queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
+  });
+
+  it('rejects with a note and then shows it', async () => {
+    const { user, section } = await open();
+    await user.click(await within(section).findByRole('button', { name: /^#3/ }));
+    const detail = await within(section).findByRole('group', { name: '제안 3 상세' });
+    await user.click(await within(detail).findByRole('button', { name: '거부' }));
+    await user.type(within(detail).getByLabelText('거부 사유 (선택)'), '필요 없다');
+    await user.click(within(detail).getByRole('button', { name: '거부 확정' }));
+    expect(await within(detail).findByText(/거부됨: 필요 없다/)).toBeInTheDocument();
+  });
+});

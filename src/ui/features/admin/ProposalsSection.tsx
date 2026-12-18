@@ -1,12 +1,12 @@
 import { useAdminQuery } from '@/ui/hooks/useAdmin';
 import { AdminSection, Empty, LoadFailed } from './AdminSection';
 
-/** Recent AI proposal decisions. The review queue (approve/reject/edit) arrives with server #313 / client #231. */
+/** Recent AI proposal decisions (the review queue is `ReviewSection`). */
 export function ProposalsSection() {
   const proposals = useAdminQuery(['ai-proposals'], (admin) => admin.getAiProposals());
   const rows = proposals.data?.recent ?? [];
   return (
-    <AdminSection title="AI 제안" hint="최근 결정 기록. 승인·거부 큐는 서버 #313 이후에 붙는다.">
+    <AdminSection title="AI 제안" hint="최근 결정 기록.">
       {proposals.isError ? <LoadFailed /> : null}
       {proposals.isSuccess && rows.length === 0 ? <Empty>제안 기록이 없다.</Empty> : null}
       {rows.length > 0 ? (
