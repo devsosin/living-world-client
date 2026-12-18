@@ -5,6 +5,7 @@ import { SkillIcon } from '@/ui/common/SkillIcon';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { MasteryBar } from './MasteryBar';
+import { TrainingPhrases } from './TrainingPhrases';
 import { WeaponProficiency } from './WeaponProficiency';
 
 const KIND_LABEL: Record<string, string> = {
@@ -111,12 +112,13 @@ export function SkillsPanel() {
         </p>
       ) : (
         <ul aria-label="스킬 목록" className="flex flex-col gap-2">
-          <WeaponProficiency list={proficiency} />
+          <WeaponProficiency list={proficiency} passives={data.character.passives} />
           {cards.map((c) => (
             <Card key={c.def.id} card={c} />
           ))}
         </ul>
       )}
+      <TrainingPhrases passives={data.character.passives} />
       {seen.length > 0 && (
         <section aria-label="본 적 있는 기술" className="flex flex-col gap-2">
           <h3 className="text-sm font-semibold text-neutral-400">본 적 있는 기술 (사용 불가)</h3>

@@ -45,7 +45,7 @@ describe('skills screen', () => {
       within(panel)
         .queryAllByRole('listitem')
         .map((li) => li.getAttribute('aria-label')),
-    ).toEqual(['검 숙련']);
+    ).toEqual(['검 숙련', '걷기', '맷집']);
 
     expect(panel).not.toHaveTextContent('?');
   });
@@ -95,14 +95,28 @@ describe('skills screen', () => {
 });
 
 describe('weapon proficiency in the skills list (D-038)', () => {
-  it('is a passive entry with the exact level and progress, not a vague bar', async () => {
+  it('is a passive entry with the server phrase only: no bar, no step number, no percent', async () => {
     const user = userEvent.setup();
     setup();
     await user.click(await screen.findByRole('tab', { name: '스킬' }));
     const entry = await screen.findByRole('listitem', { name: '검 숙련' });
-    expect(within(entry).getByText(/패시브 · \d\/5단계/)).toBeInTheDocument();
-    expect(within(entry).getByRole('meter', { name: '검 숙련 진행' })).toBeInTheDocument();
-    expect(within(entry).getByText(/\+3%/)).toBeInTheDocument();
+    expect(within(entry).getByText('아직 손에 설다')).toBeInTheDocument();
+    expect(within(entry).queryByRole('meter')).toBeNull();
+    expect(entry.textContent).not.toMatch(/\d/);
+  });
+
+  it('lists 단련 (walking, toughness) as coarse phrases without numbers or bars', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(await screen.findByRole('tab', { name: '스킬' }));
+    const section = await screen.findByRole('region', { name: '단련' });
+    const walking = within(section).getByRole('listitem', { name: '걷기' });
+    expect(walking).toHaveTextContent('걸음이 가벼워지고 있다');
+    expect(within(section).getByRole('listitem', { name: '맷집' })).toHaveTextContent(
+      '맞는 데 아직 서툴다',
+    );
+    expect(section.textContent).not.toMatch(/\d/);
+    expect(within(section).queryByRole('meter')).toBeNull();
   });
 });
 

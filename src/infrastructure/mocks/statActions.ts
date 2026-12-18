@@ -122,6 +122,25 @@ export function syncLegacy(c: Character): void {
   }
 }
 
+/** Coarse phrase of a weapon mastery tier (1..5), like the server's `passives[].phrase`. */
+const WEAPON_PHRASES = [
+  '아직 손에 설다',
+  '손에 익어 간다',
+  '제법 능숙하다',
+  '숙련된 솜씨다',
+  '달인의 경지다',
+];
+
+/** Snapshot `passives`: the activity passives plus one `weapon_<type>` entry per family used so far. */
+export function passivesView(c: Character): PassiveEntry[] {
+  const weapons = (c.weapon_proficiency ?? []).map((p): PassiveEntry => ({
+    id: `weapon_${p.weapon_type}`,
+    level: p.level,
+    phrase: WEAPON_PHRASES[Math.min(5, Math.max(1, p.level)) - 1]!,
+  }));
+  return [...(c.passives ?? []).filter((p) => !p.id.startsWith('weapon_')), ...weapons];
+}
+
 /** Snapshot `attributes`: the formula part, equipment and the mock's remainder, summing to the value. */
 export function attributesView(c: Character, effective: Stats): AttributeEntry[] {
   const t = totals(c);
