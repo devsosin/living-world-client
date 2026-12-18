@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { ActionRequest } from '@/domain/actions';
 import type { BattleInputDraft } from '@/domain/battle';
+import { createAdminHandlers, MockAdmin, mockAdmin } from './admin';
 import { BattleRegistry } from './battle/BattleRegistry';
 import { MockWorld } from './mockWorld';
 import { mockBattleRecords, mockReplay } from './replay';
@@ -25,11 +26,15 @@ const isBattleInput = (b: unknown): b is BattleInputDraft & { battle_id: number 
   typeof (b as { battle_id?: unknown }).battle_id === 'number' &&
   typeof (b as { action_id?: unknown }).action_id === 'string';
 
-export function createHandlers(world: MockWorld, battles: BattleRegistry = mockBattles) {
+export function createHandlers(
+  world: MockWorld,
+  battles: BattleRegistry = mockBattles,
+  admin: MockAdmin = mockAdmin,
+) {
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
     http.get('/api/ai/status', () => HttpResponse.json(world.aiStatus())),
-    http.get('/api/ai/proposals', () => HttpResponse.json({ recent: [] })),
+    ...createAdminHandlers(admin),
     http.get('/api/characters/:characterId/battles', () =>
       HttpResponse.json({ battles: mockBattleRecords(), current_rule_version: 1 }),
     ),

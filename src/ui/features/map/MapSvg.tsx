@@ -423,7 +423,7 @@ export function MapSvg({
       <button
         type="button"
         onClick={zoomedIn ? showAll : showFit}
-        className="absolute top-1 right-1 min-h-9 rounded border border-neutral-500 bg-neutral-900/90 px-2 text-xs hover:bg-neutral-800"
+        className="absolute top-1 right-1 min-h-9 pointer-coarse:min-h-11 rounded border border-neutral-500 bg-neutral-900/90 px-2 text-xs hover:bg-neutral-800"
       >
         {zoomedIn ? '전체 보기' : '내 위치'}
       </button>

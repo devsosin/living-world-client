@@ -65,7 +65,9 @@ export const SkillBar = memo(function SkillBar({
             <span className="flex w-full min-w-0 flex-col items-center justify-center gap-0.5 lg:flex-row lg:gap-1">
               <span className="flex items-center gap-1">
                 {b.skill && <SkillIcon kind={b.skill.kind} icon={b.skill.icon} />}
-                {b.shortcut && <kbd className="text-xs text-neutral-400">{b.shortcut}</kbd>}
+                {b.shortcut && (
+                  <kbd className="text-xs text-neutral-400 pointer-coarse:hidden">{b.shortcut}</kbd>
+                )}
               </span>
               <span className="min-w-0 max-w-full truncate whitespace-nowrap" title={b.label}>
                 {b.label}
@@ -86,7 +88,7 @@ export const SkillBar = memo(function SkillBar({
           className={`${btn} ${manual ? on : 'border-neutral-600 bg-neutral-900 text-neutral-300'} lg:ml-auto`}
         >
           <span>
-            <kbd className="mr-1 text-xs text-neutral-400">A</kbd>자동
+            <kbd className="mr-1 text-xs text-neutral-400 pointer-coarse:hidden">A</kbd>자동
           </span>
           <span className="text-xs">{manual ? '직접 이동 중' : '자동 행동 중'}</span>
         </button>

@@ -25,7 +25,7 @@ export function BattleSummaryEntry({ row }: { row: BattleRow }) {
         aria-controls={id}
         disabled={live}
         onClick={() => setOpen((v) => !v)}
-        className="flex min-h-9 w-full items-baseline gap-2 text-left disabled:cursor-default"
+        className="flex min-h-9 pointer-coarse:min-h-11 w-full items-baseline gap-2 text-left disabled:cursor-default"
       >
         <span className="shrink-0 rounded bg-amber-700 px-1.5 text-xs text-white">전투</span>
         <span className="font-semibold">{battleSummaryText(row)}</span>
@@ -39,7 +39,7 @@ export function BattleSummaryEntry({ row }: { row: BattleRow }) {
         <button
           type="button"
           onClick={() => openReplay(row.battleId)}
-          className="mt-0.5 min-h-9 rounded border border-neutral-500 bg-neutral-800 px-2 text-xs hover:bg-neutral-700"
+          className="mt-0.5 min-h-9 pointer-coarse:min-h-11 rounded border border-neutral-500 bg-neutral-800 px-2 text-xs hover:bg-neutral-700"
         >
           다시 보기
         </button>

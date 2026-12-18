@@ -1,4 +1,5 @@
-import type { AiProposals, AiStatus } from '@/domain/ai';
+import type { AbuseReports, AdminWorldState, AuditPage } from '@/domain/admin';
+import type { AiProposals, AiStatus, AiUsageSummary } from '@/domain/ai';
 import type { AssetManifest } from '@/domain/assets';
 import type {
   BattleInputAccepted,
@@ -58,8 +59,6 @@ export interface ApiPort {
   getCodexTable(table: CodexTableId): Promise<CodexTable>;
   /** Read-only AI health (design/15); old servers answer 404 → `ApiError`. */
   getAiStatus(): Promise<AiStatus>;
-  /** Read-only, admin-only (no UI before PHASE 4): the latest proposal decisions, oldest first. */
-  getAiProposals(): Promise<AiProposals>;
   /** Read-only: the character's stored battle records, newest first (design/31). `before` = `next_before` of the previous page. */
   getBattleRecords(
     characterId: number | string,
@@ -99,3 +98,36 @@ export interface RealtimePort {
 }
 
 export type RealtimeFactory = (handlers: RealtimeHandlers) => RealtimePort;
+
+/**
+ * Where the admin token lives for this browser tab (session storage; gone when the tab closes). The
+ * token is a credential: it is only ever sent as the `Authorization` header of admin calls.
+ */
+export interface AdminSessionPort {
+  getToken(): string | null;
+  setToken(token: string): void;
+  clear(): void;
+  /** For `useSyncExternalStore`; returns the unsubscribe function. */
+  subscribe(listener: () => void): () => void;
+}
+
+/**
+ * Operations calls (`/admin`, design/16). Every call carries the session token; a wrong or missing
+ * token throws `ApiError` (401, or 403/404 when the server has admin switched off). The server
+ * decides and records each operation in the audit log; nothing is applied locally.
+ */
+export interface AdminPort {
+  /** Checks `token` without storing it (`ApiError` 401 = wrong token). */
+  verify(token: string): Promise<void>;
+  getWorld(): Promise<AdminWorldState>;
+  pauseWorld(): Promise<AdminWorldState>;
+  resumeWorld(): Promise<AdminWorldState>;
+  /** Cancels a not-yet-confirmed scheduled event or AI proposal; confirmed results stay. */
+  cancelEvent(eventId: number): Promise<void>;
+  getAuditLog(params?: { limit?: number; beforeId?: number }): Promise<AuditPage>;
+  getReports(): Promise<AbuseReports>;
+  /** `GET /api/ai/usage`: this month unless `month` (`YYYY-MM`) is given. */
+  getAiUsage(month?: string): Promise<AiUsageSummary>;
+  /** `GET /api/ai/proposals`: the latest proposal decisions, oldest first. */
+  getAiProposals(): Promise<AiProposals>;
+}

@@ -27,7 +27,7 @@ export function MapLegend(props: Props) {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`min-h-8 rounded-full border bg-neutral-900/90 px-2.5 text-xs ${open ? 'border-amber-300 text-neutral-100' : 'border-neutral-600 text-neutral-300'}`}
+        className={`min-h-8 pointer-coarse:min-h-11 rounded-full border bg-neutral-900/90 px-2.5 text-xs ${open ? 'border-amber-300 text-neutral-100' : 'border-neutral-600 text-neutral-300'}`}
       >
         범례
       </button>
