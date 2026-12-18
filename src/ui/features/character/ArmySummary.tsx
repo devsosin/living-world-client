@@ -1,7 +1,7 @@
 import { shownUnitHp, type Rest } from '@/domain/rest';
 import type { GameSeconds } from '@/domain/types';
 import { UnitRarityBadge } from './UnitRarityBadge';
-import { StatMeter } from './StatMeter';
+import { Meter } from '@/ui/common/Meter';
 import { UnitGrowth } from './UnitGrowth';
 import { UnitActions } from './UnitActions';
 import { UnitJobCard } from './UnitJobCard';
@@ -95,7 +95,7 @@ export function ArmySummary({
                   )}
                 </span>
               </div>
-              <StatMeter
+              <Meter
                 label="HP"
                 meterLabel={`${u.name} HP`}
                 value={shownUnitHp(u, rest, snapshotSeconds, now)}

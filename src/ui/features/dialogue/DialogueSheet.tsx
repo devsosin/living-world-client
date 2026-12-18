@@ -1,3 +1,4 @@
+import { Sheet } from '@/ui/common/Sheet';
 import { StagingMark } from '@/ui/common/StagingMark';
 import { useEffect, useRef } from 'react';
 import { useUiStore } from '@/ui/hooks/useUiStore';
@@ -72,78 +73,71 @@ export function DialogueBody({
       : submit({ action_id: 'dialogue_end', target_id: dialogue.dialogueId });
   const answerable = canAnswer(dialogue, offered);
   return (
-    <>
-      <div aria-hidden className="fixed inset-0 z-20 bg-black/50" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="dialogue-title"
-        onKeyDown={(e) => e.key === 'Escape' && !pending && end()}
-        className="fixed inset-x-0 bottom-0 z-30 flex max-h-[85dvh] flex-col gap-3 overflow-y-auto rounded-t-xl border border-neutral-600 bg-neutral-900 p-4 shadow-xl lg:inset-x-auto lg:bottom-4 lg:left-4 lg:w-[26rem] lg:rounded-xl"
-      >
-        <h2 id="dialogue-title" className="text-base font-semibold">
-          {name}
-        </h2>
-        {band && <p className="-mt-2 text-xs text-neutral-400">{band}</p>}
-        {history.length > 0 && (
-          <ol
-            aria-label="앞선 대화"
-            className="flex max-h-32 flex-col gap-1 overflow-y-auto text-sm text-neutral-400"
-          >
-            {history.map((l, i) => (
-              <li key={i}>{l.line.text}</li>
-            ))}
-          </ol>
-        )}
-        <p aria-live="polite" className="text-sm leading-relaxed">
-          {current.line.text}
-          <StagingMark staging={current.line} />
+    <Sheet
+      title={name}
+      onClose={() => !pending && end()}
+      closeButton={false}
+      backdropDismiss={false}
+    >
+      {band && <p className="-mt-2 text-xs text-neutral-400">{band}</p>}
+      {history.length > 0 && (
+        <ol
+          aria-label="앞선 대화"
+          className="flex max-h-32 flex-col gap-1 overflow-y-auto text-sm text-neutral-400"
+        >
+          {history.map((l, i) => (
+            <li key={i}>{l.line.text}</li>
+          ))}
+        </ol>
+      )}
+      <p aria-live="polite" className="text-sm leading-relaxed">
+        {current.line.text}
+        <StagingMark staging={current.line} />
+      </p>
+      {answerable ? (
+        <ul aria-label="대답" className="flex flex-col gap-2">
+          {current.choices.map((c, i) => (
+            <li key={c.choice_id}>
+              <button
+                ref={i === 0 ? firstRef : undefined}
+                type="button"
+                disabled={pending}
+                onClick={() =>
+                  submit({
+                    action_id: 'dialogue_choose',
+                    target_id: dialogue.dialogueId,
+                    choice_id: c.choice_id,
+                  })
+                }
+                className={`${btn} w-full`}
+              >
+                {c.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {(dialogue.finished || offered.includes('dialogue_end')) && (
+        <button
+          ref={answerable ? undefined : firstRef}
+          type="button"
+          disabled={pending}
+          onClick={end}
+          className={`${btn} ${answerable ? 'text-neutral-300' : 'border-amber-300/70 font-semibold'}`}
+        >
+          {answerable ? '대화 끝내기' : '닫기'}
+        </button>
+      )}
+      {pending && (
+        <p role="status" className="text-sm text-neutral-400">
+          서버 확인을 기다리는 중…
         </p>
-        {answerable ? (
-          <ul aria-label="대답" className="flex flex-col gap-2">
-            {current.choices.map((c, i) => (
-              <li key={c.choice_id}>
-                <button
-                  ref={i === 0 ? firstRef : undefined}
-                  type="button"
-                  disabled={pending}
-                  onClick={() =>
-                    submit({
-                      action_id: 'dialogue_choose',
-                      target_id: dialogue.dialogueId,
-                      choice_id: c.choice_id,
-                    })
-                  }
-                  className={`${btn} w-full`}
-                >
-                  {c.label}
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        {(dialogue.finished || offered.includes('dialogue_end')) && (
-          <button
-            ref={answerable ? undefined : firstRef}
-            type="button"
-            disabled={pending}
-            onClick={end}
-            className={`${btn} ${answerable ? 'text-neutral-300' : 'border-amber-300/70 font-semibold'}`}
-          >
-            {answerable ? '대화 끝내기' : '닫기'}
-          </button>
-        )}
-        {pending && (
-          <p role="status" className="text-sm text-neutral-400">
-            서버 확인을 기다리는 중…
-          </p>
-        )}
-        {rejection && (
-          <p role="alert" className="text-sm text-red-400">
-            {rejection}
-          </p>
-        )}
-      </div>
-    </>
+      )}
+      {rejection && (
+        <p role="alert" className="text-sm text-red-400">
+          {rejection}
+        </p>
+      )}
+    </Sheet>
   );
 }
