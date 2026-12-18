@@ -1,5 +1,5 @@
 import type { ActionId } from './actions';
-import type { DialogueLine, NpcHere, OpenDialogue } from './dialogue';
+import { bandPhrase, type DialogueLine, type NpcHere, type OpenDialogue } from './dialogue';
 import type { WorldEvent } from './events';
 
 /** The conversation on screen: every line so far and the newest one (the only one with choices). */
@@ -103,6 +103,14 @@ function fromSnapshot(
 /** Name to show for the speaker; an NPC that left the snapshot falls back to a plain word. */
 export function speakerName(npcId: string, npcs: readonly NpcHere[] | undefined): string {
   return npcs?.find((n) => n.npc_id === npcId)?.name ?? '상대';
+}
+
+/** Coarse phrase of how the speaker treats the character: the line's tone, else the snapshot band. Never a number. */
+export function speakerBand(
+  d: ActiveDialogue,
+  npcs: readonly NpcHere[] | undefined,
+): string | undefined {
+  return bandPhrase(d.current.tone ?? npcs?.find((n) => n.npc_id === d.npcId)?.bond);
 }
 
 /** Choices are drawn only while the server accepts an answer; `ends` lines have none to pick. */

@@ -4,8 +4,6 @@ import { mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
 import { battleStore } from '@/state/battleStore';
 import { createWrapper } from '@/test/queryWrapper';
-import userEvent from '@testing-library/user-event';
-import { CANCEL_CONFIRM_MS } from '@/ui/common/CancelMoveButton';
 import { WorldMap } from '@/ui/features/map/WorldMap';
 
 /** jsdom has no layout: an identity screen matrix makes client coordinates = map coordinates. */
@@ -24,7 +22,7 @@ const tap = async (x: number, y: number) => {
   const map = await screen.findByRole('group', { name: '월드 지도' });
   fireEvent.click(map, { clientX: x, clientY: y });
 };
-const confirmButton = () => screen.findByRole('button', { name: '여기로 이동' });
+const confirmButton = () => screen.findByRole('button', { name: '이동' });
 
 describe('map move flow: select → preview → confirm', () => {
   it('shows a preview with time and distance, and sends nothing until confirmed', async () => {
@@ -86,7 +84,7 @@ describe('map move flow: select → preview → confirm', () => {
     await tap(60, 50);
     expect(await screen.findByRole('alert')).toHaveTextContent('그곳에는 갈 수 없습니다.');
     expect(screen.getByTestId('target')).toHaveAttribute('data-status', 'blocked');
-    expect(screen.getByRole('button', { name: '여기로 이동' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '이동' })).toBeDisabled();
     expect(screen.queryByTestId('trail-preview')).toBeNull();
   });
 
@@ -95,7 +93,7 @@ describe('map move flow: select → preview → confirm', () => {
     const node = await screen.findByRole('button', { name: /북쪽 숲, 탐험 지역/ });
     fireEvent.keyDown(node, { key: 'Enter' }); // keyboard works too
     expect(await screen.findByText(/북쪽 숲 · /)).toBeInTheDocument();
-    const confirm = screen.getByRole('button', { name: '여기로 이동' });
+    const confirm = screen.getByRole('button', { name: '이동' });
     await waitFor(() => expect(confirm).toBeEnabled());
     expect(node).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(confirm);
@@ -110,7 +108,7 @@ describe('map move flow: select → preview → confirm', () => {
     const node = await screen.findByRole('button', { name: /회색 협곡, 분쟁 지역/ });
     fireEvent.click(node);
     expect(await screen.findByText(/\(32, 55\)/)).toBeInTheDocument();
-    const confirm = screen.getByRole('button', { name: '여기로 이동' });
+    const confirm = screen.getByRole('button', { name: '이동' });
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     await waitFor(() => expect(mockWorld.snapshot().movement).not.toBeNull());
@@ -136,7 +134,7 @@ describe('map move flow: select → preview → confirm', () => {
     expect(popup.parentElement).toBe(
       screen.getByRole('group', { name: '월드 지도' }).parentElement,
     );
-    expect(within(popup).getByRole('button', { name: '여기로 이동' })).toBeInTheDocument();
+    expect(within(popup).getByRole('button', { name: '이동' })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByTestId('move-popup')).toBeNull();
   });
@@ -182,7 +180,7 @@ describe('map move flow: select → preview → confirm', () => {
   });
 });
 
-describe('cancel move on the map (CLT-119)', () => {
+describe('cancel move on the map (CLT-119, CLT-360)', () => {
   const startMove = () =>
     mockWorld.submit({
       action_id: 'move_to_location',
@@ -191,41 +189,35 @@ describe('cancel move on the map (CLT-119)', () => {
       idempotency_key: `cm-${Math.random()}`,
     });
 
-  it('is absent while standing, and needs a second tap while moving', async () => {
-    const user = userEvent.setup();
+  it('is absent while standing; one tap on the destination marker cancels while moving', async () => {
     const { queryClient } = renderMap();
     await svg();
     await tap(36, 74);
     await confirmButton();
-    expect(screen.queryByRole('button', { name: '이동 취소' })).toBeNull();
+    expect(screen.queryByTestId('cancel-move-marker')).toBeNull();
     startMove();
     await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
     await tap(40, 70);
     expect(await confirmButton()).toBeInTheDocument();
-    await user.click(await screen.findByRole('button', { name: '이동 취소' }));
-    expect(mockWorld.snapshot().movement).not.toBeNull();
-    await user.click(await screen.findByRole('button', { name: '정말 취소?' }));
+    // The popup itself carries no cancel any more.
+    expect(within(screen.getByTestId('move-popup')).queryByText('이동 취소')).toBeNull();
+    fireEvent.click(await screen.findByTestId('cancel-move-marker'));
     await waitFor(() => expect(mockWorld.snapshot().movement).toBeNull());
-    await waitFor(() => expect(screen.queryByRole('button', { name: '이동 취소' })).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('cancel-move-marker')).toBeNull());
   });
 
-  it('the armed cancel reverts after 3 s without a second tap', async () => {
-    const user = userEvent.setup();
-    const { queryClient } = renderMap();
-    await svg();
-    startMove();
-    await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
-    await tap(40, 70);
-    await user.click(await screen.findByRole('button', { name: '이동 취소' }));
-    await screen.findByRole('button', { name: '정말 취소?' });
-    await waitFor(
-      () => expect(screen.getByRole('button', { name: '이동 취소' })).toBeInTheDocument(),
-      {
-        timeout: CANCEL_CONFIRM_MS + 1500,
-      },
-    );
-    expect(mockWorld.snapshot().movement).not.toBeNull();
-  }, 10_000);
+  it('the popup has only 이동 and 닫기; the travel mode sits under the map', async () => {
+    renderMap();
+    await tap(36, 74);
+    const popup = await screen.findByTestId('move-popup');
+    expect(
+      within(popup)
+        .getAllByRole('button')
+        .map((b) => b.textContent),
+    ).toEqual(['이동', '닫기']);
+    expect(within(popup).queryByRole('group', { name: '이동 수단' })).toBeNull();
+    expect(screen.getByRole('group', { name: '이동 수단' })).toBeInTheDocument();
+  });
 });
 
 describe('move popup dismissal', () => {

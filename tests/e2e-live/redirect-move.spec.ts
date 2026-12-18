@@ -38,7 +38,7 @@ test('a second map click while moving re-routes from the current position, no mo
     const p = await mapPointToClient(page, x, y);
     await page.mouse.click(p.x, p.y);
     await expect(page.getByRole('status').filter({ hasText: /km/ })).toBeVisible();
-    const confirm = page.getByRole('button', { name: '여기로 이동' });
+    const confirm = page.getByRole('button', { name: '이동' });
     await expect(confirm).toBeEnabled();
     return confirm;
   };
@@ -90,9 +90,7 @@ test('a second map click while moving re-routes from the current position, no mo
 
   // leave the shared world idle
   await openTab(page, '지도');
-  const cancel = page.getByRole('button', { name: '이동 취소' });
-  await cancel.click();
-  await page.getByRole('button', { name: '정말 취소?' }).click();
+  await page.getByTestId('cancel-move-marker').click();
   await expect.poll(movement, { timeout: 20_000 }).toBeNull();
   await context.close();
 });

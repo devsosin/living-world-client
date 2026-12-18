@@ -60,14 +60,14 @@ describe('place card and move cancel (CLT-99)', () => {
     expect(within(card).getByRole('heading')).toBeInTheDocument();
   });
 
-  it('is gone while moving, and the status bar no longer has a cancel (CLT-119)', async () => {
+  it('is gone while moving, and the status bar offers a one-tap cancel (CLT-360)', async () => {
     const { queryClient } = setup();
     await screen.findByRole('region', { name: '장소' });
     startMove();
     await act(() => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }));
     await waitFor(() => expect(screen.queryByRole('region', { name: '장소' })).toBeNull());
     const bar = screen.getByRole('banner', { name: '상태 바' });
-    expect(within(bar).queryByRole('button', { name: '이동 취소' })).toBeNull();
+    expect(within(bar).getByRole('button', { name: '이동 취소' })).toBeInTheDocument();
   });
 });
 

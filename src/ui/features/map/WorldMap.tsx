@@ -9,7 +9,7 @@ import { MoveModeToggle } from '@/ui/common/MoveModeToggle';
 import { LayerToggles } from './LayerToggles';
 import { MapLegend } from './MapLegend';
 import { MapSvg } from './MapSvg';
-import { MoveHint, MovePopup } from './MovePanel';
+import { MoveHint, MoveOptions, MovePopup } from './MovePanel';
 import { NodeInfo } from './NodeInfo';
 import { buildMapView } from './mapView';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
@@ -127,18 +127,13 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
             ) : undefined
           }
           popupAnchor={flow.enabled ? flow.target : null}
-          popup={(placement) => (
-            <MovePopup
-              flow={flow}
-              placement={placement}
-              canCancel={snapshot.available_actions.includes('cancel_move')}
-              onCancel={() => cancel.submit({ action_id: 'cancel_move' }, flow.clear)}
-              cancelDisabled={cancel.pending || flow.sending}
-              cancelError={cancel.rejection}
-            >
-              {selected && <NodeInfo map={map} selected={selected} />}
-            </MovePopup>
-          )}
+          onCancelMove={
+            snapshot.available_actions.includes('cancel_move')
+              ? () => cancel.submit({ action_id: 'cancel_move' }, flow.clear)
+              : undefined
+          }
+          cancelDisabled={cancel.pending || flow.sending}
+          popup={(placement) => <MovePopup flow={flow} placement={placement} />}
           onSelectNode={(id) => {
             setSelected(id);
             if (flow.enabled) flow.selectNode(id);
@@ -150,6 +145,13 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
           onSelectIncident={showIncident}
         />
       </div>
+      {cancel.rejection && (
+        <p role="alert" className="text-xs text-rose-300">
+          {cancel.rejection}
+        </p>
+      )}
+      <MoveOptions flow={flow} />
+      {selected && <NodeInfo map={map} selected={selected} />}
       <MoveHint flow={flow} />
     </>
   );

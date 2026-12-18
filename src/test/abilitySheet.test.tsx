@@ -82,7 +82,7 @@ describe('ability sheet (CLT-153, design/33)', () => {
     expect(within(panel).getByText('한 번 올린 스탯은 되돌릴 수 없습니다.')).toBeInTheDocument();
     expect(within(panel).getByLabelText('이 배분의 효과')).toHaveTextContent('공격 16 → 17 (+1)');
     expect(mockWorld.snapshot().character.unspent_points).toBe(3);
-    await user.click(within(panel).getByRole('button', { name: '힘 +1 확정' }));
+    await user.click(within(panel).getByRole('button', { name: '확인' }));
     await waitFor(() => expect(screen.getByLabelText('남은 스탯 포인트 2개')).toBeInTheDocument());
     expect(row('힘')).toHaveTextContent('13');
     expect(screen.queryByRole('group', { name: '힘 배분' })).toBeNull();
@@ -99,12 +99,34 @@ describe('ability sheet (CLT-153, design/33)', () => {
       within(panel)
         .getAllByRole('button')
         .map((b) => b.textContent),
-    ).toEqual(['체력 +1 확정', '취소']);
+    ).toEqual(['확인', '취소']);
     expect(within(panel).queryByRole('spinbutton')).toBeNull();
     expect(within(panel).getByLabelText('이 배분의 효과')).toHaveTextContent('최대 HP');
-    await user.click(within(panel).getByRole('button', { name: '체력 +1 확정' }));
+    await user.click(within(panel).getByRole('button', { name: '확인' }));
     await screen.findByLabelText('남은 스탯 포인트 102개');
     expect(row('체력')).toHaveTextContent('86');
+  });
+
+  it('shows the four stats in one row, disabled without points, and Esc closes the popup', async () => {
+    const user = userEvent.setup();
+    const { refetch } = mount();
+    await screen.findByRole('list', { name: '스탯' });
+    expect(screen.getByRole('list', { name: '스탯' })).toHaveClass('grid-cols-4');
+    await user.click(screen.getByRole('button', { name: '힘 올리기' }));
+    expect(screen.getByRole('group', { name: '힘 배분' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('group', { name: '힘 배분' })).toBeNull();
+    for (let i = 0; i < 3; i += 1) {
+      mockWorld.submit({
+        action_id: 'allocate_stat',
+        target_id: 'str',
+        expected_state_version: mockWorld.snapshot().state_version,
+        idempotency_key: `zero-${i}`,
+      });
+    }
+    await refetch();
+    await waitFor(() => expect(screen.getByRole('button', { name: '힘 올리기' })).toBeDisabled());
+    expect(screen.getByLabelText('남은 스탯 포인트 0개')).toBeInTheDocument();
   });
 
   it('disables allocation in battle and says why', async () => {
@@ -121,7 +143,7 @@ describe('ability sheet (CLT-153, design/33)', () => {
     await user.click(screen.getByRole('button', { name: '민첩 올리기' }));
     // The server's state moved on (battle) between the snapshot and the confirm.
     mockWorld['ctx'].state.encounter = { kind: 'monster' } as never;
-    await user.click(screen.getByRole('button', { name: '민첩 +1 확정' }));
+    await user.click(screen.getByRole('button', { name: '확인' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('전투 중');
   });
 
@@ -158,7 +180,7 @@ describe('ability sheet (CLT-153, design/33)', () => {
     await user.click(screen.getByRole('button', { name: '힘 올리기' }));
     const panel = screen.getByRole('group', { name: '힘 배분' });
     expect(await within(panel).findByRole('alert')).toHaveTextContent('효과를 불러오지 못했습니다');
-    expect(within(panel).getByRole('button', { name: '힘 +1 확정' })).toBeEnabled();
+    expect(within(panel).getByRole('button', { name: '확인' })).toBeEnabled();
   });
 
   it('the notice counts the points once for a jump of many levels and opens the sheet', async () => {

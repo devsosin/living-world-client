@@ -161,7 +161,7 @@ describe('continue after battle toggle and resumed log (CLT-35)', () => {
 
   const pickNorthForest = async () => {
     fireEvent.click(await screen.findByRole('button', { name: /북쪽 숲, 탐험 지역/ }));
-    const confirm = await screen.findByRole('button', { name: '여기로 이동' });
+    const confirm = await screen.findByRole('button', { name: '이동' });
     await waitFor(() => expect(confirm).toBeEnabled());
     return confirm;
   };
