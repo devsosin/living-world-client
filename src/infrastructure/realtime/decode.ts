@@ -82,6 +82,7 @@ const EVENT_KINDS = new Set([
   'stat_allocated',
   'stat_trained',
   'training_progress',
+  'training_hint',
   'passive_level_up',
   'unit_stat_allocated',
   'unit_promoted',

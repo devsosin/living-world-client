@@ -21,7 +21,9 @@ describe('server stats contract fixtures', () => {
     const c = decodeSnapshot(body).character;
     expect(c.base_stats?.map((s) => s.id)).toEqual(['str', 'vit', 'agi', 'int']);
     for (const s of c.base_stats ?? []) {
-      expect(s.total).toBe(s.base + s.growth + s.allocated + s.trained);
+      // `total` also holds training and hidden 단련; the difference is not a line anywhere.
+      expect(s.total).toBeGreaterThanOrEqual(s.base + s.growth + s.allocated);
+      expect(s).not.toHaveProperty('trained');
     }
     expect(c.unspent_points).toBe(3);
     expect(c.attributes).toHaveLength(6);

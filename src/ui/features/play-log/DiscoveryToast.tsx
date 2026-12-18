@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { changeLines } from '@/domain/statView';
 import { skillEventText } from '@/domain/skillFeedback';
 import type { EventKind, WorldEvent } from '@/domain/events';
 import { useEventLog } from '@/ui/hooks/useEventLog';
@@ -9,6 +10,10 @@ const TOAST_KINDS: readonly EventKind[] = [
   'skill_seen',
   'skill_mastery_up',
   'weapon_proficiency_up',
+  // Training (design/29, design/35): a stat went up, a 단련 tier, a hidden-score phrase. Numbers stay on the server.
+  'stat_trained',
+  'passive_level_up',
+  'training_hint',
 ];
 
 /** Seconds a toast stays up. */
@@ -39,7 +44,16 @@ export function DiscoveryToast() {
       role="status"
       className="pointer-events-auto absolute top-2 right-2 left-2 z-10 flex items-start justify-between gap-2 rounded border border-amber-300 bg-neutral-900 px-3 py-2 text-sm shadow-lg lg:left-auto lg:max-w-sm"
     >
-      <span>{skillEventText(latest, data?.catalog?.skills) ?? latest.text}</span>
+      <span className="min-w-0 break-words">
+        {skillEventText(latest, data?.catalog?.skills) ?? latest.text}
+        {latest.kind === 'stat_trained' && (
+          <ul aria-label="바뀐 능력치" className="text-xs text-neutral-300 tabular-nums">
+            {changeLines(latest.payload.changes).map((l) => (
+              <li key={l.id}>{l.text}</li>
+            ))}
+          </ul>
+        )}
+      </span>
       <button
         type="button"
         aria-label="알림 닫기"
