@@ -6,6 +6,7 @@ import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { EquipmentSlots } from './bag/EquipmentSlots';
 import { ItemDetail } from './bag/ItemDetail';
+import { QuestList } from './QuestList';
 import type { EquipSlot } from '@/domain/items';
 
 /** Combat stats the server sends today; HP/MP are the meters above the tabs. */
@@ -57,6 +58,7 @@ export function StatusSheet() {
           onClose={() => setSlot(null)}
         />
       )}
+      <QuestList quests={data.quests} npcs={data.npcs_here} />
       {!shown && rejection && (
         <p role="alert" className="text-sm text-red-300">
           {rejection}

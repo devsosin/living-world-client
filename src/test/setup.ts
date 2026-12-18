@@ -1,11 +1,19 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll } from 'vitest';
 import { mockAdmin } from '@/infrastructure/mocks/admin';
 import { mockBattles, mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
 import { battleStore } from '@/state/battleStore';
 import { uiStore } from '@/state/uiStore';
+
+/**
+ * `findBy*`/`waitFor` give up after 1 s by default. Idle, the slowest first render takes ~0.2 s, but the full run
+ * starts one jsdom worker per core and a busy host (other containers, parallel tasks) slows it 5x or more, so a
+ * correct test timed out on a different file each run (CLT-356). The ceiling only matters when something is
+ * really missing; passing tests do not wait longer.
+ */
+configure({ asyncUtilTimeout: 5000 });
 
 /**
  * Requests still in flight when a test ends (a refetch the test did not wait for) used to be answered after

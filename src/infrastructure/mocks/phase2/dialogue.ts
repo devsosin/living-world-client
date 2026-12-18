@@ -204,6 +204,31 @@ export function talkNpc(ctx: Ctx, npcId: string | undefined): MockResponse {
   return accept(state, null, 0);
 }
 
+/** The captain's errand is a part-time job (design/35 §3): repeatable, at most 3 a day, taken once at a time. */
+const PART_TIME_LIMIT = 3;
+
+function acceptErrand(state: WorldState, npcId: string): void {
+  if (state.p2.quests.some((q) => q.quest_id === 'rat_cull')) return;
+  const quest = {
+    quest_id: 'rat_cull',
+    title: '성문 밖 쥐잡이',
+    npc_id: npcId,
+    progress: 0,
+    goal: 2,
+    repeatable: true,
+    daily_limit: PART_TIME_LIMIT,
+    done_today: 0,
+  };
+  state.p2.quests.push(quest);
+  confirm(
+    state,
+    {
+      kind: 'quest_accepted',
+      payload: { quest_id: quest.quest_id, title: quest.title, npc_id: npcId, goal: quest.goal },
+    },
+    `의뢰를 맡았다: ${quest.title}`,
+  );
+}
 export function dialogueChoose(
   ctx: Ctx,
   dialogueId: string | undefined,
@@ -222,6 +247,7 @@ export function dialogueChoose(
     say(state, d, 'chosen', false);
     return accept(state, null, 0);
   }
+  if (choiceId === 'request_accept') acceptErrand(state, d.npcId);
   const next = view(state, d, d.node).choices.find((c) => c.id === choiceId)?.next;
   if (next) say(state, d, next, false);
   else close(state, d, 'completed');
