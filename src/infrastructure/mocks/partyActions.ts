@@ -1,14 +1,22 @@
 import type { ActionId } from '@/domain/actions';
 import { placePlayer } from '@/domain/mapPosition';
-import { PARTY_MAX_MEMBERS, type Party, type PartyInvite, type PartyMember } from '@/domain/party';
-import { freePlaces } from '@/domain/partyView';
+import {
+  PARTY_MAX_MEMBERS,
+  type Party,
+  type PartyInvite,
+  type PartyMember,
+  type PartyPlayer,
+} from '@/domain/party';
 import type { EntityId } from '@/domain/types';
 import type { MockResponse } from './idempotency';
 import { MOCK_MAP } from './seed';
 import { accept, confirm, reject, type Ctx, type WorldState } from './worldState';
 
-/** Real-time invite lifetime (design/12 D-186). */
+/** Real-time invite lifetime (design/12 D-186; server `INVITE_TTL_MS`). */
 export const INVITE_TTL_MS = 60_000;
+
+/** The server's party tick: an expired invite is removed (and `party_invite_ended` sent) up to this much later. */
+export const PARTY_TICK_MS = 5_000;
 
 /** The other players of the mock world: they answer through the dev shortcuts below, not on their own. */
 export const MOCK_PLAYERS: readonly { id: EntityId; name: string }[] = [
@@ -18,13 +26,28 @@ export const MOCK_PLAYERS: readonly { id: EntityId; name: string }[] = [
   { id: 204, name: '민재' },
 ];
 
-type MockMember = PartyMember;
+/** A member plus what the server would send in `snapshot.players` (vitals, point). */
+export interface MockMember extends PartyMember {
+  pos: { x: number; y: number };
+  hp: number;
+  max_hp: number;
+  mp: number;
+  max_mp: number;
+}
 
-/** Mock party book of this character's view: its party, the invites it sent and the ones it got. */
+/** A received invite plus the party it belongs to (the server keeps that, the wire does not send it). */
+export interface MockInvite extends PartyInvite {
+  party_id: number;
+}
+
+/**
+ * Mock party book of this character's view: its party, the invites it sent (the server does not
+ * list them to the leader; the mock keeps them to answer `PARTY_FULL`) and the ones it got.
+ */
 export interface MockParty {
   party: { id: number; leader: EntityId; members: MockMember[] } | null;
   sent: { invite_id: number; to: EntityId; expires_at_ms: number }[];
-  received: PartyInvite[];
+  received: MockInvite[];
   lastId: number;
 }
 
@@ -32,11 +55,10 @@ export function createParty(): MockParty {
   return { party: null, sent: [], received: [], lastId: 0 };
 }
 
-const playerName = (id: EntityId) => MOCK_PLAYERS.find((p) => p.id === id)?.name ?? `#${id}`;
 const playerNamed = (name: string | undefined) => MOCK_PLAYERS.find((p) => p.name === name);
 
 function newMember(id: EntityId, name: string, pos: { x: number; y: number }): MockMember {
-  return { character_ref: id, name, online: true, pos, hp_ratio: 1, mp_ratio: 1, ready: false };
+  return { character_ref: id, name, online: true, pos, hp: 100, max_hp: 100, mp: 30, max_mp: 30 };
 }
 
 /** The snapshot's `party` as this character sees it. */
@@ -51,21 +73,36 @@ export function partyView(state: WorldState): Party | null {
       character_ref: m.character_ref,
       name: m.name,
       online: m.online,
-      pos: m.pos,
-      hp_ratio: m.hp_ratio,
-      mp_ratio: m.mp_ratio,
-      ready: m.ready,
-    })),
-    pending_invites: book.sent.map((i) => ({
-      invite_id: i.invite_id,
-      to_name: playerName(i.to),
-      expires_at_ms: i.expires_at_ms,
     })),
   };
 }
 
+/** The snapshot's `players`: the other party members, exact (`visibility: 'party'`). */
+export function playersView(state: WorldState): PartyPlayer[] {
+  const members = state.party.party?.members ?? [];
+  return members
+    .filter((m) => m.character_ref !== state.character.id)
+    .map((m) => ({
+      visibility: 'party',
+      id: m.character_ref,
+      name: m.name,
+      job: 'adventurer',
+      point: { ...m.pos },
+      hp: m.hp,
+      max_hp: m.max_hp,
+      mp: m.mp,
+      max_mp: m.max_mp,
+      online: m.online,
+    }));
+}
+
 export function receivedView(state: WorldState): PartyInvite[] {
-  return structuredClone(state.party.received);
+  return state.party.received.map(({ invite_id, from, from_name, expires_at_ms }) => ({
+    invite_id,
+    from,
+    from_name,
+    expires_at_ms,
+  }));
 }
 
 /** Actions the server would list now (`available_actions`). */
@@ -76,21 +113,25 @@ export function partyActions(state: WorldState): ActionId[] {
       ? ['party_create', 'party_accept', 'party_decline']
       : ['party_create'];
   }
-  const view = partyView(state);
-  const mine = party.leader === state.character.id;
+  // The server lists these to the leader without looking at free places or member count.
   const actions: ActionId[] = ['party_leave'];
-  if (mine && view && freePlaces(view) > 0) actions.push('party_invite');
-  if (mine && party.members.length > 1) actions.push('party_kick', 'party_transfer');
+  if (party.leader === state.character.id) {
+    actions.push('party_invite', 'party_disband', 'party_kick', 'party_transfer');
+  }
   return actions;
 }
 
 const updated = (state: WorldState, text: string) =>
   confirm(state, { kind: 'party_updated', payload: { party: partyView(state) } }, text);
 
-/** Drops what ran out by `nowMs` (real time): invites after 60 s, members offline for 30 min / a leader offline for 120 s. */
+/**
+ * Drops what ran out by `nowMs` (real time). Like the server's 5 s tick, an invite lingers
+ * (answering it is `INVITE_EXPIRED`) until the tick removes it and tells the invitee. Not mocked:
+ * members offline for 30 min / a leader offline for 120 s.
+ */
 export function settleParty(state: WorldState, nowMs: number): void {
   const book = state.party;
-  for (const inv of book.received.filter((i) => i.expires_at_ms <= nowMs)) {
+  for (const inv of book.received.filter((i) => i.expires_at_ms + PARTY_TICK_MS <= nowMs)) {
     book.received = book.received.filter((i) => i !== inv);
     confirm(
       state,
@@ -98,16 +139,22 @@ export function settleParty(state: WorldState, nowMs: number): void {
       `${inv.from_name}의 파티 초대가 만료되었다.`,
     );
   }
-  const lapsed = book.sent.filter((i) => i.expires_at_ms <= nowMs);
-  if (lapsed.length > 0) {
-    book.sent = book.sent.filter((i) => !lapsed.includes(i));
-    updated(state, `${lapsed.map((i) => playerName(i.to)).join(', ')}에게 보낸 초대가 만료되었다.`);
-  }
+  // The server tells only the invitee when an invite lapses; the leader's view does not change.
+  book.sent = book.sent.filter((i) => i.expires_at_ms + PARTY_TICK_MS > nowMs);
 }
+
+const live = <T extends { expires_at_ms: number }>(list: T[], nowMs: number) =>
+  list.filter((i) => i.expires_at_ms > nowMs);
 
 export function createPartyAction(ctx: Ctx): MockResponse {
   const { state } = ctx;
   if (state.party.party) return reject(state, 'ALREADY_IN_PARTY', '이미 파티에 속해 있습니다.');
+  makeParty(state);
+  updated(state, `${state.character.name}이(가) 파티를 만들었다.`);
+  return accept(state, null, 0);
+}
+
+function makeParty(state: WorldState): void {
   const me = state.character;
   state.party.lastId += 1;
   state.party.party = {
@@ -115,34 +162,43 @@ export function createPartyAction(ctx: Ctx): MockResponse {
     leader: me.id,
     members: [newMember(me.id, me.name, positionOf(state))],
   };
-  updated(state, `${me.name}이(가) 파티를 만들었다.`);
-  return accept(state, null, 0);
 }
 
-export function invite(ctx: Ctx, nowMs: number, name: string | undefined): MockResponse {
+/** `target` is a character name or a character id (the server accepts both). */
+export function invite(ctx: Ctx, nowMs: number, target: string | undefined): MockResponse {
   const { state } = ctx;
+  const raw = target?.trim();
+  const other = MOCK_PLAYERS.find((p) => p.name === raw || String(p.id) === raw);
+  if (!other) return reject(state, 'TARGET_NOT_FOUND', '그런 이름의 모험가를 찾지 못했습니다.');
+  // The server creates the party first when there is none, and undoes that when the invite fails.
+  const created = !state.party.party;
+  if (created) makeParty(state);
   const { party } = state.party;
-  const view = partyView(state);
-  if (!party || !view) return reject(state, 'INVALID_ACTION', '먼저 파티를 만드세요.');
+  const fail = (code: Parameters<typeof reject>[1], message: string) => {
+    if (created) state.party.party = null;
+    return reject(state, code, message);
+  };
+  if (!party) return fail('INVALID_ACTION', '먼저 파티를 만드세요.');
   if (party.leader !== state.character.id) {
-    return reject(state, 'NOT_PARTY_LEADER', '파티장만 초대할 수 있습니다.');
+    return fail('NOT_PARTY_LEADER', '파티장만 초대할 수 있습니다.');
   }
-  const target = playerNamed(name?.trim());
-  if (!target) return reject(state, 'TARGET_NOT_FOUND', '그런 이름의 모험가를 찾지 못했습니다.');
-  if (freePlaces(view) === 0) return reject(state, 'PARTY_FULL', '파티에 자리가 없습니다.');
-  if (party.members.some((m) => m.character_ref === target.id)) {
-    return reject(state, 'ALREADY_IN_PARTY', `${target.name}은(는) 이미 파티원입니다.`);
+  if (party.members.some((m) => m.character_ref === other.id)) {
+    return fail('ALREADY_IN_PARTY', `${other.name}은(는) 이미 파티원입니다.`);
   }
-  if (state.party.sent.some((i) => i.to === target.id)) {
-    return reject(state, 'INVALID_ACTION', `${target.name}에게 이미 초대를 보냈습니다.`);
+  const sent = live(state.party.sent, nowMs);
+  if (sent.some((i) => i.to === other.id)) {
+    return fail('INVALID_ACTION', `${other.name}에게 이미 초대를 보냈습니다.`);
+  }
+  if (party.members.length + sent.length >= PARTY_MAX_MEMBERS) {
+    return fail('PARTY_FULL', '파티에 자리가 없습니다.');
   }
   state.party.lastId += 1;
   state.party.sent.push({
     invite_id: state.party.lastId,
-    to: target.id,
+    to: other.id,
     expires_at_ms: nowMs + INVITE_TTL_MS,
   });
-  updated(state, `${target.name}에게 파티 초대를 보냈다.`);
+  updated(state, `${created ? '파티를 만들고 ' : ''}${other.name}에게 파티 초대를 보냈다.`);
   return accept(state, null, 0);
 }
 
@@ -150,36 +206,39 @@ export function acceptInvite(ctx: Ctx, nowMs: number, id: string | undefined): M
   const { state } = ctx;
   const book = state.party;
   const inv = book.received.find((i) => String(i.invite_id) === id);
-  if (!inv) return reject(state, 'INVITE_EXPIRED', '초대가 만료되었거나 취소되었습니다.');
+  // Not mine / unknown / already removed by the tick: one answer, so no one can probe other invites.
+  if (!inv) return reject(state, 'INVALID_ACTION', '그런 초대가 없습니다.');
+  if (inv.expires_at_ms <= nowMs) return reject(state, 'INVITE_EXPIRED', '초대가 만료되었습니다.');
   if (book.party) return reject(state, 'ALREADY_IN_PARTY', '이미 파티에 속해 있습니다.');
-  if (inv.expires_at_ms <= nowMs) {
-    settleParty(state, nowMs);
-    return reject(state, 'INVITE_EXPIRED', '초대가 만료되었습니다.');
-  }
-  const host = playerNamed(inv.from_name);
+  const host = MOCK_PLAYERS.find((p) => p.id === inv.from);
   const me = state.character;
+  const others = book.received.filter((i) => i !== inv);
   book.received = [];
   book.party = {
     id: inv.party_id,
-    leader: host?.id ?? 0,
+    leader: inv.from,
     members: [
-      newMember(host?.id ?? 0, inv.from_name, { x: 52, y: 48 }),
+      newMember(inv.from, host?.name ?? inv.from_name, { x: 52, y: 48 }),
       newMember(me.id, me.name, positionOf(state)),
     ],
   };
-  confirm(
-    state,
-    { kind: 'party_invite_ended', payload: { invite_id: inv.invite_id, reason: 'accepted' } },
-    `${inv.from_name}의 파티에 들어갔다.`,
-  );
-  updated(state, `${me.name}이(가) 파티에 들어왔다.`);
+  // The accepted invite just disappears from the snapshot; the person's other invites end `cancelled`.
+  for (const other of others) {
+    confirm(
+      state,
+      { kind: 'party_invite_ended', payload: { invite_id: other.invite_id, reason: 'cancelled' } },
+      `${other.from_name}의 파티 초대가 취소되었다.`,
+    );
+  }
+  updated(state, `${me.name}이(가) ${inv.from_name}의 파티에 들어왔다.`);
   return accept(state, null, 0);
 }
 
-export function declineInvite(ctx: Ctx, id: string | undefined): MockResponse {
+export function declineInvite(ctx: Ctx, nowMs: number, id: string | undefined): MockResponse {
   const { state } = ctx;
   const inv = state.party.received.find((i) => String(i.invite_id) === id);
-  if (!inv) return reject(state, 'INVITE_EXPIRED', '초대가 만료되었거나 취소되었습니다.');
+  if (!inv) return reject(state, 'INVALID_ACTION', '그런 초대가 없습니다.');
+  if (inv.expires_at_ms <= nowMs) return reject(state, 'INVITE_EXPIRED', '초대가 만료되었습니다.');
   state.party.received = state.party.received.filter((i) => i !== inv);
   confirm(
     state,
@@ -206,6 +265,17 @@ export function leave(ctx: Ctx): MockResponse {
   return accept(state, null, 0);
 }
 
+/** The leader dissolves the party (and its open invites). */
+export function disband(ctx: Ctx): MockResponse {
+  const { state } = ctx;
+  const denied = leaderOnly(state);
+  if (denied) return denied;
+  state.party.party = null;
+  state.party.sent = [];
+  confirm(state, { kind: 'party_updated', payload: { party: null } }, '파티가 해산되었다.');
+  return accept(state, null, 0);
+}
+
 function leaderOnly(state: WorldState): MockResponse | null {
   const { party } = state.party;
   if (!party) return reject(state, 'INVALID_ACTION', '파티에 속해 있지 않습니다.');
@@ -214,18 +284,24 @@ function leaderOnly(state: WorldState): MockResponse | null {
     : reject(state, 'NOT_PARTY_LEADER', '파티장만 할 수 있습니다.');
 }
 
-function memberOf(state: WorldState, id: string | undefined): MockMember | undefined {
-  return state.party.party?.members.find((m) => String(m.character_ref) === id);
+/** Kick / transfer target: oneself is `INVALID_ACTION`, a stranger or non-member `TARGET_NOT_FOUND`. */
+function otherMember(state: WorldState, id: string | undefined): MockMember | MockResponse {
+  const target = state.party.party?.members.find((m) => String(m.character_ref) === id);
+  if (!target) return reject(state, 'TARGET_NOT_FOUND', '그런 파티원이 없습니다.');
+  if (target.character_ref === state.character.id) {
+    return reject(state, 'INVALID_ACTION', '자기 자신에게는 할 수 없습니다.');
+  }
+  return target;
 }
+
+const isMember = (v: MockMember | MockResponse): v is MockMember => 'character_ref' in v;
 
 export function kick(ctx: Ctx, id: string | undefined): MockResponse {
   const { state } = ctx;
   const denied = leaderOnly(state);
   if (denied) return denied;
-  const target = memberOf(state, id);
-  if (!target || target.character_ref === state.character.id) {
-    return reject(state, 'TARGET_NOT_FOUND', '그런 파티원이 없습니다.');
-  }
+  const target = otherMember(state, id);
+  if (!isMember(target)) return target;
   removeMember(state, target.character_ref);
   updated(state, `${target.name}을(를) 파티에서 내보냈다.`);
   return accept(state, null, 0);
@@ -235,10 +311,8 @@ export function transfer(ctx: Ctx, id: string | undefined): MockResponse {
   const { state } = ctx;
   const denied = leaderOnly(state);
   if (denied) return denied;
-  const target = memberOf(state, id);
-  if (!target || target.character_ref === state.character.id) {
-    return reject(state, 'TARGET_NOT_FOUND', '그런 파티원이 없습니다.');
-  }
+  const target = otherMember(state, id);
+  if (!isMember(target)) return target;
   if (state.party.party) state.party.party.leader = target.character_ref;
   updated(state, `${target.name}이(가) 새 파티장이 되었다.`);
   return accept(state, null, 0);
@@ -262,16 +336,27 @@ export function receiveInvite(state: WorldState, nowMs: number, fromName: string
   const from = playerNamed(fromName);
   if (!from || state.party.party) return false;
   state.party.lastId += 1;
-  const invite: PartyInvite = {
+  const invite: MockInvite = {
     invite_id: state.party.lastId,
     party_id: 900 + state.party.lastId,
+    from: from.id,
     from_name: from.name,
     expires_at_ms: nowMs + INVITE_TTL_MS,
   };
   state.party.received.push(invite);
   confirm(
     state,
-    { kind: 'party_invite_received', payload: { invite } },
+    {
+      kind: 'party_invite_received',
+      payload: {
+        invite: {
+          invite_id: invite.invite_id,
+          from: invite.from,
+          from_name: invite.from_name,
+          expires_at_ms: invite.expires_at_ms,
+        },
+      },
+    },
     `${from.name}이(가) 파티에 초대했다.`,
   );
   return true;

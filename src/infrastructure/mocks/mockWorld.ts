@@ -64,10 +64,12 @@ import {
   answerInvite,
   createPartyAction,
   declineInvite,
+  disband as disbandParty,
   invite as inviteToParty,
   kick,
   leave as leaveParty,
   partyView,
+  playersView,
   receivedView,
   receiveInvite,
   setMemberOnline,
@@ -428,6 +430,7 @@ export class MockWorld {
       ...(npcsHere(this.ctx).length > 0 ? { npcs_here: npcsHere(this.ctx) } : {}),
       ...(this.ai.mode !== 'off' || this.ai.degraded ? { ai: { ...this.ai } } : {}),
       ...(partyView(s) ? { party: partyView(s) } : {}),
+      ...(playersView(s).length > 0 ? { players: playersView(s) } : {}),
       ...(s.party.received.length > 0 ? { party_invites: receivedView(s) } : {}),
       ...(s.p2.quests.length > 0 ? { quests: structuredClone(s.p2.quests) } : {}),
       ...(s.p2.offers.length > 0 ? { class_offers: structuredClone(s.p2.offers) } : {}),
@@ -590,11 +593,13 @@ export class MockWorld {
       case 'party_accept':
         return acceptInvite(this.ctx, this.now(), req.target_id);
       case 'party_decline':
-        return declineInvite(this.ctx, req.target_id);
+        return declineInvite(this.ctx, this.now(), req.target_id);
       case 'party_leave':
         return leaveParty(this.ctx);
       case 'party_kick':
         return kick(this.ctx, req.target_id);
+      case 'party_disband':
+        return disbandParty(this.ctx);
       case 'party_transfer':
         return transfer(this.ctx, req.target_id);
       case 'investigate_sign':

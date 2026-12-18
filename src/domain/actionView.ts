@@ -53,6 +53,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   party_leave: '파티 나가기',
   party_kick: '내보내기',
   party_transfer: '파티장 넘기기',
+  party_disband: '파티 해산',
 };
 
 export const TACTIC_LABELS: Record<Tactic, string> = {

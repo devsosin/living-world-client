@@ -10,7 +10,7 @@ import type { ClassOffer, NpcHere, OpenDialogue } from './dialogue';
 import type { QuestView } from './quest';
 import type { AiState } from './ai';
 import type { Nearby } from './nearby';
-import type { Party, PartyInvite } from './party';
+import type { Party, PartyInvite, PlayerView } from './party';
 import type { WorldView } from './world';
 import type { Encounter, Movement } from './movement';
 import type { PausedMove, Rest } from './rest';
@@ -72,6 +72,8 @@ export interface WorldSnapshot {
   party?: Party | null;
   /** Invites this character received and has not answered; absent = none. */
   party_invites?: PartyInvite[];
+  /** Other players this character may see: party members exactly, others in range coarsely (D-191); absent = none or an older server. */
+  players?: PlayerView[];
   /** PHASE 3 AI mode/health; absent = AI off. */
   ai?: AiState;
 }

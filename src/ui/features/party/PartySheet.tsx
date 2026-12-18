@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { PARTY_MAX_MEMBERS, type Party } from '@/domain/party';
-import { freePlaces, inviteName, memberRows, receivedInvites } from '@/domain/partyView';
+import { hasRoom, inviteName, memberRows, receivedInvites } from '@/domain/partyView';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { Meter } from '@/ui/common/Meter';
 import { Sheet } from '@/ui/common/Sheet';
@@ -8,7 +8,6 @@ import { ConfirmToggle } from '@/ui/common/ConfirmToggle';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
-import { Countdown } from './Countdown';
 import { InviteRow } from './InviteRow';
 
 const btn =
@@ -52,16 +51,15 @@ function PartyBody({ data }: { data: WorldSnapshot }) {
         <>
           <Members
             party={party}
-            me={data.character.id}
+            snapshot={data}
             offered={offered}
             ask={ask}
             setAsk={setAsk}
             pending={pending}
             send={send}
           />
-          <Pending party={party} />
           {offered.includes('party_invite') && (
-            <InviteForm free={freePlaces(party)} pending={pending} send={send} />
+            <InviteForm full={!hasRoom(party)} pending={pending} send={send} />
           )}
           {offered.includes('party_leave') && (
             <ConfirmToggle
@@ -73,6 +71,18 @@ function PartyBody({ data }: { data: WorldSnapshot }) {
               onAsk={() => setAsk('leave')}
               onCancel={() => setAsk(null)}
               onConfirm={() => send({ action_id: 'party_leave' })}
+            />
+          )}
+          {offered.includes('party_disband') && (
+            <ConfirmToggle
+              className="self-end"
+              label="파티 해산"
+              confirmLabel="해산 확인"
+              asking={ask === 'disband'}
+              disabled={pending}
+              onAsk={() => setAsk('disband')}
+              onCancel={() => setAsk(null)}
+              onConfirm={() => send({ action_id: 'party_disband' })}
             />
           )}
         </>
@@ -109,7 +119,7 @@ type Send = (draft: Parameters<ReturnType<typeof useGuardedSubmit>['submit']>[0]
 
 function Members({
   party,
-  me,
+  snapshot,
   offered,
   ask,
   setAsk,
@@ -117,7 +127,7 @@ function Members({
   send,
 }: {
   party: Party;
-  me: number;
+  snapshot: WorldSnapshot;
   offered: WorldSnapshot['available_actions'];
   ask: string | null;
   setAsk: (key: string | null) => void;
@@ -126,7 +136,7 @@ function Members({
 }) {
   return (
     <ul aria-label="파티원" className="flex flex-col gap-2">
-      {memberRows(party, me).map(({ member, isLeader, isMe, presence }) => {
+      {memberRows(party, snapshot).map(({ member, isLeader, isMe, presence, vitals }) => {
         const id = String(member.character_ref);
         return (
           <li
@@ -149,24 +159,26 @@ function Members({
                 {presence}
               </span>
             </div>
-            <div className="flex items-center gap-2 text-xs text-neutral-400">
-              <span>HP</span>
-              <Meter
-                layout="bar"
-                label={`${member.name} HP`}
-                value={Math.round(member.hp_ratio * 100)}
-                max={100}
-                barClass="bg-rose-500"
-              />
-              <span>MP</span>
-              <Meter
-                layout="bar"
-                label={`${member.name} MP`}
-                value={Math.round(member.mp_ratio * 100)}
-                max={100}
-                barClass="bg-sky-500"
-              />
-            </div>
+            {vitals && (
+              <div className="flex items-center gap-2 text-xs text-neutral-400">
+                <span>HP</span>
+                <Meter
+                  layout="bar"
+                  label={`${member.name} HP`}
+                  value={vitals.hp}
+                  max={vitals.max_hp}
+                  barClass="bg-rose-500"
+                />
+                <span>MP</span>
+                <Meter
+                  layout="bar"
+                  label={`${member.name} MP`}
+                  value={vitals.mp}
+                  max={vitals.max_mp}
+                  barClass="bg-sky-500"
+                />
+              </div>
+            )}
             {!isMe && (offered.includes('party_transfer') || offered.includes('party_kick')) && (
               <div className="flex gap-2">
                 {offered.includes('party_transfer') && (
@@ -202,23 +214,7 @@ function Members({
   );
 }
 
-/** Invites this party sent that wait for an answer (they hold a place until they run out). */
-function Pending({ party }: { party: Party }) {
-  const waiting = party.pending_invites ?? [];
-  if (waiting.length === 0) return null;
-  return (
-    <ul aria-label="보낸 초대" className="flex flex-col gap-1 text-sm text-neutral-300">
-      {waiting.map((i) => (
-        <li key={i.invite_id} className="flex items-center justify-between">
-          <span>{i.to_name} · 초대 중</span>
-          <Countdown expiresAtMs={i.expires_at_ms} />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function InviteForm({ free, pending, send }: { free: number; pending: boolean; send: Send }) {
+function InviteForm({ full, pending, send }: { full: boolean; pending: boolean; send: Send }) {
   const [name, setName] = useState('');
   const trimmed = inviteName(name);
   return (
@@ -226,13 +222,13 @@ function InviteForm({ free, pending, send }: { free: number; pending: boolean; s
       className="flex flex-col gap-1"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!trimmed || free === 0) return;
+        if (!trimmed || full) return;
         send({ action_id: 'party_invite', target_id: trimmed });
         setName('');
       }}
     >
       <label htmlFor="party-invite-name" className="text-xs text-neutral-400">
-        초대할 모험가 이름 (남은 자리 {free})
+        초대할 모험가 이름 (이름 또는 캐릭터 번호)
       </label>
       <div className="flex gap-2">
         <input
@@ -241,14 +237,10 @@ function InviteForm({ free, pending, send }: { free: number; pending: boolean; s
           onChange={(e) => setName(e.target.value)}
           maxLength={20}
           autoComplete="off"
-          disabled={free === 0}
+          disabled={full}
           className="min-h-11 min-w-0 flex-1 rounded border border-neutral-500 bg-neutral-950 px-2 text-sm disabled:opacity-50"
         />
-        <button
-          type="submit"
-          disabled={pending || !trimmed || free === 0}
-          className={`${btn} shrink-0`}
-        >
+        <button type="submit" disabled={pending || !trimmed || full} className={`${btn} shrink-0`}>
           초대
         </button>
       </div>
