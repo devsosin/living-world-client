@@ -5,9 +5,11 @@ import { shownVitals } from '@/domain/rest';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { RestStatus } from './RestStatus';
+import { CancelMoveButton } from '@/ui/common/CancelMoveButton';
+import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { GameClock } from '@/ui/common/GameClock';
 
-/** Compact location / HP / time strip kept above every mobile tab. Read-only. */
+/** Compact location / HP / time strip kept above every mobile tab. While moving it has a one-tap [이동 취소] (server `cancel_move`). */
 export function StatusBar({ className }: { className?: string }) {
   const { data, dataUpdatedAt } = useSnapshot();
   const now = useGameSeconds(
@@ -15,6 +17,7 @@ export function StatusBar({ className }: { className?: string }) {
     dataUpdatedAt,
     !!data?.rest,
   );
+  const cancel = useGuardedSubmit();
   return (
     <header
       aria-label="상태 바"
@@ -38,6 +41,13 @@ export function StatusBar({ className }: { className?: string }) {
             </span>
           )}
           <GameClock clock={data.clock} />
+          {data.movement && data.available_actions.includes('cancel_move') && (
+            <CancelMoveButton
+              compact
+              disabled={cancel.pending}
+              onCancel={() => cancel.submit({ action_id: 'cancel_move' })}
+            />
+          )}
           {data.rest && (
             <div className="basis-full">
               <RestStatus rest={data.rest} now={now} />

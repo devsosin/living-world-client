@@ -85,17 +85,17 @@ describe('run toggle (CLT-27)', () => {
     expect(screen.queryByRole('button', { name: '달리기로 전환' })).toBeNull();
   });
 
-  it('the move picker previews both modes and sends the chosen mode', async () => {
+  it('the mode picker under the map sets the mode the move is sent with', async () => {
     setup(<WorldMap />);
     const map = await screen.findByRole('group', { name: '월드 지도' });
     fireEvent.click(map, { clientX: 36, clientY: 74 });
-    const run = await screen.findByRole('button', { name: /^달리기 게임/ });
-    const walk = screen.getByRole('button', { name: /^걷기 게임/ });
+    const run = await screen.findByRole('button', { name: '달리기' });
+    const walk = screen.getByRole('button', { name: '걷기' });
     expect(walk).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(run);
     expect(run).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByText(/흔적을 놓치기 쉽습니다/)).toBeInTheDocument();
-    const confirm = screen.getByRole('button', { name: '여기로 이동' });
+    const confirm = screen.getByRole('button', { name: '이동' });
     await waitFor(() => expect(confirm).toBeEnabled());
     fireEvent.click(confirm);
     await waitFor(() => expect(mockWorld.snapshot().movement?.mode).toBe('run'));

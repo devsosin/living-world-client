@@ -5,6 +5,7 @@ import type { NearbyEntry } from '@/domain/nearby';
 import { layoutMarkers, type RingBox, type SceneFrame } from '@/domain/sceneView';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { headingOfPlace, sceneIdForPlace, travelLine } from '@/domain/travelView';
+import { CancelMoveButton } from '@/ui/common/CancelMoveButton';
 import { SceneBackdrop } from '@/ui/common/scene/SceneBackdrop';
 import { SceneCharacter } from '@/ui/common/scene/SceneCharacter';
 import { SceneMarker } from '@/ui/common/scene/SceneMarker';
@@ -24,8 +25,8 @@ const WALK_FPS = 12;
 /**
  * 이동 중 3인칭 캐릭터 뷰 (design/29 5): the terrain painting under the character, seen from behind and swaying
  * while it walks; what was found nearby is a marker, a hostile group close enough to fight turns red. Display only:
- * the one request it can send is `approach_nearby` (전투 시작), and the server may refuse it. There is no cancel
- * button here (the map's point popup and the status bar have it). Renders nothing unless the server says we move.
+ * the one request it can send is `approach_nearby` (전투 시작), and the server may refuse it. The status bar has a
+ * one-tap [이동 취소] (`cancel_move`). Renders nothing unless the server says we move.
  */
 export function TravelScene({ className }: { className?: string }) {
   const { data, dataUpdatedAt } = useSnapshot();
@@ -146,6 +147,12 @@ function Moving({
             <div className="h-full bg-amber-300" style={{ width: `${line.fraction * 100}%` }} />
           </div>
         </div>
+        {snapshot.available_actions.includes('cancel_move') && (
+          <CancelMoveButton
+            disabled={pending}
+            onCancel={() => submit({ action_id: 'cancel_move' })}
+          />
+        )}
         <button
           type="button"
           aria-expanded={!folded}

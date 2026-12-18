@@ -22,7 +22,7 @@ describe('nearestMarker', () => {
   const toScreen = (p: { x: number; y: number }) => ({ x: p.x * 4, y: p.y * 4 }); // 4 px per unit
 
   it('hits the marker whose screen distance is within the radius (a tap beside the glyph)', () => {
-    expect(nearestMarker(markers, toScreen, { x: 40 - 12, y: 40 })?.id).toBe('a'); // 12 px away
+    expect(nearestMarker(markers, toScreen, { x: 40 - 12, y: 40 })?.id).toBe('a'); // 12 px away; the target is 44 px wide
   });
 
   it('prefers the nearest of two markers in range', () => {
@@ -30,11 +30,11 @@ describe('nearestMarker', () => {
   });
 
   it('is null on open ground beyond the radius', () => {
-    expect(nearestMarker(markers, toScreen, { x: 40, y: 40 + 17 })).toBeNull();
+    expect(nearestMarker(markers, toScreen, { x: 40, y: 40 + 23 })).toBeNull();
   });
 
   it('measures in screen px, so zooming in shrinks the hit area in map units', () => {
     const zoomed = (p: { x: number; y: number }) => ({ x: p.x * 40, y: p.y * 40 });
-    expect(nearestMarker(markers, zoomed, { x: 400 + 20, y: 400 })).toBeNull();
+    expect(nearestMarker(markers, zoomed, { x: 400 + 25, y: 400 })).toBeNull();
   });
 });
