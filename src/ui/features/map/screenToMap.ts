@@ -27,8 +27,8 @@ export function screenToMap(layer: SVGGraphicsElement, clientX: number, clientY:
   return ctm ? applyToMap(ctm.inverse(), clientX, clientY) : null;
 }
 
-/** Tap radius around a location marker, in screen px (design: marker hits beat the open ground). */
-export const MARKER_HIT_PX = 16;
+/** Tap radius around a location marker, in screen px (22 = a 44 px target; design: marker hits beat the open ground). */
+export const MARKER_HIT_PX = 22;
 
 /**
  * The marker closest to a click within `radiusPx` on screen, or null. Distances are measured in
