@@ -46,6 +46,10 @@ export interface MoveFlow {
   select(point: MapPoint): void;
   /** A tap on a location marker: a location move when the server offers one, else a point move there. */
   selectNode(id: LocationId): void;
+  /** The server offers `party_propose_move` (this character leads a party that can start a joint move). */
+  canProposeParty: boolean;
+  /** Sends the chosen destination to the party as a ready check instead of moving alone. */
+  proposeParty(): void;
   confirm(): void;
   clear(): void;
 }
@@ -115,6 +119,13 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
       if (reachable) setPicked({ point: loc.point, location: id });
       else if (offered('move_to_point') || offered('cancel_move'))
         setPicked({ point: loc.point, location: null });
+    },
+    canProposeParty: enabled && snapshot.available_actions.includes('party_propose_move'),
+    proposeParty() {
+      if (!target || step !== 'ready') return;
+      submit({ action_id: 'party_propose_move', target, ...(mode === 'run' ? { mode } : {}) }, () =>
+        setPicked(null),
+      );
     },
     clear: () => setPicked(null),
     confirm() {

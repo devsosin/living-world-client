@@ -14,7 +14,7 @@ import type {
 } from './dialogue';
 import type { EventStaging } from './ai';
 import type { Bearing } from './nearby';
-import type { Party, PartyInvite, PartyInviteEnd } from './party';
+import type { Party, PartyInvite, PartyInviteEnd, PartyMove } from './party';
 import type { SpecialAction } from './specialActions';
 import type { Stats } from './stats';
 import type { MoveMode, MoveSwitch } from './path';
@@ -287,7 +287,11 @@ export type EventBody =
   /** Members, roles or presence changed; `party: null` = this character is in no party any more. */
   | { kind: 'party_updated'; payload: { party: Party | null } }
   | { kind: 'party_invite_received'; payload: { invite: PartyInvite } }
-  | { kind: 'party_invite_ended'; payload: { invite_id: number; reason: PartyInviteEnd } };
+  | { kind: 'party_invite_ended'; payload: { invite_id: number; reason: PartyInviteEnd } }
+  // Joint move (D-187)
+  | { kind: 'party_move_proposed'; payload: { move: PartyMove } }
+  | { kind: 'party_move_ready'; payload: { move_id: string; member: number; ready: boolean } }
+  | { kind: 'party_move_departed'; payload: { move: PartyMove; stayed: number[] } };
 
 /** Why a bond changed: `battle_won`, `downed`, `feed_action`, … (unknown values possible). */
 export type BondReason = string;

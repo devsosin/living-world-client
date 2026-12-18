@@ -1,9 +1,20 @@
 import type { ActionId } from '@/domain/actions';
 import { placePlayer } from '@/domain/mapPosition';
-import { PARTY_MAX_MEMBERS, type Party, type PartyInvite, type PartyMember } from '@/domain/party';
+import type { MapPoint } from '@/domain/map';
+import type { MoveMode } from '@/domain/path';
+import {
+  PARTY_MAX_MEMBERS,
+  READY_CHECK_SECONDS,
+  type Party,
+  type PartyInvite,
+  type PartyMember,
+  type PartyMove,
+} from '@/domain/party';
 import { freePlaces } from '@/domain/partyView';
 import type { EntityId } from '@/domain/types';
 import type { MockResponse } from './idempotency';
+import { cancelMove } from './moveActions';
+import { previewPath, startPointMove } from './pointMoves';
 import { MOCK_MAP } from './seed';
 import { accept, confirm, reject, type Ctx, type WorldState } from './worldState';
 
@@ -26,10 +37,25 @@ export interface MockParty {
   sent: { invite_id: number; to: EntityId; expires_at_ms: number }[];
   received: PartyInvite[];
   lastId: number;
+  move: MockMove | null;
 }
 
+/** A joint move of the mock party; `ready` lives on the members, the speed is worked out on demand. */
+interface MockMove {
+  move_id: string;
+  state: PartyMove['state'];
+  target: MapPoint;
+  mode: MoveMode;
+  proposed_by: EntityId;
+  deadline_ms: number;
+  participants: EntityId[];
+}
+
+/** Walking speed of each mock player in km/h (the slowest sets the party's pace). */
+const SPEED_KMH: Record<EntityId, number> = { 1: 4, 201: 4, 202: 3.2, 203: 4.4, 204: 4 };
+
 export function createParty(): MockParty {
-  return { party: null, sent: [], received: [], lastId: 0 };
+  return { party: null, sent: [], received: [], lastId: 0, move: null };
 }
 
 const playerName = (id: EntityId) => MOCK_PLAYERS.find((p) => p.id === id)?.name ?? `#${id}`;
@@ -61,8 +87,38 @@ export function partyView(state: WorldState): Party | null {
       to_name: playerName(i.to),
       expires_at_ms: i.expires_at_ms,
     })),
+    move: moveView(state),
   };
 }
+
+function moveView(state: WorldState): PartyMove | null {
+  const { move, party } = state.party;
+  if (!move || !party) return null;
+  const pool =
+    move.state === 'departed'
+      ? party.members.filter((m) => move.participants.includes(m.character_ref))
+      : party.members.filter((m) => m.online);
+  const slowest = pool.reduce(
+    (a, b) => (speedOf(b) < speedOf(a) ? b : a),
+    pool[0] ?? party.members[0]!,
+  );
+  const place = MOCK_MAP.locations.find(
+    (l) => l.point.x === move.target.x && l.point.y === move.target.y,
+  );
+  return {
+    move_id: move.move_id,
+    state: move.state,
+    target: move.target,
+    ...(place ? { target_name: place.name } : {}),
+    proposed_by: move.proposed_by,
+    ...(move.state === 'ready_check' ? { deadline_ms: move.deadline_ms } : {}),
+    speed_kmh: speedOf(slowest),
+    slowest: slowest.character_ref,
+    ...(move.state === 'departed' ? { participants: [...move.participants] } : {}),
+  };
+}
+
+const speedOf = (m: PartyMember) => SPEED_KMH[m.character_ref] ?? 4;
 
 export function receivedView(state: WorldState): PartyInvite[] {
   return structuredClone(state.party.received);
@@ -81,6 +137,12 @@ export function partyActions(state: WorldState): ActionId[] {
   const actions: ActionId[] = ['party_leave'];
   if (mine && view && freePlaces(view) > 0) actions.push('party_invite');
   if (mine && party.members.length > 1) actions.push('party_kick', 'party_transfer');
+  const { move } = state.party;
+  if (move?.state === 'ready_check') actions.push('party_ready');
+  else if (move?.participants.includes(state.character.id)) actions.push('party_split');
+  else if (!move && mine && onlineMembers(state) > 1 && !state.movement && !state.encounter) {
+    actions.push('party_propose_move');
+  }
   return actions;
 }
 
@@ -88,7 +150,8 @@ const updated = (state: WorldState, text: string) =>
   confirm(state, { kind: 'party_updated', payload: { party: partyView(state) } }, text);
 
 /** Drops what ran out by `nowMs` (real time): invites after 60 s, members offline for 30 min / a leader offline for 120 s. */
-export function settleParty(state: WorldState, nowMs: number): void {
+export function settleParty(ctx: Ctx, nowMs: number): void {
+  const { state } = ctx;
   const book = state.party;
   for (const inv of book.received.filter((i) => i.expires_at_ms <= nowMs)) {
     book.received = book.received.filter((i) => i !== inv);
@@ -103,6 +166,10 @@ export function settleParty(state: WorldState, nowMs: number): void {
     book.sent = book.sent.filter((i) => !lapsed.includes(i));
     updated(state, `${lapsed.map((i) => playerName(i.to)).join(', ')}에게 보낸 초대가 만료되었다.`);
   }
+  const { move } = book;
+  if (move?.state === 'ready_check' && move.deadline_ms <= nowMs) depart(ctx);
+  // A travelling party's move is over once this character's own move is (arrival or a stop).
+  else if (move?.state === 'departed' && !state.movement) book.move = null;
 }
 
 export function createPartyAction(ctx: Ctx): MockResponse {
@@ -153,7 +220,7 @@ export function acceptInvite(ctx: Ctx, nowMs: number, id: string | undefined): M
   if (!inv) return reject(state, 'INVITE_EXPIRED', '초대가 만료되었거나 취소되었습니다.');
   if (book.party) return reject(state, 'ALREADY_IN_PARTY', '이미 파티에 속해 있습니다.');
   if (inv.expires_at_ms <= nowMs) {
-    settleParty(state, nowMs);
+    settleParty(ctx, nowMs);
     return reject(state, 'INVITE_EXPIRED', '초대가 만료되었습니다.');
   }
   const host = playerNamed(inv.from_name);
@@ -196,6 +263,7 @@ export function leave(ctx: Ctx): MockResponse {
   const me = state.character;
   const rest = party.members.filter((m) => m.character_ref !== me.id);
   state.party.party = null;
+  state.party.move = null;
   state.party.sent = [];
   // One member left is not a party any more (D-186); for the others the server would send their own view.
   confirm(
@@ -248,8 +316,12 @@ function removeMember(state: WorldState, id: EntityId): void {
   const { party } = state.party;
   if (!party) return;
   party.members = party.members.filter((m) => m.character_ref !== id);
-  if (party.members.length < 2) state.party.party = null;
-  else if (party.leader === id) party.leader = party.members[0]!.character_ref;
+  if (state.party.move)
+    state.party.move.participants = state.party.move.participants.filter((x) => x !== id);
+  if (party.members.length < 2) {
+    state.party.party = null;
+    state.party.move = null;
+  } else if (party.leader === id) party.leader = party.members[0]!.character_ref;
 }
 
 const positionOf = (state: WorldState) =>
@@ -299,5 +371,134 @@ export function setMemberOnline(state: WorldState, name: string, online: boolean
   if (!m || m.character_ref === state.character.id) return false;
   m.online = online;
   updated(state, online ? `${name}이(가) 다시 접속했다.` : `${name}의 접속이 끊겼다.`);
+  return true;
+}
+
+// --- Joint move (D-187) ---
+
+const onlineMembers = (state: WorldState) =>
+  state.party.party?.members.filter((m) => m.online).length ?? 0;
+
+/** Leader proposes a destination: a 30 s real-time ready check; the proposer is ready at once. */
+export function proposeMove(
+  ctx: Ctx,
+  nowMs: number,
+  target: MapPoint | undefined,
+  mode: MoveMode = 'walk',
+): MockResponse {
+  const { state } = ctx;
+  const denied = leaderOnly(state);
+  if (denied) return denied;
+  if (state.party.move)
+    return reject(state, 'INVALID_ACTION', '이미 진행 중인 파티 이동이 있습니다.');
+  if (onlineMembers(state) < 2) {
+    return reject(state, 'INVALID_ACTION', '함께 갈 접속 중인 파티원이 없습니다.');
+  }
+  if (state.movement || state.encounter) {
+    return reject(state, 'INVALID_ACTION', '지금은 파티 이동을 제안할 수 없습니다.');
+  }
+  const planned = previewPath(ctx, target, mode);
+  if (planned.status !== 200 || !target) {
+    return planned.body.status === 'rejected'
+      ? reject(state, planned.body.code, planned.body.message)
+      : reject(state, 'INVALID_ACTION', '목적지가 필요합니다.');
+  }
+  const party = state.party.party!;
+  for (const m of party.members) m.ready = m.character_ref === state.character.id;
+  state.party.lastId += 1;
+  state.party.move = {
+    move_id: `pm_${state.party.lastId}`,
+    state: 'ready_check',
+    target: { ...target },
+    mode,
+    proposed_by: state.character.id,
+    deadline_ms: nowMs + READY_CHECK_SECONDS * 1000,
+    participants: [],
+  };
+  const view = moveView(state)!;
+  confirm(
+    state,
+    { kind: 'party_move_proposed', payload: { move: view } },
+    `${state.character.name}이(가) 함께 이동하자고 제안했다. (${view.target_name ?? `${target.x}, ${target.y}`})`,
+  );
+  return accept(state, null, 0);
+}
+
+/** This character answers the ready check; everyone online ready → the party leaves at once. */
+export function readyForMove(
+  ctx: Ctx,
+  id: string | undefined,
+  ready: boolean | undefined,
+): MockResponse {
+  const { state } = ctx;
+  const move = state.party.move;
+  const me = state.party.party?.members.find((m) => m.character_ref === state.character.id);
+  if (!move || move.move_id !== id || move.state !== 'ready_check' || !me) {
+    return reject(state, 'TARGET_NOT_FOUND', '준비 확인이 이미 끝났습니다.');
+  }
+  return setReady(ctx, me, ready !== false);
+}
+
+function setReady(ctx: Ctx, member: MockMember, ready: boolean): MockResponse {
+  const { state } = ctx;
+  member.ready = ready;
+  confirm(
+    state,
+    {
+      kind: 'party_move_ready',
+      payload: { move_id: state.party.move!.move_id, member: member.character_ref, ready },
+    },
+    `${member.name}이(가) ${ready ? '준비했다' : '준비를 취소했다'}.`,
+  );
+  const everyone = state.party.party!.members.filter((m) => m.online).every((m) => m.ready);
+  if (everyone) depart(ctx);
+  return accept(state, null, 0);
+}
+
+/** The party leaves: those ready and online travel (this character's own move starts), the rest stay. */
+function depart(ctx: Ctx): void {
+  const { state } = ctx;
+  const { party, move } = state.party;
+  if (!party || !move) return;
+  const going = party.members.filter((m) => m.online && m.ready);
+  const stayed = party.members.filter((m) => !going.includes(m)).map((m) => m.character_ref);
+  for (const m of party.members) m.ready = false;
+  move.participants = going.map((m) => m.character_ref);
+  move.state = 'departed';
+  const view = moveView(state)!;
+  const travels = move.participants.includes(state.character.id);
+  if (travels) {
+    startPointMove(ctx, move.target, move.mode);
+    // The move has started: the departure event is the one that carries the new version.
+  } else {
+    state.party.move = null;
+  }
+  confirm(
+    state,
+    { kind: 'party_move_departed', payload: { move: view, stayed } },
+    `파티가 출발했다. 파티 속도는 ${view.speed_kmh} km/h.`,
+  );
+}
+
+/** "따로 가기": this character stops where it is and stays in the party. */
+export function splitOff(ctx: Ctx, id: string | undefined): MockResponse {
+  const { state } = ctx;
+  const move = state.party.move;
+  if (!move || move.move_id !== id || !move.participants.includes(state.character.id)) {
+    return reject(state, 'TARGET_NOT_FOUND', '함께 가는 이동이 아닙니다.');
+  }
+  if (state.movement) cancelMove(ctx);
+  move.participants = move.participants.filter((x) => x !== state.character.id);
+  state.party.move = null;
+  updated(state, `${state.character.name}이(가) 따로 가기로 했다. 제자리에 남는다.`);
+  return accept(state, null, 0);
+}
+
+/** Dev/test shortcut: another member answers the running ready check. */
+export function answerMove(ctx: Ctx, name: string, ready: boolean): boolean {
+  const member = ctx.state.party.party?.members.find((m) => m.name === name);
+  if (!member || !member.online || member.character_ref === ctx.state.character.id) return false;
+  if (ctx.state.party.move?.state !== 'ready_check') return false;
+  setReady(ctx, member, ready);
   return true;
 }

@@ -62,6 +62,10 @@ import { battleReady } from './upkeep';
 import {
   acceptInvite,
   answerInvite,
+  answerMove,
+  proposeMove,
+  readyForMove,
+  splitOff,
   createPartyAction,
   declineInvite,
   invite as inviteToParty,
@@ -336,6 +340,12 @@ export class MockWorld {
     return answerInvite(this.ctx.state, name, accepts);
   }
 
+  /** Dev/test shortcut: a party member answers the joint move's ready check. */
+  answerPartyMove(name: string, ready: boolean): boolean {
+    this.settle();
+    return answerMove(this.ctx, name, ready);
+  }
+
   /** Dev/test shortcut: a party member's connection drops or returns. */
   setPartyMemberOnline(name: string, online: boolean): boolean {
     return setMemberOnline(this.ctx.state, name, online);
@@ -453,6 +463,7 @@ export class MockWorld {
       req.filter ?? null,
       req.formation ?? null,
       req.choice_id ?? null,
+      req.ready ?? null,
       req.expected_state_version,
     ]);
     const replay = s.idempotency.check(req.idempotency_key, fingerprint);
@@ -473,7 +484,7 @@ export class MockWorld {
   private settle(): void {
     settleArrival(this.ctx);
     settleRest(this.ctx);
-    settleParty(this.ctx.state, this.now());
+    settleParty(this.ctx, this.now());
   }
 
   /** A move that started ends the rest and replaces a stopped move; `continue_after_battle` is kept for it. */
@@ -597,6 +608,12 @@ export class MockWorld {
         return kick(this.ctx, req.target_id);
       case 'party_transfer':
         return transfer(this.ctx, req.target_id);
+      case 'party_propose_move':
+        return proposeMove(this.ctx, this.now(), req.target, req.mode);
+      case 'party_ready':
+        return readyForMove(this.ctx, req.target_id, req.ready);
+      case 'party_split':
+        return splitOff(this.ctx, req.target_id);
       case 'investigate_sign':
         return investigate(this.ctx, req.target_id);
     }

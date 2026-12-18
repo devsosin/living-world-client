@@ -146,7 +146,7 @@ function MoveDetails({ flow }: { flow: MoveFlow }) {
           {message}
         </span>
       )}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           disabled={step !== 'ready' || sending}
@@ -155,6 +155,16 @@ function MoveDetails({ flow }: { flow: MoveFlow }) {
         >
           {sending ? '요청 중…' : '이동'}
         </button>
+        {flow.canProposeParty && (
+          <button
+            type="button"
+            disabled={step !== 'ready' || sending}
+            onClick={flow.proposeParty}
+            className={`${button} flex-1 border-sky-400 bg-sky-400/10 text-sky-200`}
+          >
+            파티와 함께
+          </button>
+        )}
         <button
           type="button"
           disabled={sending}

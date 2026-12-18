@@ -14,6 +14,7 @@ import { HintArrow } from './HintArrow';
 import type { ExplorationHint } from '@/domain/specialActions';
 import { PathLayer } from './PathLayer';
 import { IncidentPins } from './IncidentPins';
+import { PartyPins } from './PartyPins';
 import { CoverLayer } from './CoverLayer';
 import { AtlasSvgIcon } from '@/ui/common/AtlasSvgIcon';
 import { useHasIcon } from '@/ui/hooks/useHasIcon';
@@ -403,6 +404,7 @@ export function MapSvg({
             />
           )}
           <IncidentPins pins={view.pins} onSelect={onSelectIncident} />
+          <PartyPins pins={view.party} />
           {view.player && (
             <g
               data-testid="player-marker"

@@ -5,7 +5,9 @@ import {
   freePlaces,
   inviteName,
   memberRows,
+  moveSummary,
   onlineCount,
+  partyPins,
   secondsLeft,
 } from './partyView';
 
@@ -49,5 +51,53 @@ describe('partyView', () => {
     expect(formatCountdown(65)).toBe('1:05');
     expect(inviteName('  하린 ')).toBe('하린');
     expect(inviteName('   ')).toBeNull();
+  });
+});
+
+describe('joint move view', () => {
+  const base = {
+    id: 1,
+    leader: 1,
+    members: [
+      { ...member(1), ready: true },
+      { ...member(2), ready: false },
+      { ...member(3, false), pos: { x: 5, y: 6 } },
+    ],
+  };
+  const move = {
+    move_id: 'pm_1',
+    state: 'ready_check' as const,
+    target: { x: 40.4, y: 41 },
+    proposed_by: 1,
+    speed_kmh: 3.2,
+    slowest: 2,
+  };
+
+  it('lists each member answer in join order; offline members are not waited for', () => {
+    const s = moveSummary({ ...base, move }, 2)!;
+    expect(s.rows.map((r) => [r.name, r.state, r.isMe])).toEqual([
+      ['m1', 'ready', false],
+      ['m2', 'waiting', true],
+      ['m3', 'offline', false],
+    ]);
+    expect(s.iAmReady).toBe(false);
+    expect(s.where).toBe('(40, 41)');
+    expect(s.speed).toBe('3.2 km/h · m2 기준');
+  });
+
+  it('after departure lists who stayed behind', () => {
+    const s = moveSummary(
+      { ...base, move: { ...move, state: 'departed', participants: [1, 2] } },
+      1,
+    )!;
+    expect(s.iTravel).toBe(true);
+    expect(s.stayed).toEqual(['m3']);
+  });
+
+  it('no move, no summary; pins skip the viewer and members without a position', () => {
+    expect(moveSummary(base, 1)).toBeNull();
+    expect(partyPins(base, 3)).toEqual([]);
+    expect(partyPins(base, 2).map((p) => [p.name, p.online])).toEqual([['m3', false]]);
+    expect(partyPins(null, 1)).toEqual([]);
   });
 });

@@ -1,6 +1,7 @@
 import type { GameMap, LocationKind, MapPoint, Terrain } from '@/domain/map';
 import type { PlayerPlace } from '@/domain/mapPosition';
 import type { PathView } from '@/domain/path';
+import type { PartyPin } from '@/domain/partyView';
 import type { LocationId } from '@/domain/types';
 import {
   incidentPins,
@@ -72,6 +73,8 @@ export interface MapLayerInput {
   world: WorldView | undefined;
   territory: boolean;
   incidents: boolean;
+  /** Other party members (not a layer switch: a party is always shown). */
+  party?: PartyPin[];
 }
 
 export const NO_LAYERS: MapLayerInput = { world: undefined, territory: false, incidents: false };
@@ -90,6 +93,7 @@ export interface MapView {
   /** Whether any shaded region is contested (legend hatch entry). */
   hasContested: boolean;
   pins: IncidentPin[];
+  party: PartyPin[];
 }
 
 const STRONGHOLD_KINDS: LocationKind[] = ['settlement', 'stronghold'];
@@ -171,6 +175,7 @@ export function buildMapView(
     factions: legendFactions(territories),
     hasContested: territories.some((t) => t.contested),
     pins: incidentPins(map, open),
+    party: layers.party ?? [],
     terrain: map.terrain ?? null,
     trail,
     target: overlay.target,

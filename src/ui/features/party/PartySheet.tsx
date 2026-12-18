@@ -8,6 +8,7 @@ import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { Countdown } from './Countdown';
 import { InviteRow } from './InviteRow';
+import { PartyMoveCard } from './PartyMoveCard';
 import { RatioBar } from './RatioBar';
 
 const btn =
@@ -68,6 +69,7 @@ function PartyBody({ data }: { data: WorldSnapshot }) {
         )}
         {party ? (
           <>
+            {party.move && <PartyMoveCard party={party} me={data.character.id} />}
             <Members
               party={party}
               me={data.character.id}
