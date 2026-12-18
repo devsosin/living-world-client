@@ -160,7 +160,7 @@ function MoveDetails({ flow }: { flow: MoveFlow }) {
             type="button"
             disabled={step !== 'ready' || sending}
             onClick={flow.proposeParty}
-            className={`${button} flex-1 border-sky-400 bg-sky-400/10 text-sky-200`}
+            className={`${button} flex-1 whitespace-nowrap border-sky-400 bg-sky-400/10 text-sky-200`}
           >
             파티와 함께
           </button>
@@ -169,7 +169,7 @@ function MoveDetails({ flow }: { flow: MoveFlow }) {
           type="button"
           disabled={sending}
           onClick={flow.clear}
-          className={`${button} border-neutral-600`}
+          className={`${button} border-neutral-600 ${flow.canProposeParty ? 'basis-full' : ''}`}
         >
           닫기
         </button>
