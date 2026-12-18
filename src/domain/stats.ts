@@ -29,9 +29,10 @@ export interface AttributeEntry {
 }
 
 /**
- * One base stat (스탯): `total = base + growth + allocated + trained`. The set (힘 `str`, 체력
- * `vit`, 민첩 `agi`, 지능 `int`) is data: the screen draws whatever list the server sends.
- * Values reach the thousands at level 999; never assume a width.
+ * One base stat (스탯). `total` is the final value and may exceed `base + growth + allocated`:
+ * training and hidden 단련 add to it, and the difference is never shown as a line (owner,
+ * 2026-12-18). The set (힘 `str`, 체력 `vit`, 민첩 `agi`, 지능 `int`) is data: the screen draws
+ * whatever list the server sends. Values reach the thousands at level 999; never assume a width.
  */
 export interface StatEntry {
   id: string;
@@ -42,8 +43,6 @@ export interface StatEntry {
   growth: number;
   /** Level points the player spent. */
   allocated: number;
-  /** Training (수련) points. */
-  trained: number;
 }
 
 /**
@@ -56,12 +55,14 @@ export interface AllocationPreview {
   stats: { stat: string; attributes: { id: string; before: number; after: number }[] }[];
 }
 
-/** Activity passive (단련): 5 levels; `next_at` is absent at the top level. */
+/**
+ * Activity passive or weapon mastery (단련): `level` 1..5 and the server's coarse `phrase` for it.
+ * No counter and no next-tier value exist on the wire (owner, 2026-12-18); show `phrase` as is.
+ */
 export interface PassiveEntry {
   id: string;
   level: number;
-  progress: number;
-  next_at?: number;
+  phrase: string;
 }
 
 /** 자동 수련 state of the snapshot (only while running): the dummy kind, the stats that gained +1. */
@@ -70,7 +71,10 @@ export interface AutoTraining {
   gained: string[];
 }
 
-/** Training (수련) progress of one stat: the activity counter toward the next +1. */
+/**
+ * Training (수련) counters of one stat. The server no longer sends them (server #464); only the
+ * mock keeps them as its hidden state and strips them from its snapshot. The UI never reads them.
+ */
 export interface TrainingEntry {
   stat: string;
   progress: number;
