@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { PARTY_MAX_MEMBERS, type Party } from '@/domain/party';
 import { freePlaces, inviteName, memberRows, receivedInvites } from '@/domain/partyView';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import { Meter } from '@/ui/common/Meter';
+import { Sheet } from '@/ui/common/Sheet';
 import { ConfirmToggle } from '@/ui/common/ConfirmToggle';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { Countdown } from './Countdown';
 import { InviteRow } from './InviteRow';
-import { RatioBar } from './RatioBar';
 
 const btn =
   'min-h-11 rounded border border-neutral-500 bg-neutral-800 px-3 text-sm hover:bg-neutral-700 disabled:opacity-50';
@@ -29,8 +30,6 @@ function PartyBody({ data }: { data: WorldSnapshot }) {
   const setOpen = useUiStore((s) => s.setPartyOpen);
   const close = () => setOpen(false);
   const { submit, pending, rejection } = useGuardedSubmit();
-  const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => closeRef.current?.focus(), []);
   // One confirm step at a time (leave / hand over / remove), keyed by what it applies to.
   const [ask, setAsk] = useState<string | null>(null);
   const party = data.party ?? null;
@@ -38,89 +37,71 @@ function PartyBody({ data }: { data: WorldSnapshot }) {
   const invites = receivedInvites(data);
   const send = (draft: Parameters<typeof submit>[0]) => submit(draft, () => setAsk(null));
   return (
-    <>
-      <div aria-hidden className="fixed inset-0 z-20 bg-black/50" onClick={close} />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="party-title"
-        onKeyDown={(e) => e.key === 'Escape' && close()}
-        className="fixed inset-x-0 bottom-0 z-30 flex max-h-[85dvh] flex-col gap-3 overflow-y-auto rounded-t-xl border border-neutral-600 bg-neutral-900 p-4 shadow-xl lg:inset-x-auto lg:bottom-4 lg:left-4 lg:w-[26rem] lg:rounded-xl"
-      >
-        <div className="flex items-center gap-2">
-          <h2 id="party-title" className="flex-1 text-base font-semibold">
-            파티{party && ` (${party.members.length}/${PARTY_MAX_MEMBERS})`}
-          </h2>
-          <button ref={closeRef} type="button" onClick={close} className={btn}>
-            닫기
-          </button>
-        </div>
-        {!party && invites.length > 0 && (
-          <ul aria-label="받은 파티 초대" className="-mx-4">
-            {invites.map((i) => (
-              <InviteRow
-                key={i.invite_id}
-                invite={i}
-                canAccept={offered.includes('party_accept')}
-              />
-            ))}
-          </ul>
-        )}
-        {party ? (
-          <>
-            <Members
-              party={party}
-              me={data.character.id}
-              offered={offered}
-              ask={ask}
-              setAsk={setAsk}
-              pending={pending}
-              send={send}
+    <Sheet
+      title={`파티${party ? ` (${party.members.length}/${PARTY_MAX_MEMBERS})` : ''}`}
+      onClose={close}
+    >
+      {!party && invites.length > 0 && (
+        <ul aria-label="받은 파티 초대" className="-mx-4">
+          {invites.map((i) => (
+            <InviteRow key={i.invite_id} invite={i} canAccept={offered.includes('party_accept')} />
+          ))}
+        </ul>
+      )}
+      {party ? (
+        <>
+          <Members
+            party={party}
+            me={data.character.id}
+            offered={offered}
+            ask={ask}
+            setAsk={setAsk}
+            pending={pending}
+            send={send}
+          />
+          <Pending party={party} />
+          {offered.includes('party_invite') && (
+            <InviteForm free={freePlaces(party)} pending={pending} send={send} />
+          )}
+          {offered.includes('party_leave') && (
+            <ConfirmToggle
+              className="self-end"
+              label="파티 나가기"
+              confirmLabel="나가기 확인"
+              asking={ask === 'leave'}
+              disabled={pending}
+              onAsk={() => setAsk('leave')}
+              onCancel={() => setAsk(null)}
+              onConfirm={() => send({ action_id: 'party_leave' })}
             />
-            <Pending party={party} />
-            {offered.includes('party_invite') && (
-              <InviteForm free={freePlaces(party)} pending={pending} send={send} />
-            )}
-            {offered.includes('party_leave') && (
-              <ConfirmToggle
-                className="self-end"
-                label="파티 나가기"
-                confirmLabel="나가기 확인"
-                asking={ask === 'leave'}
-                disabled={pending}
-                onAsk={() => setAsk('leave')}
-                onCancel={() => setAsk(null)}
-                onConfirm={() => send({ action_id: 'party_leave' })}
-              />
-            )}
-          </>
-        ) : (
-          <>
-            <p className="text-sm text-neutral-300">
-              파티를 만들면 최대 {PARTY_MAX_MEMBERS}명까지 초대해 함께 움직일 수 있습니다.
-            </p>
-            <button
-              type="button"
-              disabled={pending || !offered.includes('party_create')}
-              onClick={() => send({ action_id: 'party_create' })}
-              className={`${btn} border-amber-300/70 font-semibold text-amber-200`}
-            >
-              파티 만들기
-            </button>
-          </>
-        )}
-        {pending && (
-          <p role="status" className="text-sm text-neutral-400">
-            서버 확인을 기다리는 중…
+          )}
+        </>
+      ) : (
+        <>
+          <p className="text-sm text-neutral-300">
+            파티를 만들면 최대 {PARTY_MAX_MEMBERS}명까지 초대해 함께 움직일 수 있습니다.
           </p>
-        )}
-        {rejection && (
-          <p role="alert" className="text-sm text-rose-300">
-            {rejection}
-          </p>
-        )}
-      </div>
-    </>
+          <button
+            type="button"
+            disabled={pending || !offered.includes('party_create')}
+            onClick={() => send({ action_id: 'party_create' })}
+            className={`${btn} border-amber-300/70 font-semibold text-amber-200`}
+          >
+            파티 만들기
+          </button>
+        </>
+      )}
+      {pending && (
+        <p role="status" className="text-sm text-neutral-400">
+          서버 확인을 기다리는 중…
+        </p>
+      )}
+      {rejection && (
+        <p role="alert" className="text-sm text-rose-300">
+          {rejection}
+        </p>
+      )}
+    </Sheet>
   );
 }
 
@@ -170,13 +151,21 @@ function Members({
             </div>
             <div className="flex items-center gap-2 text-xs text-neutral-400">
               <span>HP</span>
-              <RatioBar
+              <Meter
+                layout="bar"
                 label={`${member.name} HP`}
-                ratio={member.hp_ratio}
+                value={Math.round(member.hp_ratio * 100)}
+                max={100}
                 barClass="bg-rose-500"
               />
               <span>MP</span>
-              <RatioBar label={`${member.name} MP`} ratio={member.mp_ratio} barClass="bg-sky-500" />
+              <Meter
+                layout="bar"
+                label={`${member.name} MP`}
+                value={Math.round(member.mp_ratio * 100)}
+                max={100}
+                barClass="bg-sky-500"
+              />
             </div>
             {!isMe && (offered.includes('party_transfer') || offered.includes('party_kick')) && (
               <div className="flex gap-2">
