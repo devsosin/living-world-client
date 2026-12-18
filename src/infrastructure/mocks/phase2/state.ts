@@ -1,6 +1,7 @@
 import type { Character } from '@/domain/character';
 import type { ClassOffer } from '@/domain/dialogue';
 import type { PendingLootEntry } from '@/domain/items';
+import type { QuestView } from '@/domain/quest';
 import type { DungeonRun } from '@/domain/places';
 import type { SkillDef } from '@/domain/skills';
 import { itemDef } from './catalog';
@@ -28,6 +29,8 @@ export interface P2State {
   closedDialogues: string[];
   /** Open class offers (no expiry). */
   offers: ClassOffer[];
+  /** Quests held (mock: a part-time job the gate captain hands out, with a daily limit). */
+  quests: QuestView[];
   /** Locked classes the snapshot lists as "???". */
 }
 
@@ -43,6 +46,7 @@ export function createP2(scenario: Scenario): P2State {
     dialogueSeq: 0,
     closedDialogues: [],
     offers: [],
+    quests: [],
   };
 }
 
