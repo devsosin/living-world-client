@@ -12,7 +12,25 @@ export interface NpcHere {
   name: string;
   role: string;
   can_talk: boolean;
+  /** How this NPC treats the character, a coarse band id only (design/35 D-155 B); absent = the NPC keeps no affinity. */
+  bond?: AffinityBand;
 }
+
+/** Coarse affinity bands (server `AffinityBand`). The value behind them is never sent. */
+export type AffinityBand = 'stranger' | 'acquaintance' | 'trusted' | 'disciple';
+
+const BAND_PHRASES: Record<AffinityBand, string> = {
+  stranger: '낯선 사이',
+  acquaintance: '안면이 있는 사이',
+  trusted: '신뢰하는 사이',
+  disciple: '제자로 대하는 사이',
+};
+
+/** Coarse phrase of a band; an id this client does not know shows nothing. */
+export const bandPhrase = (band: string | undefined): string | undefined =>
+  band !== undefined && Object.hasOwn(BAND_PHRASES, band)
+    ? BAND_PHRASES[band as AffinityBand]
+    : undefined;
 
 /** `source`: the server template or the AI (PHASE 3); the client shows both the same way. */
 export type LineSource = 'template' | 'ai' | (string & Record<never, never>);
@@ -31,6 +49,8 @@ export interface DialogueLine {
   choices: DialogueChoice[];
   /** Last line: the server follows it with `dialogue_ended` (`completed`). */
   ends?: boolean;
+  /** The NPC's tone band for this line (only NPCs that keep affinity); a hint, not a fact. */
+  tone?: AffinityBand;
 }
 
 /** `completed`: the tree ran out · `left`: `dialogue_end` · `interrupted`: the server closed it (left the place, another talk). */
