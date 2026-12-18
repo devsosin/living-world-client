@@ -54,6 +54,14 @@ export const ACTION_IDS = [
   'talk_npc',
   'dialogue_choose',
   'dialogue_end',
+  // Party (design/12 D-186, design/15 PHASE 4 draft)
+  'party_create',
+  'party_invite',
+  'party_accept',
+  'party_decline',
+  'party_leave',
+  'party_kick',
+  'party_transfer',
 ] as const;
 export type ActionId = (typeof ACTION_IDS)[number];
 
@@ -78,6 +86,11 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `promote_unit` = unit id in `target_id`: the unit's job moves to `job.next`; no gold (D-147: conditions); instant and final. Offered only while some unit can be promoted; refused in battle (`IN_BATTLE`), in a dungeon, at the line's end or rarity cap (`INVALID_ACTION`), below `min_level` (`LEVEL_TOO_LOW`), any other unmet condition (`PROMOTE_CONDITION_UNMET`, see `job.next.blocked_reason`), unknown unit `TARGET_NOT_FOUND`.
  * `start_training` / `stop_training` (자동 수련, design/34 C): no target, no body; both idempotent and the server ignores `expected_state_version`, so they never answer 409. `start_training` is refused with `INVALID_ACTION` (no stamina, stat capped, already gained today, moving/resting/dungeon, bow) or `IN_BATTLE`; while it runs `train_dummy` is `INVALID_ACTION`. Progress: `character.auto_training` and `training_progress` events.
  * `train_dummy` (수련) takes no target: one hit on the training dummy of a settlement, 2 stamina. Offered in `available_actions` only while standing still at a settlement with a training yard (not in battle, no bow); `ON_COOLDOWN` when hit again too soon, `INVALID_ACTION` without stamina. Whether the hit gave +1 shows only as a `stat_trained` event (the snapshot carries no training counter).
+ * Party (design/15 PHASE 4 draft; server #515): `party_create` takes none (the creator is alone in it until someone accepts);
+ * `party_invite` = the invitee's character name in `target_id` (leader only; `PARTY_FULL` past the free places, `ALREADY_IN_PARTY`, unknown name `TARGET_NOT_FOUND`);
+ * `party_accept` / `party_decline` = the received invite's id in `target_id` (`INVITE_EXPIRED` after 60 s real time);
+ * `party_leave` takes none (the leader leaving hands the party on; one member left = disbanded);
+ * `party_kick` / `party_transfer` = the member's `character_ref` in `target_id` (leader only, `NOT_PARTY_LEADER`).
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
@@ -141,6 +154,11 @@ export const ERROR_STATUS = {
   EVENT_NOT_ACTIVE: 422,
   // PHASE 2
   BAG_FULL: 422,
+  // Party (PHASE 4)
+  PARTY_FULL: 422,
+  ALREADY_IN_PARTY: 422,
+  INVITE_EXPIRED: 422,
+  NOT_PARTY_LEADER: 403,
   ITEM_NOT_FOUND: 404,
   LEVEL_TOO_LOW: 422,
   SLOT_MISMATCH: 422,

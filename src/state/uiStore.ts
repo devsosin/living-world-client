@@ -39,6 +39,9 @@ export interface UiState {
   /** Tavern sheet open (the server sends `tavern` only at a settlement with one). */
   tavernOpen: boolean;
   setTavernOpen(open: boolean): void;
+  /** Party sheet open. */
+  partyOpen: boolean;
+  setPartyOpen(open: boolean): void;
   /** Key (`outcomeKey`) of the dungeon clear/fail the player closed; its summary stays hidden, also after a reload. */
   dismissedDungeonOutcome: string;
   dismissDungeonOutcome(key: string): void;
@@ -108,6 +111,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setShopOpen: (shopOpen) => set({ shopOpen }),
   tavernOpen: false,
   setTavernOpen: (tavernOpen) => set({ tavernOpen }),
+  partyOpen: false,
+  setPartyOpen: (partyOpen) => set({ partyOpen }),
   dismissedDungeonOutcome: loadDismissedOutcome(),
   dismissDungeonOutcome: (key) => {
     saveDismissedOutcome(key);

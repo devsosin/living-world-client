@@ -59,6 +59,21 @@ import {
 } from './phase2/dialogue';
 import { atTavern, dismissUnit, recruitMercenary, tavernView } from './phase2/tavernActions';
 import { battleReady } from './upkeep';
+import {
+  acceptInvite,
+  answerInvite,
+  createPartyAction,
+  declineInvite,
+  invite as inviteToParty,
+  kick,
+  leave as leaveParty,
+  partyView,
+  receivedView,
+  receiveInvite,
+  setMemberOnline,
+  settleParty,
+  transfer,
+} from './partyActions';
 import type { Scenario } from './phase2/state';
 import { formationView, setFormation } from './formationActions';
 import {
@@ -309,6 +324,23 @@ export class MockWorld {
     return withdrawOffer(this.ctx.state, offerId);
   }
 
+  /** Dev/test shortcut: another player invites this character (`party_invite_received`, 60 s). */
+  receivePartyInvite(fromName: string): boolean {
+    this.settle();
+    return receiveInvite(this.ctx.state, this.now(), fromName);
+  }
+
+  /** Dev/test shortcut: the invited player accepts (joins) or declines this character's invite. */
+  answerPartyInvite(name: string, accepts: boolean): boolean {
+    this.settle();
+    return answerInvite(this.ctx.state, name, accepts);
+  }
+
+  /** Dev/test shortcut: a party member's connection drops or returns. */
+  setPartyMemberOnline(name: string, online: boolean): boolean {
+    return setMemberOnline(this.ctx.state, name, online);
+  }
+
   /** Dev/test shortcut: one step of the server's automatic discovery (hint → bearing → trace → reached). */
   advanceDiscovery(): boolean {
     return advanceDiscovery(this.ctx.state);
@@ -395,6 +427,8 @@ export class MockWorld {
       ...(atTavern(this.ctx) ? { tavern: tavernView(s) } : {}),
       ...(npcsHere(this.ctx).length > 0 ? { npcs_here: npcsHere(this.ctx) } : {}),
       ...(this.ai.mode !== 'off' || this.ai.degraded ? { ai: { ...this.ai } } : {}),
+      ...(partyView(s) ? { party: partyView(s) } : {}),
+      ...(s.party.received.length > 0 ? { party_invites: receivedView(s) } : {}),
       ...(s.p2.quests.length > 0 ? { quests: structuredClone(s.p2.quests) } : {}),
       ...(s.p2.offers.length > 0 ? { class_offers: structuredClone(s.p2.offers) } : {}),
       ...(s.discovery.hint ? { exploration: { hint: { ...s.discovery.hint } } } : {}),
@@ -439,6 +473,7 @@ export class MockWorld {
   private settle(): void {
     settleArrival(this.ctx);
     settleRest(this.ctx);
+    settleParty(this.ctx.state, this.now());
   }
 
   /** A move that started ends the rest and replaces a stopped move; `continue_after_battle` is kept for it. */
@@ -548,6 +583,20 @@ export class MockWorld {
         return dialogueChoose(this.ctx, req.target_id, req.choice_id);
       case 'dialogue_end':
         return dialogueEnd(this.ctx, req.target_id);
+      case 'party_create':
+        return createPartyAction(this.ctx);
+      case 'party_invite':
+        return inviteToParty(this.ctx, this.now(), req.target_id);
+      case 'party_accept':
+        return acceptInvite(this.ctx, this.now(), req.target_id);
+      case 'party_decline':
+        return declineInvite(this.ctx, req.target_id);
+      case 'party_leave':
+        return leaveParty(this.ctx);
+      case 'party_kick':
+        return kick(this.ctx, req.target_id);
+      case 'party_transfer':
+        return transfer(this.ctx, req.target_id);
       case 'investigate_sign':
         return investigate(this.ctx, req.target_id);
     }

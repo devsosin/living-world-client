@@ -14,6 +14,7 @@ import { createP2, withPhase2, type P2State, type Scenario } from './phase2/stat
 import { promoteActions } from './unitJobs';
 import { unitStatActions } from './unitStats';
 import { canTrainDummy, withStatSystem } from './statActions';
+import { createParty, partyActions, type MockParty } from './partyActions';
 import { Idempotency, type MockResponse } from './idempotency';
 import {
   INITIAL_CHARACTER,
@@ -75,6 +76,8 @@ export interface WorldState {
   discovery: DiscoveryState;
   /** PHASE 2: bag loot, discovered skills, dungeon run (the rest is in `character`). */
   p2: P2State;
+  /** PHASE 4 party: this character's party, sent and received invites. */
+  party: MockParty;
 }
 
 /** What the action modules need: the state and the clock. */
@@ -132,6 +135,7 @@ export function createState(
     specials: [],
     discovery: newDiscovery(),
     p2: createP2(scenario),
+    party: createParty(),
   };
 }
 
@@ -161,7 +165,7 @@ export function narrate(state: WorldState, payload: Narration): void {
 }
 
 export function availableActions(state: WorldState): ActionId[] {
-  const base = [...baseActions(state), ...phase2Actions(state)];
+  const base = [...baseActions(state), ...phase2Actions(state), ...partyActions(state)];
   // A special action's `action_id` is always offered too (design/29 3.1).
   return [...base, ...specialActionIds(state).filter((id) => !base.includes(id))];
 }
