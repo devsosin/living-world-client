@@ -143,7 +143,7 @@ export interface MoveSummary {
 const nameOf = (party: Party, id: EntityId) =>
   party.members.find((m) => m.character_ref === id)?.name ?? '파티원';
 
-/** What the joint-move card shows; `null` when the party has no joint move running (always, on a real server for now). */
+/** What the joint-move card shows; `null` when the party has no joint move running. */
 export function moveSummary(party: Party, me: EntityId): MoveSummary | null {
   const move = party.move;
   if (!move) return null;

@@ -136,6 +136,8 @@ export function setMoveMode(ctx: Ctx, mode: unknown): MockResponse {
     return reject(state, 'INVALID_ACTION', '스태미나가 없어 달릴 수 없습니다.');
   }
   switchTo(state, m, mode, now, 'player');
+  // A different timetable: this character leaves the joint move and rolls on their own.
+  if (state.party.move?.state === 'departed') state.party.move = null;
   return accept(state, { start: now, end: m.arrives_at_seconds }, 0);
 }
 

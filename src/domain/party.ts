@@ -1,5 +1,6 @@
 import type { MapPoint } from './map';
 import type { Bearing } from './nearby';
+import type { MoveMode } from './path';
 import type { EntityId } from './types';
 
 /** Party size limit (server `CAPACITY`; design/12 D-186: 2~4 people, one alone is not a party). */
@@ -23,8 +24,8 @@ export interface Party {
   leader: EntityId;
   members: PartyMember[];
   /**
-   * NOT SENT BY THE SERVER YET (joint movement, server #131): the joint move in progress. Absent on
-   * a real server, so the move card never shows; the MSW mock fills it.
+   * The joint move in progress (D-187; server #540): a ready check or a party that has left.
+   * Absent when there is none.
    */
   move?: PartyMove | null;
 }
@@ -79,24 +80,38 @@ export const READY_CHECK_SECONDS = 30;
  * ready leaves at once, or at the deadline with whoever is ready (`departed`). The party walks at
  * the slowest member's speed and meets encounters once per party. Those not ready stay where they
  * are, still in the party.
- *
- * NOT IN THE SERVER PROTOCOL YET (server #131): the shape is the client's guess, served by the
- * MSW mock only. Positions of members are real (`snapshot.players`); the ready check is not.
+ * Positions of members are in `snapshot.players`.
  */
 export interface PartyMove {
+  /**
+   * Used as `target_id` of `party_ready` / `party_split`. It changes at departure
+   * (`pm_<n>` → `pm_d<departure game seconds>`): `party_split` takes the departed id.
+   */
   move_id: string;
   state: 'ready_check' | 'departed';
   target: MapPoint;
   /** Place name when the destination is a location. */
   target_name?: string;
+  /** The leader while checking; once departed it is derived (the leader if travelling, else the first traveller). */
   proposed_by: EntityId;
+  /** The proposed travel mode. */
+  mode: MoveMode;
   /** `ready_check` only: server wall-clock Unix ms the check ends. */
   deadline_ms?: number;
   /** `ready_check` only: the members who answered ready. */
   ready?: EntityId[];
-  /** The party's speed: the slowest member's (of the online members while checking, of the travellers once departed). */
+  /** The party's speed averaged over the whole path (terrain-dependent): the slowest member's (of the online members while checking, of the travellers once departed). */
   speed_kmh: number;
   slowest: EntityId;
   /** `departed` only: who travels (this character included or not; the rest stayed). */
   participants?: EntityId[];
 }
+
+/** Why a joint move ended for this character (event `party_move_ended`). */
+export type PartyMoveEnd =
+  /** Nobody could leave (the proposer left or no one is able to go). */
+  | 'cancelled'
+  /** This character split off with 따로 가기 and stays where it is. */
+  | 'split'
+  /** The party's encounter stopped it (the roll is once per party; the roller gets `encounter_started`). */
+  | 'encounter';

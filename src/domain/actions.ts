@@ -63,7 +63,7 @@ export const ACTION_IDS = [
   'party_kick',
   'party_transfer',
   'party_disband',
-  // Joint move (D-187): NOT in the server protocol yet (server #131); served by the MSW mock only.
+  // Joint move (D-187; server #540)
   'party_propose_move',
   'party_ready',
   'party_split',
@@ -98,9 +98,10 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `party_leave` takes none (the leader leaving hands the party on; one member left = disbanded);
  * `party_kick` / `party_transfer` = the member's `character_ref` in `target_id` (leader only, `NOT_PARTY_LEADER`; oneself `INVALID_ACTION`, not a member `TARGET_NOT_FOUND`);
  * `party_disband` takes none (leader only).
- * Joint move (D-187; mock only until server #131): `party_propose_move` = destination in `target` (+ `mode`; leader only, `NOT_PARTY_LEADER`, 422 `UNREACHABLE` like a move);
- * `party_ready` = the proposed move's id in `target_id` + `ready` (answer again to change it before the deadline);
- * `party_split` ("따로 가기") = the departed move's id in `target_id`: the character stops where it is and stays in the party.
+ * Joint move (D-187; server #540): `party_propose_move` = destination in `target` + `mode` (leader only, `NOT_PARTY_LEADER`; `INVALID_ACTION` unless an online idle member stands at the leader's spot; `UNREACHABLE` etc. like a move);
+ * `party_ready` = the ready check's `move_id` in `target_id` + `ready` (default true; answer again to change it before the deadline; `TARGET_NOT_FOUND` when over, `INVALID_ACTION` for a member who cannot answer);
+ * `party_split` ("따로 가기") = the DEPARTED move's id (it differs from the proposed one) in `target_id`: only this character's move stops and it stays in the party (`TARGET_NOT_FOUND` when not travelling with the party; then `party_move_ended` `split`).
+ * A member who toggles walk/run (`set_move_mode`) leaves the group and rolls on their own.
  * `set_move_mode` (only while moving): `mode` = the mode to switch to; it takes no target.
  */
 export interface ActionDraft {
@@ -127,7 +128,7 @@ export interface ActionDraft {
   filter?: BulkFilter;
   /** `set_formation` (design/28) */
   formation?: FormationRequest;
-  /** `party_ready` (mock only): ready (true) or not (false) for the proposed joint move. */
+  /** `party_ready`: ready (default true) or not (false) for the proposed joint move. */
   ready?: boolean;
   /** `dialogue_choose`: one of the line's `choices[].choice_id`. */
   choice_id?: string;

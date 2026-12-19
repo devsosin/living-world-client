@@ -153,6 +153,8 @@ describe('mock joint move (D-187)', () => {
     // The slowest online member sets the pace (도윤 3.2 km/h).
     expect(move.speed_kmh).toBe(3.2);
     expect(s.party!.move!.ready).toEqual([1]);
+    expect(move).toMatchObject({ mode: 'walk', proposed_by: 1 });
+    expect(move.move_id).toMatch(/^pm_\d+$/);
     expect(s.available_actions).toContain('party_ready');
     expect(s.available_actions).not.toContain('party_propose_move');
     expect(code(propose(t))).toBe('INVALID_ACTION');
@@ -167,6 +169,9 @@ describe('mock joint move (D-187)', () => {
     const s = t.world.snapshot();
     expect(s.party!.move).toMatchObject({ state: 'departed', speed_kmh: 3.2 });
     expect(s.party!.move!.participants).toHaveLength(3);
+    // The departed move has its own id (departure game second).
+    expect(s.party!.move!.move_id).toMatch(/^pm_d\d+$/);
+    expect(s.party!.move!.mode).toBe('walk');
     expect(s.movement).not.toBeNull();
     expect(s.available_actions).toContain('party_split');
   });
@@ -188,11 +193,41 @@ describe('mock joint move (D-187)', () => {
     t.world.answerPartyMove('하린', true);
     t.world.answerPartyMove('도윤', true);
     const id = t.world.snapshot().party!.move!.move_id;
+    expect(t.send({ action_id: 'party_split', target_id: 'pm_1' }).status).toBe(404);
     expect(t.send({ action_id: 'party_split', target_id: id }).status).toBe(200);
+    expect(t.world.events.at(-1)).toMatchObject({
+      kind: 'party_move_ended',
+      payload: { move_id: id, reason: 'split' },
+    });
     const s = t.world.snapshot();
     expect(s.movement).toBeNull();
     expect(s.party!.move ?? null).toBeNull();
     expect(s.party!.members).toHaveLength(3);
+  });
+
+  it('nobody ready at the deadline cancels the check', () => {
+    const t = withParty();
+    t.send({ action_id: 'party_propose_move', target: KEEP });
+    t.world.answerPartyMove('하린', false);
+    // Take the proposer's own answer back too.
+    const id = t.world.snapshot().party!.move!.move_id;
+    t.send({ action_id: 'party_ready', target_id: id, ready: false });
+    t.advance(30_000);
+    expect(t.world.snapshot().party!.move ?? null).toBeNull();
+    expect(t.world.events.at(-1)).toMatchObject({
+      kind: 'party_move_ended',
+      payload: { move_id: id, reason: 'cancelled' },
+    });
+  });
+
+  it('proposing with run keeps the mode; toggling walk/run leaves the group', () => {
+    const t = withParty();
+    t.send({ action_id: 'party_propose_move', target: KEEP, mode: 'run' });
+    expect(t.world.snapshot().party!.move!.mode).toBe('run');
+    t.world.answerPartyMove('하린', true);
+    t.world.answerPartyMove('도윤', true);
+    expect(t.send({ action_id: 'set_move_mode', mode: 'walk' }).status).toBe(200);
+    expect(t.world.snapshot().party!.move ?? null).toBeNull();
   });
 
   it('an offline member is not asked and cannot hold the party back', () => {

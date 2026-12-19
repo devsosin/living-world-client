@@ -127,6 +127,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   party_move_proposed: '파티 이동',
   party_move_ready: '파티 이동',
   party_move_departed: '파티 출발',
+  party_move_ended: '파티 이동',
 };
 
 export function eventLabel(kind: EventKind): string {
