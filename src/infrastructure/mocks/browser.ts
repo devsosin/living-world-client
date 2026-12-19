@@ -3,6 +3,7 @@ import type { RealtimeHandlers, RealtimePort } from '@/application/ports';
 import type { WorldEvent } from '@/domain/events';
 import { BattleStream } from './battle/BattleStream';
 import { MockBattle, type MockLook } from './battle/MockBattle';
+import { MockAccounts } from './accounts';
 import { createHandlers, mockBattles, mockWorld } from './handlers';
 
 /**
@@ -10,8 +11,13 @@ import { createHandlers, mockBattles, mockWorld } from './handlers';
  * `import.meta.env.DEV && MODE === 'mock'` in `main.tsx`, so the bundler drops this whole module (and msw)
  * from the production build.
  */
+/** Accounts of the browser mock: kept in local storage, so the stored session still works after a reload. */
+export const browserAccounts = new MockAccounts(
+  typeof localStorage === 'undefined' ? null : localStorage,
+);
+
 export async function startMockBrowser(): Promise<void> {
-  const worker = setupWorker(...createHandlers(mockWorld, mockBattles));
+  const worker = setupWorker(...createHandlers(mockWorld, mockBattles, undefined, browserAccounts));
   await worker.start({ onUnhandledFrame: 'bypass', quiet: true });
 }
 
@@ -71,6 +77,8 @@ export class MockRealtime implements RealtimePort {
 /** Dev shortcuts on `window.__mock` for manual checks (mock world methods, e.g. `__mock.gainLevels(3)`). */
 export interface MockDevTools {
   world: typeof mockWorld;
+  /** The mock account server: `expireAll()` makes the stored session expire, `signupOpen`/`worldFull` close character creation. */
+  accounts: MockAccounts;
   gainLevels(levels: number): boolean;
   growTamed(amount?: number): boolean;
   winBattle(): boolean;
@@ -85,6 +93,7 @@ export interface MockDevTools {
 export function installDevTools(): void {
   const tools: MockDevTools = {
     world: mockWorld,
+    accounts: browserAccounts,
     gainLevels: (n) => mockWorld.gainLevels(n),
     growTamed: (n) => mockWorld.growTamed(n),
     winBattle: () => mockWorld.winBattle(),

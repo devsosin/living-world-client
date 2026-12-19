@@ -199,6 +199,15 @@ export const ERROR_STATUS = {
   IN_BATTLE: 422,
   /** `allocate_stat` with no points left. */
   NO_UNSPENT_POINTS: 422,
+  // Accounts (server docs/accounts.md)
+  /** Missing, wrong, expired or logged-out session token; also a wrong recovery code. */
+  UNAUTHENTICATED: 401,
+  /** Too many guest/recover attempts from one address. */
+  RATE_LIMITED: 429,
+  /** `POST /characters` while sign-up is closed. */
+  SIGNUP_CLOSED: 422,
+  /** `POST /characters` while the world is at `WORLD_MAX_PLAYERS`. */
+  WORLD_FULL: 422,
   ...BATTLE_ERROR_STATUS,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;

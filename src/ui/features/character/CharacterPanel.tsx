@@ -14,6 +14,7 @@ import { SkillsPanel } from './SkillsPanel';
 import { AbilitySheet } from './stats/AbilitySheet';
 import { StatusSheet } from './StatusSheet';
 import { StartingWeaponChoice } from './StartingWeaponChoice';
+import { AccountSettings } from '@/ui/features/account/AccountSettings';
 import { Meter } from '@/ui/common/Meter';
 import { Food } from '@/ui/common/Food';
 import { Gold } from '@/ui/common/Gold';
@@ -108,6 +109,7 @@ export function CharacterPanel() {
           class: <ClassSheet />,
         }}
       />
+      <AccountSettings />
     </section>
   );
 }

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw';
 import type { ActionRequest } from '@/domain/actions';
 import type { BattleInputDraft } from '@/domain/battle';
+import { createAccountHandlers, mockAccounts, type MockAccounts } from './accounts';
 import { createAdminHandlers, MockAdmin, mockAdmin } from './admin';
 import { BattleRegistry } from './battle/BattleRegistry';
 import { MockWorld } from './mockWorld';
@@ -30,11 +31,13 @@ export function createHandlers(
   world: MockWorld,
   battles: BattleRegistry = mockBattles,
   admin: MockAdmin = mockAdmin,
+  accounts: MockAccounts = mockAccounts,
 ) {
   return [
     http.get('/api/health', () => HttpResponse.json({ ok: true })),
     http.get('/api/ai/status', () => HttpResponse.json(world.aiStatus())),
     ...createAdminHandlers(admin),
+    ...createAccountHandlers(accounts),
     http.get('/api/characters/:characterId/battles', () =>
       HttpResponse.json({ battles: mockBattleRecords(), current_rule_version: 1 }),
     ),

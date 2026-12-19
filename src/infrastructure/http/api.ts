@@ -1,4 +1,4 @@
-import type { ApiPort } from '@/application/ports';
+import type { ApiPort, PlayerSessionPort } from '@/application/ports';
 import { ApiError } from '@/application/errors';
 import { newUuid } from './uuid';
 import { decodeBattleRecords, decodeReplayResponse } from './decodeReplay';
@@ -42,19 +42,44 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<unknow
   throw new ApiError(res.status, res.statusText, adminCode);
 }
 
+/**
+ * `apiFetch` with the player's session: the Bearer header goes on every call, and a 401 for the token
+ * that was sent drops that session (it expired or was closed), so the entry flow asks for the recovery
+ * code. No token = no header: the server's pre-account contract (`Legacy`) still answers.
+ */
+export function createSessionFetch(session?: PlayerSessionPort) {
+  const authHeaders = (token: string | null): Record<string, string> =>
+    token ? { Authorization: `Bearer ${token}` } : {};
+  const call = async (path: string, init: RequestInit = {}): Promise<unknown> => {
+    const token = session?.getToken() ?? null;
+    try {
+      return await apiFetch(path, {
+        ...init,
+        headers: { 'Content-Type': 'application/json', ...authHeaders(token) },
+      });
+    } catch (e) {
+      if (token && e instanceof ApiError && e.status === 401 && session?.getToken() === token)
+        session.clear('expired');
+      throw e;
+    }
+  };
+  return { call, authHeaders: () => authHeaders(session?.getToken() ?? null) };
+}
+
 /** `ApiPort` over `fetch` for one world. The server owns all state; this only sends intents. */
-export function createHttpApi(worldId: string): ApiPort {
+export function createHttpApi(worldId: string, session?: PlayerSessionPort): ApiPort {
   const base = `/worlds/${encodeURIComponent(worldId)}`;
+  const { call, authHeaders } = createSessionFetch(session);
   return {
     async getSnapshot() {
-      return decodeSnapshot(await apiFetch(`${base}/snapshot`));
+      return decodeSnapshot(await call(`${base}/snapshot`));
     },
     async getEvents({ limit, beforeSeq } = {}) {
       const query = new URLSearchParams();
       if (limit !== undefined) query.set('limit', String(limit));
       if (beforeSeq !== undefined) query.set('before_seq', String(beforeSeq));
       const qs = query.size > 0 ? `?${query}` : '';
-      return decodeEventsPage(await apiFetch(`${base}/events${qs}`));
+      return decodeEventsPage(await call(`${base}/events${qs}`));
     },
     async submitAction(draft, expectedStateVersion, idempotencyKey = newUuid()) {
       const body = JSON.stringify({
@@ -62,23 +87,23 @@ export function createHttpApi(worldId: string): ApiPort {
         expected_state_version: expectedStateVersion,
         idempotency_key: idempotencyKey,
       });
-      return decodeAccepted(await apiFetch(`${base}/actions`, { method: 'POST', body }));
+      return decodeAccepted(await call(`${base}/actions`, { method: 'POST', body }));
     },
     async previewPath(target, mode = 'walk', signal) {
       const query = new URLSearchParams({ x: String(target.x), y: String(target.y), mode });
-      return decodePathPreview(await apiFetch(`${base}/path_preview?${query}`, { signal }));
+      return decodePathPreview(await call(`${base}/path_preview?${query}`, { signal }));
     },
     async getAllocationPreview(signal) {
-      return decodeAllocationPreview(await apiFetch(`${base}/allocation_preview`, { signal }));
+      return decodeAllocationPreview(await call(`${base}/allocation_preview`, { signal }));
     },
     async getCodexIndex() {
-      return decodeCodexIndex(await apiFetch('/codex'));
+      return decodeCodexIndex(await call('/codex'));
     },
     async getAiStatus() {
-      return decodeAiStatus(await apiFetch('/ai/status'));
+      return decodeAiStatus(await call('/ai/status'));
     },
     async getCodexTable(table) {
-      return decodeCodexTable(await apiFetch(`/codex/${encodeURIComponent(table)}`));
+      return decodeCodexTable(await call(`/codex/${encodeURIComponent(table)}`));
     },
     async getBattleRecords(characterId, { limit, before } = {}) {
       const query = new URLSearchParams();
@@ -86,7 +111,7 @@ export function createHttpApi(worldId: string): ApiPort {
       if (before !== undefined) query.set('before', String(before));
       const qs = query.size > 0 ? `?${query}` : '';
       return decodeBattleRecords(
-        await apiFetch(`/characters/${encodeURIComponent(String(characterId))}/battles${qs}`),
+        await call(`/characters/${encodeURIComponent(String(characterId))}/battles${qs}`),
       );
     },
     async getBattleReplay(battleId) {
@@ -94,6 +119,7 @@ export function createHttpApi(worldId: string): ApiPort {
         `${API_PREFIX}/battles/${encodeURIComponent(String(battleId))}/replay`,
         {
           credentials: 'same-origin',
+          headers: authHeaders(),
         },
       );
       if (!res.ok) {
@@ -110,7 +136,7 @@ export function createHttpApi(worldId: string): ApiPort {
         battle_id: battleId,
         idempotency_key: idempotencyKey,
       });
-      return decodeBattleAccepted(await apiFetch(`${base}/actions`, { method: 'POST', body }));
+      return decodeBattleAccepted(await call(`${base}/actions`, { method: 'POST', body }));
     },
   };
 }

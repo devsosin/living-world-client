@@ -4,7 +4,7 @@ import type { WorldSnapshot } from '@/domain/snapshot';
 import type { EventSeq } from '@/domain/types';
 import { backoffDelay } from './backoff';
 import { decodeServerMessage } from './decode';
-import { SESSION_REPLACED_CLOSE_CODE, resumeMessage } from './protocol';
+import { SESSION_REPLACED_CLOSE_CODE, resumeMessage, sessionSubprotocol } from './protocol';
 import { SeqTracker, type SeqBaseline } from './SeqTracker';
 
 /** The slice of the browser `WebSocket` this adapter uses (a fake implements it in tests). */
@@ -23,6 +23,8 @@ export interface GameSocketOptions {
   /** HTTPS snapshot fetch used when events were missed (a gap in `seq`). */
   fetchSnapshot: () => Promise<WorldSnapshot>;
   createSocket?: (url: string) => SocketLike;
+  /** Read on every (re)connect: the session token for the `bearer.<token>` subprotocol; null = no account (pre-account contract). */
+  getToken?: () => string | null;
 }
 
 /**
@@ -51,7 +53,12 @@ export class GameSocket implements RealtimePort {
 
   constructor(private readonly options: GameSocketOptions) {
     this.createSocket =
-      options.createSocket ?? ((url) => new WebSocket(url) as unknown as SocketLike);
+      options.createSocket ??
+      ((url) => {
+        const token = options.getToken?.() ?? null;
+        const socket = token ? new WebSocket(url, [sessionSubprotocol(token)]) : new WebSocket(url);
+        return socket as unknown as SocketLike;
+      });
   }
 
   private get handlers(): RealtimeHandlers {

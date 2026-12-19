@@ -308,3 +308,30 @@ describe('GameSocket nearby_updated', () => {
     await vi.advanceTimersByTimeAsync(0);
   });
 });
+
+describe('GameSocket session token', () => {
+  it('puts the token in the bearer subprotocol, not the URL, and rereads it on every connect', () => {
+    const calls: unknown[][] = [];
+    class Ws extends FakeSocket {
+      constructor(...args: unknown[]) {
+        super();
+        calls.push(args);
+      }
+    }
+    vi.stubGlobal('WebSocket', Ws);
+    let token: string | null = 't1';
+    const socket = new GameSocket({
+      url: 'ws://x/ws',
+      handlers: { onEvent() {}, onSnapshot() {}, onStatus() {} },
+      fetchSnapshot: () => Promise.reject(new Error('unused')),
+      getToken: () => token,
+    });
+    socket.connect();
+    socket.close();
+    token = null;
+    socket.connect();
+    socket.close();
+    vi.unstubAllGlobals();
+    expect(calls).toEqual([['ws://x/ws', ['bearer.t1']], ['ws://x/ws']]);
+  });
+});

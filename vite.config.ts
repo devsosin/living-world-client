@@ -12,6 +12,7 @@ const DOM_TS_TESTS = [
   // relative `/api` fetches need a document base URL
   'src/infrastructure/http/aiContract.test.ts',
   'src/infrastructure/http/api.test.ts',
+  'src/infrastructure/http/account.test.ts',
   'src/infrastructure/http/pathContract.test.ts',
   'src/test/battleFlow.test.ts',
   'src/test/serverStatsContract.test.ts',

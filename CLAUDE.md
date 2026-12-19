@@ -47,6 +47,10 @@ scripts/verify.sh
 
 Desktop: left game screen, right news/map/bestiary stack; mobile (below `md`): bottom tabs.
 
+## Accounts (#80)
+
+Entry flow (`ui/features/account`, gate in `app/App.tsx`): guest account → recovery code shown once → character name → game; expired session → recovery code. Spec: server `docs/accounts.md`. Off unless `VITE_ACCOUNTS=1` (a server still serving the pre-account owner character must not be put behind sign-up); `pnpm dev:mock` turns it on. The session token lives in local storage and goes out only as `Authorization: Bearer` / the `bearer.<token>` WebSocket subprotocol. The first-run guide cards mount with the game, so they start after character creation.
+
 ## Rules
 
 - **The server owns all state.** The client sends actions over HTTPS and subscribes to confirmed state over WebSocket. No optimistic updates of game state: UI changes only after a server-confirmed event/snapshot (pending/disabled buttons are fine). Never compute authoritative results client-side.
