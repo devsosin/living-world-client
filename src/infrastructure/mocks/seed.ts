@@ -324,9 +324,9 @@ export const MOCK_WORLD: WorldView = {
       defender: 'arden_kingdom',
       front: 0.5,
       site: {
-        entry: { x: 60, y: 30 },
+        entry: { x: 46, y: 44 },
         stronghold: { x: 34, y: 52 },
-        front_point: { x: 47, y: 41 },
+        front_point: { x: 40, y: 48 },
         skirmish_range_km: 0.5,
       },
       phase: 1,
