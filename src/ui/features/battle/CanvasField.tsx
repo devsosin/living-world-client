@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, type MouseEvent } from 'react';
-import { CrowdTimeline, type BattleStartInfo, type Vec2 } from '@/domain/battle';
+import { CrowdTimeline, playerUnitOf, type BattleStartInfo, type Vec2 } from '@/domain/battle';
 import type { EntityId } from '@/domain/types';
 import { battleStore } from '@/state/battleStore';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
@@ -20,9 +20,12 @@ export function CanvasField({
   moveTarget,
   onMoveTo,
   className,
+  me,
 }: {
   start: BattleStartInfo;
   names: ReadonlyMap<EntityId, string>;
+  /** The viewing character, to tell their unit from other members' in a joint battle. */
+  me?: EntityId | null;
   moveTarget?: Vec2 | null;
   onMoveTo?: (to: Vec2) => void;
   className?: string;
@@ -33,7 +36,7 @@ export function CanvasField({
   const canvas = useRef<HTMLCanvasElement>(null);
   const painter = useRef<CrowdPainter | null>(null);
   const labels = useMemo(() => unitLabels(start, names), [start, names]);
-  const playerId = start.units.find((u) => u.is_player)?.id;
+  const playerId = playerUnitOf(start, me)?.id;
   const latest = useRef({ moveTarget, labels, playerId, skillLabel });
   useEffect(() => {
     latest.current = { moveTarget, labels, playerId, skillLabel };
@@ -44,7 +47,7 @@ export function CanvasField({
     const holder = box.current;
     if (!el || !holder) return;
     const timeline = new CrowdTimeline(start);
-    const p = new CrowdPainter({ canvas: el, start, timeline, manifest: null });
+    const p = new CrowdPainter({ canvas: el, start, timeline, manifest: null, me });
     painter.current = p;
     const fit = () => {
       const r = holder.getBoundingClientRect();
@@ -60,10 +63,16 @@ export function CanvasField({
       id = requestAnimationFrame(loop);
       const { frames, tameAttempts } = battleStore.getState();
       for (const f of frames) timeline.ingest(f.frame, f.at); // older ticks are ignored
-      const { moveTarget: target, labels: names, playerId: me, skillLabel: label } = latest.current;
+      const {
+        moveTarget: target,
+        labels: names,
+        playerId: mine,
+        skillLabel: label,
+      } = latest.current;
       p.skillLabel = label;
       p.moveTarget = target ?? null;
-      p.playerLabel = (me !== undefined && names.get(me)) || '나';
+      p.playerLabel = (mine !== undefined && names.get(mine)) || '나';
+      p.partnerLabels = names;
       const last = frames.at(-1);
       p.flash = last
         ? tameFlash(tameAttempts, frames.at(-2)?.frame ?? null, last.frame, names)
@@ -76,7 +85,7 @@ export function CanvasField({
       ro?.disconnect();
       painter.current = null;
     };
-  }, [start]);
+  }, [start, me]);
 
   useEffect(() => {
     painter.current?.setManifest(manifest ?? null);

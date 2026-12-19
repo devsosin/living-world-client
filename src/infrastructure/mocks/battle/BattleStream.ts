@@ -1,11 +1,11 @@
 import type { RealtimeHandlers } from '@/application/ports';
 import type { WorldEvent } from '@/domain/events';
-import { MockBattle } from './MockBattle';
+import { MockBattle, type BattleSim } from './MockBattle';
 
 export interface BattleStreamOptions {
   /** Where messages go; in tests/dev this is what the socket would hand to `RealtimeHandlers`. */
   handlers: Pick<RealtimeHandlers, 'onEvent' | 'onBattle'>;
-  battle?: MockBattle;
+  battle?: BattleSim;
   /** Starting world `seq`/`state_version` for the start/end events (frames carry neither). */
   baseline?: { seq: number; state_version: number };
 }
@@ -16,7 +16,7 @@ export interface BattleStreamOptions {
  * events consume `seq`/`state_version`.
  */
 export class BattleStream {
-  readonly battle: MockBattle;
+  readonly battle: BattleSim;
   private seq: number;
   private version: number;
   private timer: ReturnType<typeof setInterval> | null = null;

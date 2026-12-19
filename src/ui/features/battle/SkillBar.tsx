@@ -3,6 +3,8 @@ import { SkillIcon } from '@/ui/common/SkillIcon';
 import type { ControlButton } from './controls';
 
 interface Props {
+  /** Joint battle: these controls steer only my own character. */
+  joint?: boolean;
   buttons: ControlButton[];
   pending: boolean;
   /** The player is steering by hand; "자동" hands control back. */
@@ -42,6 +44,7 @@ function useShortcuts(
  * A disabled button is a real `disabled` control, so a click cannot send a request.
  */
 export const SkillBar = memo(function SkillBar({
+  joint = false,
   buttons,
   pending,
   manual,
@@ -51,7 +54,10 @@ export const SkillBar = memo(function SkillBar({
 }: Props) {
   useShortcuts(buttons, pending, onUse, () => manual && onAuto());
   return (
-    <section aria-label="전투 입력" className="flex flex-col gap-1 px-2 pb-1">
+    <section
+      aria-label={joint ? '내 캐릭터 전투 입력' : '전투 입력'}
+      className="flex flex-col gap-1 px-2 pb-1"
+    >
       <div className="flex flex-wrap gap-2">
         {buttons.map((b) => (
           <button
@@ -96,7 +102,9 @@ export const SkillBar = memo(function SkillBar({
       <p className="min-h-5 text-xs text-neutral-300">
         {pending && <span role="status">전송 중…</span>}
         {error && !pending && <span role="alert">거절됨: {error}</span>}
-        {!pending && !error && '맵을 눌러 이동 · 가장자리 구역으로 가면 도주'}
+        {!pending && !error && joint
+          ? '내 캐릭터만 조작합니다 · 맵을 눌러 이동 · 가장자리 구역으로 가면 나만 도주'
+          : '맵을 눌러 이동 · 가장자리 구역으로 가면 도주'}
       </p>
     </section>
   );

@@ -9,6 +9,9 @@ import type {
   DeltaUnit,
   FrameEvent,
   FrameUnit,
+  PartyContribution,
+  PartyEnd,
+  PartyReward,
   TamedInfo,
 } from '@/domain/battle';
 import { isUnitState } from '@/domain/battle';
@@ -138,6 +141,7 @@ function decodeTamed(t: unknown): TamedInfo | null {
 export function decodeBattleEnd(p: Record<string, unknown>): BattleEnd | null {
   if (!isNum(p.battle_id) || !isNum(p.tick) || !isObject(p.result)) return null;
   if (typeof p.result.type !== 'string') return null;
+  const party = decodeParty(p.party);
   const raw = p.tamed === undefined ? [] : p.tamed;
   if (!Array.isArray(raw)) return null;
   const tamed: TamedInfo[] = [];
@@ -152,5 +156,36 @@ export function decodeBattleEnd(p: Record<string, unknown>): BattleEnd | null {
     result: p.result as BattleEnd['result'],
     tamed,
     ...(p.replay_available === true ? { replay_available: true as const } : {}),
+    ...(party ? { party } : {}),
   };
+}
+
+const isCount = (v: unknown): v is number => isNum(v) && v >= 0;
+
+/** `battle_ended.party` (joint battle); a malformed one is dropped so the plain result still shows. */
+function decodeParty(raw: unknown): PartyEnd | null {
+  if (!isObject(raw) || !isCount(raw.sharers) || !Array.isArray(raw.contributions)) return null;
+  const contributions: PartyContribution[] = [];
+  for (const c of raw.contributions) {
+    if (!isObject(c) || !isNum(c.character) || !isCount(c.damage_dealt) || !isCount(c.damage_taken))
+      return null;
+    contributions.push({
+      character: c.character,
+      damage_dealt: c.damage_dealt,
+      damage_taken: c.damage_taken,
+      participated: c.participated === true,
+    });
+  }
+  const r = raw.my_reward;
+  const reward: PartyReward | null =
+    isObject(r) && isCount(r.experience) && isCount(r.gold)
+      ? {
+          experience: r.experience,
+          gold: r.gold,
+          drops: Array.isArray(r.drops)
+            ? r.drops.filter((d): d is string => typeof d === 'string')
+            : [],
+        }
+      : null;
+  return { sharers: raw.sharers, contributions, ...(reward ? { my_reward: reward } : {}) };
 }

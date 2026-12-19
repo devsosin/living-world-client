@@ -5,6 +5,8 @@ import {
   EFFECT_WINDOW_MS,
   MAX_CROWD_POPS,
   MAX_SKILL_BUBBLES,
+  partnerUnits,
+  playerUnitOf,
   SKILL_BUBBLE_MS,
   pickTop,
   skillLabeler,
@@ -26,6 +28,7 @@ import {
   type CrowdTimeline,
   type Vec2,
 } from '@/domain/battle';
+import type { EntityId } from '@/domain/types';
 import { variantView, type VariantRarity } from '@/domain/variant';
 import { insideFieldAt } from '../fieldFit';
 import type { TameFlash } from '../fieldView';
@@ -59,6 +62,7 @@ const RARITY_COLOR: Record<VariantRarity, string> = {
   legendary: '#fcd34d',
 };
 const AMBER = '#fcd34d';
+const TEAL = '#5eead4';
 const POP_STYLE = {
   hit: { size: 0.8, bold: true, color: '#fda4af' },
   crit: { size: 1, bold: true, color: AMBER },
@@ -75,6 +79,8 @@ interface Slot {
   flip: boolean;
   hostile: boolean;
   player: boolean;
+  /** Another member's player unit in a joint battle: its own ring, name always drawn. */
+  partner: boolean;
   maxHp: number;
   rarity: VariantRarity | null;
 }
@@ -84,6 +90,8 @@ export interface PainterOptions {
   start: BattleStartInfo;
   timeline: CrowdTimeline;
   manifest: AssetManifest | null;
+  /** The viewing character (joint battle): their unit is "the player", the other members' get a partner ring and name. */
+  me?: EntityId | null;
 }
 
 export class CrowdPainter {
@@ -93,6 +101,8 @@ export class CrowdPainter {
   flash: TameFlash | null = null;
   /** Display names by slot; only the player's is drawn. */
   playerLabel = '나';
+  /** Names of the other members' units, by unit id; set by the owner. */
+  partnerLabels: ReadonlyMap<EntityId, string> = new Map();
   /** Names for skill bubbles (the snapshot catalog's); set by the owning component. */
   skillLabel: SkillLabel = skillLabeler();
 
@@ -116,13 +126,17 @@ export class CrowdPainter {
   /** Who gets a bubble or a number when the fight is too big to show everything. */
   private readonly focus: BattleFocus;
   private readonly playerSlot: number;
+  private readonly mineId: EntityId | undefined;
+  private readonly partnerIds: ReadonlySet<EntityId>;
 
-  constructor({ canvas, start, timeline, manifest }: PainterOptions) {
+  constructor({ canvas, start, timeline, manifest, me }: PainterOptions) {
+    this.mineId = playerUnitOf(start, me)?.id;
+    this.partnerIds = new Set(partnerUnits(start, me).map((u) => u.id));
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d', { alpha: false });
     this.start = start;
-    this.focus = new BattleFocus(start);
-    this.playerSlot = start.units.findIndex((u) => u.is_player);
+    this.focus = new BattleFocus(start, me);
+    this.playerSlot = start.units.findIndex((u) => u.id === this.mineId);
     this.tl = timeline;
     this.manifest = manifest;
     this.scale = fieldScale(0, start.units.length, manifest?.artPxPerUnit ?? 16, this.maxZoom());
@@ -161,7 +175,8 @@ export class CrowdPainter {
         weapon: sheet ? findWeaponSheet(this.manifest, u.appearance) : null,
         flip: !!sheet && (u.side === 'hostile' ? 'left' : 'right') !== sheet.facing,
         hostile: u.side === 'hostile',
-        player: u.is_player,
+        player: u.id === this.mineId,
+        partner: this.partnerIds.has(u.id),
         maxHp: u.max_hp,
         rarity: view?.notable ? (view.rarity ?? null) : null,
       };
@@ -332,7 +347,7 @@ export class CrowdPainter {
         if (!cur.present[i]) continue;
         const slot = this.slots[i]!;
         const dead = cur.state[i] === STATE_CODE.defeated || cur.hp[i]! <= 0;
-        if ((slot.player ? 2 : dead ? 0 : 1) !== pass) continue;
+        if ((slot.player || slot.partner ? 2 : dead ? 0 : 1) !== pass) continue;
         const fleeing = !dead && cur.state[i] === STATE_CODE.fleeing;
         const alpha = dead ? 0.4 : fleeing ? 0.75 : 1;
         if (ctx.globalAlpha !== alpha) ctx.globalAlpha = alpha;
@@ -367,6 +382,13 @@ export class CrowdPainter {
         this.rings(X, Y, s, slot, casting, fleeing);
         if (!dead) this.bar(X, Y - top - 0.55 * s, s, cur.hp[i]! / (slot.maxHp || 1), bars);
         if (slot.player) this.label(X, Y - top - 0.9 * s, this.playerLabel);
+        else if (slot.partner)
+          this.label(
+            X,
+            Y - top - 0.9 * s,
+            this.partnerLabels.get(this.start.units[i]!.id) ?? '동료',
+            TEAL,
+          );
       }
     }
     ctx.globalAlpha = 1;
@@ -426,7 +448,7 @@ export class CrowdPainter {
   }
 
   private rings(X: number, Y: number, s: number, slot: Slot, casting: boolean, fleeing: boolean) {
-    if (!slot.player && !slot.rarity && !casting && !fleeing) return;
+    if (!slot.player && !slot.partner && !slot.rarity && !casting && !fleeing) return;
     const ctx = this.ctx!;
     const ring = (r: number, color: string, w: number, dash?: number[]) => {
       ctx.strokeStyle = color;
@@ -437,6 +459,7 @@ export class CrowdPainter {
       ctx.stroke();
     };
     if (slot.player) ring(1.7, AMBER, 0.12);
+    if (slot.partner) ring(1.7, TEAL, 0.12);
     if (slot.rarity) ring(1.45, RARITY_COLOR[slot.rarity], 0.14);
     if (casting) ring(1.35, AMBER, 0.12, [0.3, 0.25]);
     if (fleeing) ring(1.35, '#fdba74', 0.12, [0.2, 0.2]);
@@ -472,8 +495,8 @@ export class CrowdPainter {
     ctx.fillText(text, x, y);
   }
 
-  private label(X: number, Y: number, text: string) {
-    this.text(text, X, Y, this.scale.fontSize * this.px, '#f5f5f5');
+  private label(X: number, Y: number, text: string, color = '#f5f5f5') {
+    this.text(text, X, Y, this.scale.fontSize * this.px, color);
   }
 
   /** A one-shot effect over the unit of `rec`, while the unit is on the field. */

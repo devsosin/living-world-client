@@ -5,6 +5,8 @@ import { BattleStream } from './battle/BattleStream';
 import type { ChatChannel } from '@/domain/chat';
 import { mockAdmin } from './admin';
 import { MockBattle, type MockLook } from './battle/MockBattle';
+import { MockJointBattle } from './battle/MockJointBattle';
+import { MOCK_PLAYERS } from './partyActions';
 import { MockAccounts } from './accounts';
 import { createHandlers, mockBattles, mockWorld } from './handlers';
 
@@ -88,6 +90,8 @@ export interface MockDevTools {
   setSupplies(gold: number, food: number): void;
   /** Plays the mock battle (start → frames → end) through the live realtime handlers; `look` sets the player's job body and weapon overlay. */
   startBattle(look?: MockLook): boolean;
+  /** Plays a joint battle (D-188): this character plus `players - 1` party members on autopilot vs wolves; seeds the party so the members have names. */
+  startJointBattle(players?: 2 | 3): boolean;
   /** The mock chat server (lines, blocks, reports, mutes). */
   chat: typeof mockAdmin.chat;
   /** Another player says something: stored in the mock and pushed as a `chat_message` frame. */
@@ -115,6 +119,32 @@ export function installDevTools(): void {
       if (!liveHandlers) return false;
       stopLivePolling?.();
       liveHandlers.onStatus('replaced');
+      return true;
+    },
+    startJointBattle: (players = 3) => {
+      if (!liveHandlers) return false;
+      mockWorld.seedParty(players - 1);
+      const snap = mockWorld.snapshot();
+      const others = MOCK_PLAYERS.slice(0, players - 1);
+      const stream = new BattleStream({
+        battle: new MockJointBattle(
+          9,
+          [
+            { character: snap.character.id, unit: 1, maxHp: 60, job: 'adventurer' },
+            ...others.map((p, i) => ({
+              character: p.id,
+              unit: 2 + i,
+              maxHp: 50,
+              job: 'adventurer',
+            })),
+          ],
+          snap.character.id,
+        ),
+        handlers: liveHandlers,
+        baseline: { seq: snap.seq, state_version: snap.state_version },
+      });
+      mockBattles.add(stream.battle);
+      stream.start();
       return true;
     },
     startBattle: (look) => {

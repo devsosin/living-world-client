@@ -621,3 +621,19 @@ export function answerMove(ctx: Ctx, name: string, ready: boolean): boolean {
   setReady(ctx, member, ready);
   return true;
 }
+
+/** Dev/test shortcut: this character leads a party with the first `others` mock players (a joint battle needs members to name). */
+export function seedParty(state: WorldState, others: number): boolean {
+  const members = MOCK_PLAYERS.slice(0, Math.max(0, others));
+  if (state.party.party || members.length === 0) return false;
+  const me = state.character;
+  state.party.party = {
+    id: 9,
+    leader: me.id,
+    members: [
+      newMember(me.id, me.name, positionOf(state)),
+      ...members.map((p, i) => newMember(p.id, p.name, { x: 52 + i, y: 48 })),
+    ],
+  };
+  return true;
+}

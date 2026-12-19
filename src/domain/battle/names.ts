@@ -9,10 +9,20 @@ export interface NameSources {
   playerName?: string;
   /** Army units: tamed monsters and mercenaries keep their id into the battle. */
   army?: readonly Pick<Unit, 'id' | 'name'>[];
+  /** Joint battle: the viewing character and the party's members (`snapshot.party.members`), to name the other players. */
+  me?: EntityId;
+  members?: readonly { character_ref: EntityId; name: string }[];
+}
+
+/** A player unit: the viewer is "나" without a name, another member is named from the party list. */
+function playerName(u: BattleUnitInfo, src: NameSources): string {
+  if (u.owner !== undefined && src.me !== undefined && u.owner !== src.me)
+    return src.members?.find((m) => m.character_ref === u.owner)?.name ?? '동료';
+  return src.playerName ?? '나';
 }
 
 function baseName(u: BattleUnitInfo, src: NameSources): string {
-  if (u.is_player) return src.playerName ?? '나';
+  if (u.is_player) return playerName(u, src);
   // A notable individual is known by its title ("외눈 늑대"), allies and enemies alike.
   if (u.variant?.title) return u.variant.title;
   const fromArmy = u.side === 'allied' ? src.army?.find((a) => a.id === u.id)?.name : undefined;

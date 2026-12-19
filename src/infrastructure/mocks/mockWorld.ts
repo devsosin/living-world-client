@@ -76,6 +76,7 @@ import {
   playersView,
   receivedView,
   receiveInvite,
+  seedParty as seedPartyBook,
   setMemberOnline,
   settleParty,
   transfer,
@@ -356,6 +357,11 @@ export class MockWorld {
   answerPartyMove(name: string, ready: boolean): boolean {
     this.settle();
     return answerMove(this.ctx, name, ready);
+  }
+
+  /** Dev/test shortcut: a party led by this character with the first `others` mock players (joint battle preview). */
+  seedParty(others: number): boolean {
+    return seedPartyBook(this.ctx.state, others);
   }
 
   /** Dev/test shortcut: a party member's connection drops or returns. */

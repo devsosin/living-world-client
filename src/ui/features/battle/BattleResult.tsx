@@ -9,6 +9,8 @@ import {
 import type { Catalog } from '@/domain/items';
 import { speciesName } from '@/domain/labels';
 import { NOTABLE_LABEL, variantView, type UnitTraitDef } from '@/domain/variant';
+import { PartyResult } from '@/ui/common/PartyResult';
+import type { EntityId } from '@/domain/types';
 import { RarityChip } from '@/ui/common/VariantInfo';
 
 const percent = (ratio: number) => `${Math.round(ratio * 100)}%`;
@@ -29,21 +31,26 @@ function Details({
   fledEnemies,
   inDungeon,
   catalog,
+  splitByParty,
 }: {
   result: Result;
   fledEnemies: boolean;
   inDungeon: boolean;
   catalog?: Catalog;
+  /** Joint battle: my own share is listed in the party summary, so the totals are not repeated here. */
+  splitByParty: boolean;
 }) {
   switch (result.type) {
     case 'victory':
       return (
         <>
-          <ul>
-            {rewardLines(result, catalog).map((line) => (
-              <li key={line}>{line}</li>
-            ))}
-          </ul>
+          {!splitByParty && (
+            <ul>
+              {rewardLines(result, catalog).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
           {fledEnemies && <p className="text-sm text-neutral-300">{FLED_REWARD_NOTE}</p>}
         </>
       );
@@ -121,6 +128,9 @@ interface Props {
   /** Snapshot catalog: names the drops. */
   catalog?: Catalog;
   onDismiss: () => void;
+  /** Joint battle: the viewing character and the name of any member by character id. */
+  me?: EntityId;
+  nameOf?: (character: EntityId) => string;
   /** Extra sections the server confirmed after the fight (monster growth). */
   children?: ReactNode;
 }
@@ -132,6 +142,8 @@ export function BattleResult({
   inDungeon = false,
   catalog,
   onDismiss,
+  me,
+  nameOf = () => '동료',
   children,
 }: Props) {
   const button = useRef<HTMLButtonElement>(null);
@@ -151,7 +163,17 @@ export function BattleResult({
         fledEnemies={fledEnemies}
         inDungeon={inDungeon}
         catalog={catalog}
+        splitByParty={!!end.party}
       />
+      {end.party && (
+        <PartyResult
+          party={end.party}
+          me={me}
+          nameOf={nameOf}
+          victory={end.result.type === 'victory'}
+          catalog={catalog}
+        />
+      )}
       <Tamed tamed={end.tamed} traitDefs={catalog?.unit_traits} />
       {children}
       {end.tamed.length > 0 && <PendingNotice />}

@@ -68,7 +68,8 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
   const artPx = manifest?.artPxPerUnit ?? 16;
   const { unitsPerArtPx, fontSize, glyphScale } = fieldScale(px, view.units.length, artPx);
   const hasSprites =
-    !!manifest && view.units.some((u) => findUnitSheet(manifest, u.appearance, u.isPlayer));
+    !!manifest &&
+    view.units.some((u) => findUnitSheet(manifest, u.appearance, u.isPlayer || u.partner));
   const spriteTopUnits = 28 * unitsPerArtPx;
   const labels = useMemo(
     () =>
@@ -78,7 +79,7 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           x: u.pos[0],
           y: u.pos[1],
           text: `${u.level !== undefined ? `Lv${u.level} ` : ''}${u.label}`,
-          rank: u.isPlayer ? 0 : u.side === 'allied' ? 1 : 2,
+          rank: u.isPlayer || u.partner ? 0 : u.side === 'allied' ? 1 : 2,
         })),
         {
           fontSize,
@@ -96,7 +97,7 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           u.id,
           insideField(u, width, height, {
             glyphScale,
-            sprite: hasSprites && !!findUnitSheet(manifest, u.appearance, u.isPlayer),
+            sprite: hasSprites && !!findUnitSheet(manifest, u.appearance, u.isPlayer || u.partner),
             unitsPerArtPx,
           }),
         ]),
@@ -220,7 +221,7 @@ export function BattleField({ view, className, moveTarget, onMoveTo }: Props) {
           onHover={setHover}
           onSelect={toggleSelected}
           sprite={(() => {
-            const sheet = findUnitSheet(manifest, u.appearance, u.isPlayer);
+            const sheet = findUnitSheet(manifest, u.appearance, u.isPlayer || u.partner);
             return sheet
               ? { sheet, weapon: findWeaponSheet(manifest, u.appearance), unitsPerArtPx }
               : null;

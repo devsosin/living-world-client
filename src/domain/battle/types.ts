@@ -19,6 +19,12 @@ export interface BattleUnitInfo {
   id: EntityId;
   side: BattleSide;
   is_player: boolean;
+  /**
+   * Joint battle (D-188): the player character this allied unit belongs to (a character id; the
+   * player body and its army units alike). Omitted in a one-player fight and on enemies: then
+   * every allied unit is the viewer's own.
+   */
+  owner?: EntityId;
   max_hp: number;
   max_mp: number;
   /** Attack range in battle-map units (melee 1.5, staff/magic 3.0, bow/scout 5.0); older servers and saves omit it (1.5). */
@@ -221,6 +227,34 @@ export interface BattleEnd {
   place?: BattlePlace;
   /** The server stored a replay record for this battle (design/31); only present when true. */
   replay_available?: true;
+  /** Joint battle only (D-189): how the reward was split and each member's contribution; omitted in a one-player fight. */
+  party?: PartyEnd;
+}
+
+/** `battle_ended.party`: shown to every member; `my_reward` is the receiving character's own share. */
+export interface PartyEnd {
+  /** Heads counted when the experience was split: members and their fielded tamed monsters. */
+  sharers: number;
+  /** One entry per member, in the order they entered the battle. */
+  contributions: PartyContribution[];
+  /** What this character actually received; absent when the fight was not won or they did not qualify. */
+  my_reward?: PartyReward;
+}
+
+/** One member's contribution: display only, it does not decide the reward. */
+export interface PartyContribution {
+  /** Character id (matches `snapshot.party.members[].character_ref`). */
+  character: EntityId;
+  damage_dealt: number;
+  damage_taken: number;
+  /** Met the participation rule (enough time in the fight and some damage dealt or taken); otherwise no share. */
+  participated: boolean;
+}
+
+export interface PartyReward {
+  experience: number;
+  gold: number;
+  drops: string[];
 }
 
 /** One readable line of a battle's text log (built from frame events on the client). */

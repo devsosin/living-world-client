@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReplayPlayer } from '@/domain/battle';
+import { playerUnitOf } from '@/domain/battle';
+import type { EntityId } from '@/domain/types';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
 import { useSkillLabel } from '@/ui/hooks/skillLabelContext';
 import { CrowdPainter } from '@/ui/features/battle/canvas/CrowdPainter';
@@ -13,9 +15,14 @@ import { LOD_UNITS } from '@/ui/features/battle/fieldMetrics';
 export function ReplayCanvas({
   player,
   onProgress,
+  me,
+  names,
 }: {
   player: ReplayPlayer;
   onProgress: () => void;
+  /** Joint battle: the viewing character and the units' display names, to tell the members apart. */
+  me?: EntityId;
+  names?: ReadonlyMap<EntityId, string>;
 }) {
   const manifest = useAssetManifest();
   const skillLabel = useSkillLabel();
@@ -31,12 +38,19 @@ export function ReplayCanvas({
     progress.current = onProgress;
   });
   const { start } = player.replay;
+  const mineId = playerUnitOf(start, me)?.id;
 
   useEffect(() => {
     const el = canvas.current;
     const holder = box.current;
     if (!el || !holder) return;
-    const p = new CrowdPainter({ canvas: el, start, timeline: player.timeline, manifest: null });
+    const p = new CrowdPainter({
+      canvas: el,
+      start,
+      timeline: player.timeline,
+      manifest: null,
+      me,
+    });
     painter.current = p;
     const fit = () => {
       const r = holder.getBoundingClientRect();
@@ -56,7 +70,8 @@ export function ReplayCanvas({
       last = now;
       player.advance(dt);
       p.setTimeline(player.timeline);
-      p.playerLabel = '나';
+      p.playerLabel = (mineId !== undefined && names?.get(mineId)) || '나';
+      if (names) p.partnerLabels = names;
       p.skillLabel = label.current;
       p.draw(player.timeMs);
       const tick = Math.floor(player.tick);
@@ -72,7 +87,7 @@ export function ReplayCanvas({
       ro?.disconnect();
       painter.current = null;
     };
-  }, [player, start]);
+  }, [player, start, me, names, mineId]);
 
   useEffect(() => {
     painter.current?.setManifest(manifest ?? null);

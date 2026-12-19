@@ -30,6 +30,7 @@ const unit = (id: number, over: Partial<UnitMarker>): UnitMarker => ({
   label: `u${id}`,
   side: 'hostile',
   isPlayer: false,
+  partner: false,
   pos: [20, 10],
   hp: 10,
   maxHp: 10,

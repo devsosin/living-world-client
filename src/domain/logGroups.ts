@@ -160,10 +160,14 @@ export function battleSummaryText(row: Extract<LogRow, { type: 'battle' }>): str
           ? '도주'
           : '무승부';
   const parts = [`${enemies} ${verdict}`, `${end.tick}틱`];
+  const party = end.party;
+  if (party) parts.push(`공동 전투 ${party.contributions.length}명`);
   if (r.type === 'victory') {
-    if (r.experience > 0) parts.push(`경험치 +${r.experience}`);
-    if (r.gold > 0) parts.push(`골드 +${r.gold}`);
-    const drops = Math.max(r.drops.length, row.loot.length);
+    // Joint battle: the totals are the whole party's; the line shows what this character received.
+    const mine = party ? (party.my_reward ?? { experience: 0, gold: 0, drops: [] }) : r;
+    if (mine.experience > 0) parts.push(`경험치 +${mine.experience}`);
+    if (mine.gold > 0) parts.push(`골드 +${mine.gold}`);
+    const drops = Math.max(mine.drops.length, row.loot.length);
     if (drops > 0) parts.push(`전리품 ${drops}`);
   }
   if (end.tamed.length > 0) parts.push(`포획 ${end.tamed.length}`);
