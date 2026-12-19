@@ -4,7 +4,10 @@ import { afterAll, afterEach, beforeAll } from 'vitest';
 import { mockAdmin } from '@/infrastructure/mocks/admin';
 import { mockBattles, mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
+import { battleLogStore } from '@/state/battleLogStore';
 import { battleStore } from '@/state/battleStore';
+import { formationStore } from '@/state/formationStore';
+import { guideStore } from '@/state/guideStore';
 import { uiStore } from '@/state/uiStore';
 
 /**
@@ -41,6 +44,11 @@ afterEach(async () => {
   mockBattles.clear();
   battleStore.getState().reset();
   uiStore.setState(uiStore.getInitialState());
+  battleLogStore.setState(battleLogStore.getInitialState());
+  formationStore.setState(formationStore.getInitialState());
+  guideStore.setState(guideStore.getInitialState());
+  // Persisted UI state (guide progress, dismissed dungeon outcome) must not carry over between tests.
+  globalThis.localStorage?.clear();
 });
 afterAll(async () => {
   await settleRequests();

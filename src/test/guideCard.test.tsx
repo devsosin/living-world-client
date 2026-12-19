@@ -12,12 +12,6 @@ function setup() {
 }
 
 describe('GuideCard (CLT-376)', () => {
-  beforeEach(() => {
-    mockWorld.reset();
-    localStorage.clear();
-    guideStore.setState({ characterId: null });
-  });
-
   it('shows one step at a time; 확인 moves on and is remembered per character', async () => {
     const user = userEvent.setup();
     setup();

@@ -2,6 +2,7 @@ import { classOffers } from '@/domain/dialogue';
 import { jobLabel } from '@/domain/labels';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import { NoticeStrip } from '@/ui/common/NoticeStrip';
 
 /**
  * 전직 제안 알림 (CLT-135, D-113): shown while the snapshot lists `class_offers`, so it has no
@@ -16,10 +17,7 @@ export function ClassOfferNotice({ className }: { className?: string }) {
   if (offers.length === 0) return null;
   const names = offers.map((o) => jobLabel(o.class_id)).join(', ');
   return (
-    <div
-      role="status"
-      className={`flex shrink-0 items-center gap-2 border-b border-amber-300/40 bg-amber-950/30 px-3 py-1 text-sm ${className ?? ''}`}
-    >
+    <NoticeStrip tone="amber" role="status" className={className}>
       <span className="flex-1">
         <span className="font-semibold text-amber-200">직업 제안 {offers.length}건</span>
         <span className="text-neutral-300"> · {names}</span>
@@ -34,6 +32,6 @@ export function ClassOfferNotice({ className }: { className?: string }) {
       >
         직업 시트 보기
       </button>
-    </div>
+    </NoticeStrip>
   );
 }

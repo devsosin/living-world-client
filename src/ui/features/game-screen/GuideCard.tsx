@@ -3,6 +3,7 @@ import { currentGuideStep } from '@/domain/guide';
 import { guideStore } from '@/state/guideStore';
 import { useGuideStore } from '@/ui/hooks/useGuideStore';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+import { NoticeStrip } from '@/ui/common/NoticeStrip';
 
 const btn = 'min-h-11 shrink-0 rounded border px-3 font-semibold hover:bg-neutral-800';
 
@@ -25,10 +26,7 @@ export function GuideCard({ className }: { className?: string }) {
   const { step, index, total } = current;
   const { dismissStep, hideForever } = guideStore.getState();
   return (
-    <section
-      aria-label="처음이라면"
-      className={`flex shrink-0 flex-col gap-1 border-b border-sky-300/40 bg-sky-950/30 px-3 py-1.5 text-sm ${className ?? ''}`}
-    >
+    <NoticeStrip tone="sky" as="section" column aria-label="처음이라면" className={className}>
       <p>
         <span className="font-semibold text-sky-200">
           {index + 1}/{total}
@@ -51,6 +49,6 @@ export function GuideCard({ className }: { className?: string }) {
           다시 보지 않기
         </button>
       </div>
-    </section>
+    </NoticeStrip>
   );
 }
