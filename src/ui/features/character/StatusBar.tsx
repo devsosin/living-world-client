@@ -44,6 +44,7 @@ export function StatusBar({ className }: { className?: string }) {
           {data.movement && data.available_actions.includes('cancel_move') && (
             <CancelMoveButton
               compact
+              className="ml-auto"
               disabled={cancel.pending}
               onCancel={() => cancel.submit({ action_id: 'cancel_move' })}
             />
