@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ActionDraft } from '@/domain/actions';
+import { useWorldPaused } from './useWorldPaused';
 import { useSubmitAction } from '@/ui/hooks/useSubmitAction';
 
 /**
@@ -9,11 +10,12 @@ import { useSubmitAction } from '@/ui/hooks/useSubmitAction';
  */
 export function useGuardedSubmit() {
   const mutation = useSubmitAction();
+  const paused = useWorldPaused();
   const busy = useRef(false);
   const [rejection, setRejection] = useState<string | null>(null);
 
   function submit(draft: ActionDraft | readonly ActionDraft[], onSent?: () => void) {
-    if (busy.current) return;
+    if (busy.current || paused) return;
     busy.current = true;
     setRejection(null);
     onSent?.();
@@ -25,5 +27,9 @@ export function useGuardedSubmit() {
     });
   }
 
-  return { submit, pending: mutation.isPending, rejection };
+  return {
+    submit, // Paused counts as pending so every button wired to `pending` is disabled (the notice says why).
+    pending: mutation.isPending || paused,
+    rejection,
+  };
 }

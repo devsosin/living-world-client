@@ -39,7 +39,14 @@ export async function apiFetch(path: string, init?: RequestInit): Promise<unknow
   const rejected = decodeRejected(body);
   if (rejected) throw ApiError.fromRejection(res.status, rejected);
   // The admin endpoints answer `{ "error": "<code>" }` (server docs/admin-proposals.md).
-  const adminCode = isObject(body) && typeof body.error === 'string' ? body.error : null;
+  // `WORLD_PAUSED` may come without the full rejection fields (`{ "code": "WORLD_PAUSED" }`).
+  const adminCode = !isObject(body)
+    ? null
+    : typeof body.error === 'string'
+      ? body.error
+      : body.code === 'WORLD_PAUSED'
+        ? body.code
+        : null;
   throw new ApiError(res.status, res.statusText, adminCode);
 }
 

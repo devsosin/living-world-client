@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type SubmitEvent } from 'react';
+import { isWorldPaused, WORLD_PAUSED_TEXT } from '@/application/worldPause';
 import { chatNotice, type ChatNotice } from '@/application/chatErrors';
 import { CHAT_TEXT_MAX, type WritableChannel } from '@/domain/chat';
 import { sendable } from '@/domain/chatView';
 import { NoticeStrip } from '@/ui/common/NoticeStrip';
 import { useSendChat } from '@/ui/hooks/useChat';
+import { useWorldPaused } from '@/ui/hooks/useWorldPaused';
 
 /** Past this many characters the counter shows. */
 const COUNTER_FROM = 150;
@@ -16,6 +18,7 @@ export function ChatInput({ channel, label }: { channel: WritableChannel; label:
   const [text, setText] = useState('');
   const [notice, setNotice] = useState<ChatNotice | null>(null);
   const send = useSendChat();
+  const paused = useWorldPaused();
   const inputId = useId();
   const box = useRef<HTMLFormElement>(null);
   const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -24,7 +27,7 @@ export function ChatInput({ channel, label }: { channel: WritableChannel; label:
   function submit(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     const value = text.trim();
-    if (!sendable(value) || send.isPending) return;
+    if (!sendable(value) || send.isPending || paused) return;
     send.mutate(
       { channel, text: value },
       {
@@ -32,14 +35,19 @@ export function ChatInput({ channel, label }: { channel: WritableChannel; label:
           setText('');
           setNotice(null);
         },
-        onError: (error) => setNotice(chatNotice(error)),
+        // A pause is shown from the shared pause note (below), not as a send failure.
+        onError: (error) => setNotice(isWorldPaused(error) ? null : chatNotice(error)),
       },
     );
   }
 
   return (
     <>
-      {notice ? (
+      {paused ? (
+        <NoticeStrip tone="amber" role="status" className="border-t">
+          {WORLD_PAUSED_TEXT}
+        </NoticeStrip>
+      ) : notice ? (
         <NoticeStrip tone="amber" role="alert" className="border-t">
           {notice.text}
         </NoticeStrip>
@@ -81,7 +89,7 @@ export function ChatInput({ channel, label }: { channel: WritableChannel; label:
         ) : null}
         <button
           type="submit"
-          disabled={!sendable(text) || send.isPending}
+          disabled={!sendable(text) || send.isPending || paused}
           className="min-h-11 rounded bg-amber-300 px-4 text-sm font-semibold text-neutral-900 disabled:opacity-50"
         >
           보내기

@@ -9,6 +9,7 @@ import { battleLogStore } from '@/state/battleLogStore';
 import { battleStore } from '@/state/battleStore';
 import { formationStore } from '@/state/formationStore';
 import { chatStore } from '@/state/chatStore';
+import { worldPauseStore } from '@/state/worldPauseStore';
 import { guideStore } from '@/state/guideStore';
 import { uiStore } from '@/state/uiStore';
 
@@ -57,6 +58,7 @@ afterEach(async () => {
   formationStore.setState(formationStore.getInitialState());
   guideStore.setState(guideStore.getInitialState());
   chatStore.setState(chatStore.getInitialState());
+  worldPauseStore.setState(worldPauseStore.getInitialState());
   // Persisted UI state (guide progress, dismissed dungeon outcome) must not carry over between tests.
   globalThis.localStorage?.clear();
 });

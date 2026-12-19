@@ -180,7 +180,7 @@ export class MockChat {
 const asResponse = (r: Response | object) => (r instanceof Response ? r : HttpResponse.json(r));
 
 /** `/api/worlds/:id/{chat,blocks,reports}` (player calls). */
-export function createChatHandlers(chat: MockChat) {
+export function createChatHandlers(chat: MockChat, paused: () => boolean = () => false) {
   const blocks = () => HttpResponse.json({ blocked: [...chat.blocked] });
   return [
     http.get('/api/worlds/:worldId/chat', ({ request }) => {
@@ -192,6 +192,7 @@ export function createChatHandlers(chat: MockChat) {
       return HttpResponse.json({ channel, messages: chat.history(channel, limit) });
     }),
     http.post('/api/worlds/:worldId/chat', async ({ request }) => {
+      if (paused()) return reject('WORLD_PAUSED', 422, '세계가 멈춰 있다.');
       const body = (await request.json()) as { channel?: unknown; text?: unknown };
       const sent = chat.send(body.channel, body.text);
       return sent instanceof Response ? sent : HttpResponse.json({ message: sent });

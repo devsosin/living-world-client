@@ -21,6 +21,17 @@ const isActionRequest = (b: unknown): b is ActionRequest =>
   typeof (b as ActionRequest).expected_state_version === 'number' &&
   typeof (b as ActionRequest).idempotency_key === 'string';
 
+const worldPaused = (stateVersion: number) =>
+  HttpResponse.json(
+    {
+      status: 'rejected',
+      code: 'WORLD_PAUSED',
+      message: '세계가 멈춰 있다.',
+      state_version: stateVersion,
+    },
+    { status: 422 },
+  );
+
 /** A battle input is the same endpoint with a numeric `battle_id` (server PR #24). */
 const isBattleInput = (b: unknown): b is BattleInputDraft & { battle_id: number } =>
   typeof b === 'object' &&
@@ -39,7 +50,7 @@ export function createHandlers(
     http.get('/api/ai/status', () => HttpResponse.json(world.aiStatus())),
     ...createAdminHandlers(admin),
     ...createAccountHandlers(accounts),
-    ...createChatHandlers(admin.chat),
+    ...createChatHandlers(admin.chat, () => admin.paused),
     http.get('/api/characters/:characterId/battles', () =>
       HttpResponse.json({ battles: mockBattleRecords(), current_rule_version: 1 }),
     ),
@@ -90,6 +101,7 @@ export function createHandlers(
       return HttpResponse.json(body, { status });
     }),
     http.post('/api/worlds/:worldId/actions', async ({ request }) => {
+      if (admin.paused) return worldPaused(world.snapshot().state_version);
       const body: unknown = await request.json().catch(() => null);
       if (isBattleInput(body)) {
         const { status, body: out } = battles.submit(body.battle_id, body);

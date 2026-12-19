@@ -1,4 +1,10 @@
-import type { AdminWorldState, AuditPage } from '@/domain/admin';
+import type {
+  AdminWorldState,
+  AuditPage,
+  EventCancelled,
+  LogPage,
+  PauseChange,
+} from '@/domain/admin';
 import type { AiLayer, AiUsageRow, AiUsageSummary, AiUsageTotals } from '@/domain/ai';
 import { isObject, need } from './decode';
 
@@ -58,8 +64,32 @@ export function decodeAiUsage(body: unknown): AiUsageSummary {
 }
 
 export function decodeAdminWorld(body: unknown): AdminWorldState {
-  need(isObject(body) && typeof body.paused === 'boolean', 'admin world.paused');
-  return { paused: body.paused };
+  need(
+    isObject(body) &&
+      typeof body.paused === 'boolean' &&
+      (body.changed_at_ms === null || isNum(body.changed_at_ms)) &&
+      isNum(body.game_time) &&
+      isNum(body.time_scale) &&
+      isNum(body.server_time_ms),
+    'admin world',
+  );
+  return body as unknown as AdminWorldState;
+}
+
+export function decodePauseChange(body: unknown): PauseChange {
+  need(isObject(body) && typeof body.paused === 'boolean' && isNum(body.changed_at_ms), 'pause');
+  return { paused: body.paused, changed_at_ms: body.changed_at_ms };
+}
+
+export function decodeEventCancelled(body: unknown): EventCancelled {
+  need(
+    isObject(body) &&
+      isNum(body.event_id) &&
+      (body.previous_state === 'proposed' || body.previous_state === 'active') &&
+      body.state === 'cancelled',
+    'event cancel',
+  );
+  return body as unknown as EventCancelled;
 }
 
 export function decodeAuditPage(body: unknown): AuditPage {
@@ -69,13 +99,29 @@ export function decodeAuditPage(body: unknown): AuditPage {
     need(
       isObject(e) &&
         isNum(e.id) &&
-        typeof e.at === 'string' &&
-        typeof e.actor === 'string' &&
+        isNum(e.at_ms) &&
         typeof e.action === 'string' &&
-        (e.target === null || typeof e.target === 'string') &&
-        typeof e.result === 'string',
+        (e.subject === null || typeof e.subject === 'string'),
       'audit.entries[]',
     );
   }
   return body as unknown as AuditPage;
+}
+
+export function decodeLogPage(body: unknown): LogPage {
+  need(isObject(body) && Array.isArray(body.entries), 'logs.entries');
+  need(body.next_before === null || typeof body.next_before === 'string', 'logs.next_before');
+  for (const e of body.entries) {
+    need(
+      isObject(e) &&
+        isNum(e.character_id) &&
+        isNum(e.seq) &&
+        isNum(e.at_ms) &&
+        typeof e.kind === 'string' &&
+        typeof e.text === 'string' &&
+        isNum(e.state_version),
+      'logs.entries[]',
+    );
+  }
+  return body as unknown as LogPage;
 }

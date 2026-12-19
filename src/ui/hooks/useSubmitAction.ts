@@ -3,6 +3,7 @@ import type { ActionDraft } from '@/domain/actions';
 import { submitSequence } from '@/application/submitSequence';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { useApi } from './apiContext';
+import { useWorldPaused } from './useWorldPaused';
 import { SNAPSHOT_KEY } from './useSnapshot';
 
 /**
@@ -13,7 +14,8 @@ import { SNAPSHOT_KEY } from './useSnapshot';
 export function useSubmitAction() {
   const api = useApi();
   const queryClient = useQueryClient();
-  return useMutation({
+  const paused = useWorldPaused();
+  const mutation = useMutation({
     mutationFn: (draft: ActionDraft | readonly ActionDraft[]) => {
       const snapshot = queryClient.getQueryData<WorldSnapshot>(SNAPSHOT_KEY);
       if (!snapshot) throw new Error('No snapshot loaded yet; cannot send an action');
@@ -22,4 +24,6 @@ export function useSubmitAction() {
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }),
   });
+  // While the operator has paused the world, callers that disable on `isPending` stay disabled.
+  return paused ? { ...mutation, isPending: true } : mutation;
 }

@@ -8,11 +8,32 @@ import {
   decodeReviewItem,
   decodeReviewList,
 } from './decodeAdminReview';
-import { decodeAdminWorld, decodeAiUsage, decodeAuditPage } from './decodeAdmin';
+import {
+  decodeAdminWorld,
+  decodeAiUsage,
+  decodeAuditPage,
+  decodeEventCancelled,
+  decodeLogPage,
+  decodePauseChange,
+} from './decodeAdmin';
 import { decodeChatMute, decodeChatMutes, decodeChatReports } from './decodeChat';
 
 const muteUrl = (characterId: number) =>
   `/admin/chat/mutes/${encodeURIComponent(String(characterId))}`;
+
+const reasonBody = (reason?: string) => {
+  const trimmed = reason?.trim();
+  return trimmed ? { reason: trimmed } : undefined;
+};
+
+/** `?a=1&b=x` from the defined values only; `''` when there are none. */
+function queryString(params: Record<string, string | number | undefined>): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) query.set(key, String(value));
+  }
+  return query.size > 0 ? `?${query}` : '';
+}
 
 /** `ApiPort`'s sibling for operations: same `/api` prefix, every call carries the session token as a Bearer header. */
 export function createHttpAdmin(session: AdminSessionPort): AdminPort {
@@ -34,21 +55,37 @@ export function createHttpAdmin(session: AdminSessionPort): AdminPort {
     async getWorld() {
       return decodeAdminWorld(await call('/admin/world'));
     },
-    async pauseWorld() {
-      return decodeAdminWorld(await post('/admin/world/pause'));
+    async pauseWorld(reason) {
+      return decodePauseChange(await send('POST', '/admin/world/pause', reasonBody(reason)));
     },
-    async resumeWorld() {
-      return decodeAdminWorld(await post('/admin/world/resume'));
+    async resumeWorld(reason) {
+      return decodePauseChange(await send('POST', '/admin/world/resume', reasonBody(reason)));
     },
-    async cancelEvent(eventId) {
-      await post(`/admin/events/${encodeURIComponent(String(eventId))}/cancel`);
+    async cancelEvent(eventId, reason) {
+      const path = `/admin/events/${encodeURIComponent(String(eventId))}/cancel`;
+      return decodeEventCancelled(await send('POST', path, reasonBody(reason)));
     },
-    async getAuditLog({ limit, beforeId } = {}) {
-      const query = new URLSearchParams();
-      if (limit !== undefined) query.set('limit', String(limit));
-      if (beforeId !== undefined) query.set('before_id', String(beforeId));
-      const qs = query.size > 0 ? `?${query}` : '';
+    async getAuditLog(q = {}) {
+      const qs = queryString({
+        limit: q.limit,
+        before_id: q.beforeId,
+        action: q.action,
+        character_id: q.characterId,
+        from_ms: q.fromMs,
+        to_ms: q.toMs,
+      });
       return decodeAuditPage(await call(`/admin/audit${qs}`));
+    },
+    async getLogs(q = {}) {
+      const qs = queryString({
+        limit: q.limit,
+        before: q.before,
+        character_id: q.characterId,
+        kind: q.kind,
+        from_ms: q.fromMs,
+        to_ms: q.toMs,
+      });
+      return decodeLogPage(await call(`/admin/logs${qs}`));
     },
     async getChatReports(limit) {
       const qs = limit === undefined ? '' : `?${new URLSearchParams({ limit: String(limit) })}`;

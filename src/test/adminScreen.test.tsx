@@ -80,24 +80,89 @@ describe('admin screen', () => {
     const user = userEvent.setup();
     setup(MOCK_ADMIN_TOKEN);
     const pause = await screen.findByRole('region', { name: '세계 일시정지' });
-    expect(await within(pause).findByText('진행 중')).toBeInTheDocument();
+    await waitFor(() => expect(within(pause).getByRole('status')).toHaveTextContent('진행 중'));
+    // Pausing asks first; cancelling the question sends nothing.
     await user.click(within(pause).getByRole('button', { name: '일시정지' }));
-    expect(await within(pause).findByText('멈춰 있다')).toBeInTheDocument();
+    await user.click(within(pause).getByRole('button', { name: '취소' }));
+    expect(mockAdmin.paused).toBe(false);
+    await user.type(within(pause).getByLabelText('사유 (선택)'), '점검');
+    await user.click(within(pause).getByRole('button', { name: '일시정지' }));
+    await user.click(within(pause).getByRole('button', { name: '정지 확인' }));
+    await waitFor(() => expect(within(pause).getByRole('status')).toHaveTextContent('멈춰 있다'));
+    expect(mockAdmin.paused).toBe(true);
     const audit = screen.getByRole('region', { name: '감사 로그' });
-    expect(await within(audit).findByText('world.pause')).toBeInTheDocument();
+    expect(await within(audit).findByText('world_pause', { selector: 'span' })).toBeInTheDocument();
+    await user.click(within(pause).getByRole('button', { name: '재개' }));
+    await waitFor(() => expect(within(pause).getByRole('status')).toHaveTextContent('진행 중'));
+    expect(
+      await within(audit).findByText('world_resume', { selector: 'span' }),
+    ).toBeInTheDocument();
   });
 
   it('cancels an event by number and logs it', async () => {
     const user = userEvent.setup();
     setup(MOCK_ADMIN_TOKEN);
     const section = await screen.findByRole('region', { name: '사건 취소' });
-    const cancel = within(section).getByRole('button', { name: '취소' });
-    expect(cancel).toBeDisabled();
+    const ask = within(section).getByRole('button', { name: '사건 취소' });
+    expect(ask).toBeDisabled();
     await user.type(within(section).getByLabelText('사건 번호'), '42');
-    await user.click(cancel);
-    expect(await within(section).findByRole('status')).toHaveTextContent('취소 요청을 처리했다');
+    await user.click(ask);
+    await user.click(within(section).getByRole('button', { name: '취소 확인' }));
+    expect(await within(section).findByRole('status')).toHaveTextContent('사건 42을 취소했다');
     const audit = screen.getByRole('region', { name: '감사 로그' });
     expect(await within(audit).findByText('event:42')).toBeInTheDocument();
+  });
+
+  it('tells why a cancel failed', async () => {
+    const user = userEvent.setup();
+    setup(MOCK_ADMIN_TOKEN);
+    const section = await screen.findByRole('region', { name: '사건 취소' });
+    const id = within(section).getByLabelText('사건 번호');
+    await user.type(id, '40');
+    await user.click(within(section).getByRole('button', { name: '사건 취소' }));
+    await user.click(within(section).getByRole('button', { name: '취소 확인' }));
+    expect(await within(section).findByRole('alert')).toHaveTextContent('이미 끝난 사건');
+    await user.clear(id);
+    await user.type(id, '999');
+    await user.click(within(section).getByRole('button', { name: '사건 취소' }));
+    await user.click(within(section).getByRole('button', { name: '취소 확인' }));
+    expect(await within(section).findByRole('alert')).toHaveTextContent('그런 사건이 없다');
+  });
+
+  it('pages the event log newest first and filters it by kind and character', async () => {
+    const user = userEvent.setup();
+    setup(MOCK_ADMIN_TOKEN);
+    const section = await screen.findByRole('region', { name: '이벤트 로그' });
+    const list = await within(section).findByRole('list', { name: '이벤트 로그' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(30);
+    expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('기록 75');
+    await user.click(within(section).getByRole('button', { name: '더 보기' }));
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(60));
+    await user.click(within(section).getByRole('button', { name: '더 보기' }));
+    await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(75));
+    expect(within(section).queryByRole('button', { name: '더 보기' })).toBeNull();
+    expect(within(section).getByText('끝이다.')).toBeInTheDocument();
+
+    await user.type(within(section).getByLabelText('종류'), 'battle_ended');
+    await user.type(within(section).getByLabelText('캐릭터 번호'), '8');
+    await user.click(within(section).getByRole('button', { name: '적용' }));
+    await waitFor(() => {
+      const rows = within(section).getAllByRole('listitem');
+      expect(rows.length).toBeGreaterThan(0);
+      for (const row of rows) {
+        expect(row).toHaveTextContent('battle_ended');
+        expect(row).toHaveTextContent('#8');
+      }
+    });
+  });
+
+  it('rejects a filter range that ends before it starts', async () => {
+    const user = userEvent.setup();
+    setup(MOCK_ADMIN_TOKEN);
+    const section = await screen.findByRole('region', { name: '감사 로그' });
+    await user.type(within(section).getByLabelText('캐릭터 번호'), 'abc');
+    await user.click(within(section).getByRole('button', { name: '적용' }));
+    expect(within(section).getByRole('alert')).toHaveTextContent('양의 정수');
   });
 
   it('goes back to the login when the server stops accepting the token', async () => {
@@ -206,7 +271,7 @@ describe('admin chat reports (D-193 A)', () => {
     expect(await within(reports).findByText(/제한 중: 음소거/)).toBeInTheDocument();
     expect(mockAdmin.chat.mutes.get(12)).toMatchObject({ kind: 'mute', reason: '광고' });
     const audit = screen.getByRole('region', { name: '감사 로그' });
-    expect(await within(audit).findByText('chat_mute')).toBeInTheDocument();
+    expect(await within(audit).findByText('chat_mute', { selector: 'span' })).toBeInTheDocument();
     const mutes = screen.getByRole('region', { name: '채팅 제한 중' });
     expect(await within(mutes).findByText(/#12/)).toBeInTheDocument();
   });
@@ -223,7 +288,7 @@ describe('admin chat reports (D-193 A)', () => {
     await user.click(within(reports).getByRole('button', { name: '해제' }));
     await waitFor(() => expect(mockAdmin.chat.mutes.size).toBe(0));
     const audit = screen.getByRole('region', { name: '감사 로그' });
-    expect(await within(audit).findByText('chat_unmute')).toBeInTheDocument();
+    expect(await within(audit).findByText('chat_unmute', { selector: 'span' })).toBeInTheDocument();
   });
 
   it('says so when nothing was reported', async () => {
