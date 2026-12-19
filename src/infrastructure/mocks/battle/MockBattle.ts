@@ -33,14 +33,34 @@ import {
 const PLAYER = 1;
 const WOLF = 2;
 
-export const mockStartInfo = (battleId: number): BattleStartInfo => ({
+/** How the player looks in a mock battle (dev preview of job bodies and weapon overlays). */
+export interface MockLook {
+  job: string;
+  weapon_type?: string;
+}
+
+export const mockStartInfo = (battleId: number, look?: MockLook): BattleStartInfo => ({
   battle_id: battleId,
   map: { ...MAP },
   tick_ms: TICK_MS,
   max_ticks: MAX_TICKS,
   units: [
-    { id: PLAYER, side: 'allied', is_player: true, max_hp: 60, max_mp: 20 },
-    { id: WOLF, side: 'hostile', is_player: false, max_hp: 40, max_mp: 0 },
+    {
+      id: PLAYER,
+      side: 'allied',
+      is_player: true,
+      max_hp: 60,
+      max_mp: 20,
+      ...(look && { appearance: look }),
+    },
+    {
+      id: WOLF,
+      side: 'hostile',
+      is_player: false,
+      max_hp: 40,
+      max_mp: 0,
+      ...(look && { appearance: { species: 'wolf' } }),
+    },
   ],
 });
 
@@ -78,8 +98,9 @@ export class MockBattle {
     seed = 1,
     /** HP ratio at or below which the wolf flees (0 = never, the default). */
     private readonly fleeBelow = 0,
+    look?: MockLook,
   ) {
-    this.start = mockStartInfo(battleId);
+    this.start = mockStartInfo(battleId, look);
     this.rng = createRng(seed);
   }
 

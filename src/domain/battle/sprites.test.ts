@@ -40,6 +40,29 @@ describe('findUnitSheet', () => {
   });
 });
 
+describe('findUnitSheet job bodies', () => {
+  const mage: SpriteSheet = { ...sheet, src: 'sprites/characters/mage.png' };
+  const merc: SpriteSheet = { ...sheet, src: 'sprites/mercenaries/raider.png' };
+  const m: AssetManifest = {
+    ...manifest,
+    sprites: {
+      ...manifest.sprites,
+      characters: { adventurer: sheet, mage },
+      mercenaries: { raider: merc },
+    },
+  };
+  it('picks the body of the class id and falls back to the adventurer', () => {
+    expect(findUnitSheet(m, { job: 'mage' }, true)).toBe(mage);
+    expect(findUnitSheet(m, { job: 'ranger' }, true)).toBe(sheet);
+    expect(findUnitSheet(m, { job: 'mage' }, false)).toBe(mage);
+    expect(findUnitSheet(manifest, { job: 'mage' }, true)).toBe(sheet);
+  });
+  it('picks a mercenary sheet by unit id, none when the sheet is missing', () => {
+    expect(findUnitSheet(m, { mercenary: true, job: 'raider' }, false)).toBe(merc);
+    expect(findUnitSheet(m, { mercenary: true, job: 'skirmisher' }, false)).toBeNull();
+  });
+});
+
 describe('findWeaponSheet', () => {
   const dagger: SpriteSheet = { ...sheet, src: 'sprites/weapons/dagger.png' };
   const m: AssetManifest = { ...manifest, sprites: { ...manifest.sprites, weapons: { dagger } } };

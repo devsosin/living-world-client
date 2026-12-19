@@ -67,6 +67,13 @@ describe('unitAnimation', () => {
 });
 
 describe('hitEffects', () => {
+  it('plays a skill with its own art over the target, no effect for other skills or a missing target', () => {
+    const skill = (name: string, target?: number) =>
+      ({ type: 'skill_used', unit: 1, skill: name, ...(target ? { target } : {}) }) as FrameEvent;
+    const f = frame(1, 'idle', [skill('fireball', 2), skill('guard', 2), skill('fireball')]);
+    expect(hitEffects([f], f, 1, TICK).map((e) => [e.id, e.target])).toEqual([['fx_fireball', 2]]);
+  });
+
   it('lists hits inside the window with their own clock, none for misses or old hits', () => {
     const miss = { ...hit(), hit: false } as FrameEvent;
     const h = [frame(1, 'idle', [hit()]), frame(3, 'idle', [miss, hit()])];

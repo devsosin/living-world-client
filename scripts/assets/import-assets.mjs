@@ -31,6 +31,11 @@ const SPRITE_GROUPS = [
 ];
 const FPS = { idle: 6, move: 8, attack: 10, hit: 8, death: 6, cast: 10 };
 const LOOP = new Set(['idle', 'move']);
+/** Foot-centre row of a frame by frame size (design/25: 32 px frames stand on y=28; the 64 px bosses on y=61). */
+const FEET_Y = { 32: 28, 64: 61 };
+const DEFAULT_FX_FPS = 12;
+/** Effects that read better slower than the default: a one-frame arrow would flash for 83 ms. */
+const FX_FPS = { fx_arrow: 4 };
 
 /** The `scenes` group when the docs checkout has it; an older checkout just lists no scenes here. */
 function sceneDefIfAny(def) {
@@ -151,7 +156,7 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}, sceneDef
       m.sprites[a.group][a.id] = {
         src: a.outPath,
         frame: [a.frame, a.frame],
-        anchor: [a.frame / 2, (a.frame * 7) / 8],
+        anchor: [a.frame / 2, FEET_Y[a.frame] ?? (a.frame * 7) / 8],
         facing: 'right',
         animations: Object.fromEntries(
           a.rows.map((r, row) => {
@@ -162,7 +167,12 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}, sceneDef
         ),
       };
     } else if (a.kind === 'fx') {
-      m.fx[a.id] = { src: a.outPath, frame: a.frame, frames: a.frames, fps: 12 };
+      m.fx[a.id] = {
+        src: a.outPath,
+        frame: a.frame,
+        frames: a.frames,
+        fps: FX_FPS[a.id] ?? DEFAULT_FX_FPS,
+      };
     } else if (a.plain) {
       m.map[a.id] = { src: a.outPath, size: a.size, bounds: [0, 0, 100, 100] };
     } else if (a.kind === 'tile') {

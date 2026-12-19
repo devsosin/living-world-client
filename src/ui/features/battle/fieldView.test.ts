@@ -85,7 +85,38 @@ describe('buildBattleView', () => {
     const attempt = { tick: 2, unit: 1, target: 2, success: true };
     const gone = frame(2, [unit(1, 5, 60)]);
     const view = buildBattleView(start, prev, gone, 1, [attempt]);
-    expect(view.flash).toEqual({ pos: [18, 8], success: true, text: '적 1 포획 성공!' });
+    expect(view.flash).toEqual({
+      target: 2,
+      pos: [18, 8],
+      startTick: 1,
+      success: true,
+      text: '적 1 포획 성공!',
+    });
+  });
+
+  it('plays the tame effect of the verdict where the target stood', () => {
+    const attempt = { tick: 2, unit: 1, target: 2, success: true };
+    const gone = frame(2, [unit(1, 5, 60)]);
+    const view = buildBattleView(start, prev, gone, 1, [attempt], undefined, {
+      history: [prev, gone],
+      tickMs: 100,
+    });
+    expect(view.effects.map((e) => [e.id, e.pos, e.elapsedMs])).toEqual([
+      ['fx_tame', [18, 8], 100],
+    ]);
+    const fail = buildBattleView(
+      start,
+      prev,
+      gone,
+      1,
+      [{ ...attempt, success: false }],
+      undefined,
+      {
+        history: [prev, gone],
+        tickMs: 100,
+      },
+    );
+    expect(fail.effects.map((e) => e.id)).toEqual(['fx_tame_fail']);
   });
 
   it('drops the flash after a few ticks', () => {

@@ -14,6 +14,9 @@ import {
   findUnitSheet,
   findWeaponSheet,
   fxFrame,
+  tameFx,
+  type FxId,
+  type HitRec,
   pickCell,
   type SpriteCell,
   sheetSize,
@@ -24,6 +27,7 @@ import {
 } from '@/domain/battle';
 import { variantView, type VariantRarity } from '@/domain/variant';
 import { insideFieldAt } from '../fieldFit';
+import type { TameFlash } from '../fieldView';
 import { BODY_UNITS, LOD_UNITS, PAD, backgroundOf, fieldScale } from '../fieldMetrics';
 
 /**
@@ -85,7 +89,7 @@ export class CrowdPainter {
   /** Where the player ordered a manual move, in map units. */
   moveTarget: Vec2 | null = null;
   /** Text above the field for a tame attempt (set by the caller from confirmed attempts). */
-  flash: { pos: Vec2; success: boolean; text: string } | null = null;
+  flash: TameFlash | null = null;
   /** Display names by slot; only the player's is drawn. */
   playerLabel = '나';
   /** Names for skill bubbles (the snapshot catalog's); set by the owning component. */
@@ -471,35 +475,54 @@ export class CrowdPainter {
     this.text(text, X, Y, this.scale.fontSize * this.px, '#f5f5f5');
   }
 
+  /** A one-shot effect over the unit of `rec`, while the unit is on the field. */
+  private fxOver(id: FxId, rec: HitRec, zoom: number) {
+    const tl = this.tl;
+    if (!tl.cur?.present[rec.slot]) return;
+    this.fxAt(
+      id,
+      tl.x[rec.slot]!,
+      tl.y[rec.slot]!,
+      (tl.renderTick - rec.startTick) * tl.tickMs,
+      zoom,
+    );
+  }
+
+  /** Frame of effect `id` `elapsedMs` after it started, centred above map point (x, y). */
+  private fxAt(id: FxId, x: number, y: number, elapsedMs: number, zoom: number) {
+    const fx = this.manifest?.fx?.[id];
+    const img = fx ? this.image(fx.src) : null;
+    if (!fx || !img) return;
+    const f = fxFrame(fx, elapsedMs);
+    if (f === null) return;
+    const [fw, fh] = fx.frame;
+    this.ctx!.drawImage(
+      img,
+      f * fw,
+      0,
+      fw,
+      fh,
+      this.ox + x * this.px - (fw / 2) * zoom,
+      this.oy + y * this.px - (fh / 2 + SPARK_LIFT_ART_PX) * zoom,
+      fw * zoom,
+      fh * zoom,
+    );
+  }
+
   /** Hit sparks over their targets and floating critical numbers (newest only, in a big fight). */
   private effects(zoom: number) {
     const tl = this.tl;
     const ctx = this.ctx!;
     const { px, ox, oy } = this;
-    // Hit sparks (`attacked` that hit) and the heal glow (`healed`): the same one-shot sheet drawing.
-    for (const [id, recs] of [
-      ['fx_hit', tl.hits],
-      ['fx_heal', tl.heals],
-    ] as const) {
-      const fx = this.manifest?.fx?.[id];
-      const img = fx ? this.image(fx.src) : null;
-      if (!fx || !img) continue;
-      const [fw, fh] = fx.frame;
-      for (const h of recs.slice(-MAX_SPARKS)) {
-        const f = fxFrame(fx, (tl.renderTick - h.startTick) * tl.tickMs);
-        if (f === null || !tl.cur?.present[h.slot]) continue;
-        ctx.drawImage(
-          img,
-          f * fw,
-          0,
-          fw,
-          fh,
-          ox + tl.x[h.slot]! * px - (fw / 2) * zoom,
-          oy + tl.y[h.slot]! * px - (fh / 2 + SPARK_LIFT_ART_PX) * zoom,
-          fw * zoom,
-          fh * zoom,
-        );
-      }
+    // Hit sparks (`attacked` that hit), the heal glow (`healed`), skill effects and the tame verdict:
+    // the same one-shot sheet drawing.
+    for (const h of tl.hits.slice(-MAX_SPARKS)) this.fxOver('fx_hit', h, zoom);
+    for (const h of tl.heals.slice(-MAX_SPARKS)) this.fxOver('fx_heal', h, zoom);
+    for (const h of tl.skillFx.slice(-MAX_SPARKS)) this.fxOver(h.id, h, zoom);
+    const flash = this.flash;
+    if (flash) {
+      const [x, y] = flash.pos;
+      this.fxAt(tameFx(flash.success), x, y, (tl.renderTick - flash.startTick) * tl.tickMs, zoom);
     }
     const units = this.start.units;
     const pops = pickTop(

@@ -2,6 +2,7 @@ import { setupWorker } from 'msw/browser';
 import type { RealtimeHandlers, RealtimePort } from '@/application/ports';
 import type { WorldEvent } from '@/domain/events';
 import { BattleStream } from './battle/BattleStream';
+import { MockBattle, type MockLook } from './battle/MockBattle';
 import { createHandlers, mockBattles, mockWorld } from './handlers';
 
 /**
@@ -75,8 +76,8 @@ export interface MockDevTools {
   winBattle(): boolean;
   setProgress(level: number, gold: number): void;
   setSupplies(gold: number, food: number): void;
-  /** Plays the mock battle (start → frames → end) through the live realtime handlers. */
-  startBattle(): boolean;
+  /** Plays the mock battle (start → frames → end) through the live realtime handlers; `look` sets the player's job body and weapon overlay. */
+  startBattle(look?: MockLook): boolean;
   /** Plays what the server does when another tab takes the character: stops polling, status `replaced`. */
   replaceSession(): boolean;
 }
@@ -95,10 +96,11 @@ export function installDevTools(): void {
       liveHandlers.onStatus('replaced');
       return true;
     },
-    startBattle: () => {
+    startBattle: (look) => {
       if (!liveHandlers) return false;
       const snap = mockWorld.snapshot();
       const stream = new BattleStream({
+        battle: new MockBattle(7, 1, 0, look),
         handlers: liveHandlers,
         baseline: { seq: snap.seq, state_version: snap.state_version },
       });

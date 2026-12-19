@@ -23,7 +23,7 @@ export interface UnitAnimation {
   hitSinceMs?: number;
 }
 
-/** Which sheet draws a unit: species first (monsters, then bosses), then mercenary, then the adventurer. */
+/** Which sheet draws a unit: species first (monsters, then bosses), then mercenary, then the job body (class id), then the adventurer. */
 export function findUnitSheet(
   manifest: AssetManifest | null | undefined,
   appearance: UnitAppearance | undefined,
@@ -34,7 +34,11 @@ export function findUnitSheet(
   const species = appearance?.species;
   if (species) return sprites.monsters?.[species] ?? sprites.bosses?.[species] ?? null;
   if (appearance?.mercenary && appearance.job) return sprites.mercenaries?.[appearance.job] ?? null;
-  if (isPlayer || appearance?.job) return sprites.characters?.adventurer ?? null;
+  if (isPlayer || appearance?.job) {
+    const bodies = sprites.characters;
+    // A class without its own body yet (or an unknown job) keeps the adventurer body.
+    return (appearance?.job && bodies?.[appearance.job]) || (bodies?.adventurer ?? null);
+  }
   return null;
 }
 

@@ -113,7 +113,8 @@ describe('bag and equipment screen', () => {
   it('warns when the bag is full, keeps loot waiting and claims it after a slot frees up', async () => {
     const user = userEvent.setup();
     const world = new MockWorld();
-    for (let i = 0; i < 18; i += 1) world.dropLoot(`filler_${i}`, 1);
+    const free = 24 - world.snapshot().character.inventory.stacks.length;
+    for (let i = 0; i < free; i += 1) world.dropLoot(`filler_${i}`, 1);
     world.dropLoot('bone', 2);
     setup(world);
     expect(await screen.findByText('가방이 가득 찼다')).toBeInTheDocument();

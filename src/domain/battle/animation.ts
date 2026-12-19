@@ -1,4 +1,5 @@
 import type { EntityId } from '../types';
+import { eventFx, type FxId } from './fx';
 import type { UnitAnimation } from './sprites';
 import type { BattleFrame, FrameEvent, Vec2 } from './types';
 
@@ -76,7 +77,7 @@ export interface HitEffect {
   /** Stable across renders so the effect keeps its place while it plays. */
   key: string;
   /** Effect sheet id. */
-  id: 'fx_hit' | 'fx_heal';
+  id: FxId;
   target: EntityId;
   /** Where the target stood in the frame of the hit. */
   pos: Vec2;
@@ -95,13 +96,14 @@ export function hitEffects(
     const ms = sinceMs(renderTick, f.tick - 1, tickMs);
     if (ms >= EFFECT_WINDOW_MS) continue;
     f.events.forEach((e, i) => {
-      if (!(e.type === 'attacked' && e.hit) && e.type !== 'healed') return;
-      const pos = f.units.find((u) => u.id === e.target)?.pos;
+      const fx = eventFx(e);
+      if (!fx) return;
+      const pos = f.units.find((u) => u.id === fx.target)?.pos;
       if (pos)
         out.push({
-          key: `${f.tick}:${i}:${e.target}`,
-          id: e.type === 'healed' ? 'fx_heal' : 'fx_hit',
-          target: e.target,
+          key: `${f.tick}:${i}:${fx.target}`,
+          id: fx.id,
+          target: fx.target,
           pos,
           elapsedMs: ms,
         });
