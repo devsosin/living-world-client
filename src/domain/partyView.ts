@@ -2,6 +2,7 @@ import type { WorldClock } from './clock';
 import type { MapPoint } from './map';
 import {
   PARTY_MAX_MEMBERS,
+  type NearbyPlayer,
   type Party,
   type PartyInvite,
   type PartyMember,
@@ -81,6 +82,11 @@ export function memberRows(
 /** `players` entries of party members (other `visibility` values, known or not, are skipped). */
 export function partyPlayers(snapshot: Pick<WorldSnapshot, 'players'>): PartyPlayer[] {
   return (snapshot.players ?? []).filter((p): p is PartyPlayer => p.visibility === 'party');
+}
+
+/** `players` entries of non-party players in perception range: name, job, bearing and distance only. */
+export function nearbyPlayers(snapshot: Pick<WorldSnapshot, 'players'>): NearbyPlayer[] {
+  return (snapshot.players ?? []).filter((p): p is NearbyPlayer => p.visibility === 'nearby');
 }
 
 export function onlineCount(party: Party): number {
@@ -171,6 +177,8 @@ export interface PartyPin {
   name: string;
   point: MapPoint;
   online: boolean;
+  hp: number;
+  max_hp: number;
 }
 
 /** Pins of the other members, from `snapshot.players` (real: exact positions for party members). */
@@ -180,5 +188,7 @@ export function partyPins(snapshot: Pick<WorldSnapshot, 'players'>): PartyPin[] 
     name: p.name,
     point: p.point,
     online: p.online,
+    hp: p.hp,
+    max_hp: p.max_hp,
   }));
 }

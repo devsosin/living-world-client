@@ -28,7 +28,9 @@ describe('party on the map (CLT-45)', () => {
     formParty();
     const { Wrapper } = createWrapper();
     render(<WorldMap />, { wrapper: Wrapper });
-    expect(await screen.findByRole('img', { name: '파티원 하린' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('img', { name: /^파티원 하린, HP \d+\/\d+$/u }),
+    ).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('group', { name: '월드 지도' }), {
       clientX: 36,
       clientY: 74,
