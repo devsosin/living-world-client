@@ -1,5 +1,6 @@
 import { useId, useState, type SubmitEvent } from 'react';
 import { CHAT_REASON_MAX, type ChatMessage } from '@/domain/chat';
+import { AtlasIcon } from '@/ui/common/AtlasIcon';
 import { ConfirmToggle } from '@/ui/common/ConfirmToggle';
 import { Sheet } from '@/ui/common/Sheet';
 import { useReportChat, useSetBlocked } from '@/ui/hooks/useChat';
@@ -68,6 +69,7 @@ export function ChatActionSheet({
             disabled={!valid || report.isPending}
             className={`${btn} border-amber-300 text-amber-200`}
           >
+            <AtlasIcon group="ui" name="icon_report" scale={0.5} fallback={null} className="mr-1" />
             신고하기
           </button>
           {report.isError ? (

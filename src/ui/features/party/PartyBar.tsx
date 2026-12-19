@@ -1,5 +1,6 @@
 import { PARTY_MAX_MEMBERS } from '@/domain/party';
 import { onlineCount, receivedInvites } from '@/domain/partyView';
+import { AtlasIcon } from '@/ui/common/AtlasIcon';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { InviteRow } from './InviteRow';
@@ -32,7 +33,10 @@ export function PartyBar({ className }: { className?: string }) {
       {party?.move && <PartyMoveCard party={party} me={data.character.id} className="mx-2 my-1" />}
       <div className="flex items-center gap-2 border-b border-neutral-700 px-3 text-sm">
         <span className="min-w-0 flex-1 truncate">
-          <span className="font-semibold">파티</span>
+          <span className="font-semibold">
+            <AtlasIcon group="ui" name="icon_party" scale={0.5} fallback={null} className="mr-1" />
+            파티
+          </span>
           <span className="text-neutral-300">
             {party
               ? ` · ${party.members.length}/${PARTY_MAX_MEMBERS}명, 접속 ${onlineCount(party)}명`

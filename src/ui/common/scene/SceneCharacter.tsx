@@ -1,19 +1,22 @@
 import type { CSSProperties } from 'react';
 import type { SpriteSheet } from '@/domain/assets';
+import { findBackSheet } from '@/domain/battle';
 import { useAssetManifest } from '@/ui/hooks/assetsContext';
+import { useSnapshot } from '@/ui/hooks/useSnapshot';
 
 /** On-screen size of a 32 px frame (whole-number scale keeps the pixels crisp). */
 const SCALE = 2;
 
 /**
- * Back sheet (`characters_back/adventurer_back`) when it exists, else the side sheet
+ * Back sheet of the character's job (`characters_back/<job>_back`, else `adventurer_back`) when it exists, else the side sheet
  * (`characters/adventurer`) as the fallback (design/29 5.5). Null = no art at all.
  */
 export function useSceneSheet(): { sheet: SpriteSheet; back: boolean } | null {
-  const sprites = useAssetManifest()?.sprites;
-  const back = sprites?.characters_back?.adventurer_back;
+  const manifest = useAssetManifest();
+  const job = useSnapshot().data?.character.job;
+  const back = findBackSheet(manifest, job);
   if (back) return { sheet: back, back: true };
-  const side = sprites?.characters?.adventurer;
+  const side = manifest?.sprites?.characters?.adventurer;
   return side ? { sheet: side, back: false } : null;
 }
 
