@@ -213,6 +213,8 @@ export const ERROR_STATUS = {
   /** The operator muted or suspended the sender; the message names the kind, minutes left and reason. */
   CHAT_MUTED: 403,
   CHAT_INVALID: 422,
+  /** The operator paused the world: new actions and chat are refused until it resumes (reads still work). */
+  WORLD_PAUSED: 422,
   ...BATTLE_ERROR_STATUS,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;

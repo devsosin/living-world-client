@@ -130,6 +130,9 @@ const KIND_LABELS: Record<EventKind, string> = {
   party_move_ended: '파티 이동',
 };
 
+/** Every event kind the server stores (the operator's log filter suggests these). */
+export const EVENT_KINDS = Object.keys(KIND_LABELS) as EventKind[];
+
 export function eventLabel(kind: EventKind): string {
   return KIND_LABELS[kind];
 }

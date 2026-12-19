@@ -8,6 +8,7 @@ import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { StatusBar } from '@/ui/features/character/StatusBar';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { SurroundingsPanel } from '@/ui/features/surroundings/SurroundingsPanel';
+import { WorldPausedNotice } from '@/ui/features/game-screen/WorldPausedNotice';
 import { SessionReplacedNotice } from '@/ui/features/game-screen/SessionReplacedNotice';
 import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
 import { TravelScene } from '@/ui/features/travel-scene/TravelScene';
@@ -83,6 +84,7 @@ export function AppShell() {
           <div
             className={`${gameShown ? 'flex' : 'hidden'} h-full min-h-0 flex-col lg:flex border border-neutral-700`}
           >
+            <WorldPausedNotice />
             <GameScreen
               className="flex-1"
               character={

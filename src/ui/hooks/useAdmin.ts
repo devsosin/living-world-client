@@ -5,7 +5,7 @@ import {
   type QueryKey,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ApiError } from '@/application/errors';
 import type { AdminPort } from '@/application/ports';
 import { useAdminServices } from './adminContext';
@@ -26,7 +26,7 @@ const isRejectedToken = (error: unknown) => error instanceof ApiError && error.s
 export function useAdminQuery<T>(
   key: QueryKey,
   read: (admin: AdminPort) => Promise<T>,
-  refetchMs = 15_000,
+  refetchMs: number | false = 15_000,
 ): UseQueryResult<T> {
   const { admin, session } = useAdminServices();
   const queryClient = useQueryClient();
@@ -45,13 +45,26 @@ export function useAdminQuery<T>(
   return query;
 }
 
-/** An admin operation. The screen changes only after the server answered and the reads were refreshed. */
-export function useAdminMutation<A, R>(run: (admin: AdminPort, arg: A) => Promise<R>) {
+/**
+ * An admin operation. The screen changes only after the server answered and the reads were refreshed:
+ * those named in `refresh` (first key segment, e.g. `'audit'`), or all admin reads when omitted.
+ */
+export function useAdminMutation<A, R>(
+  run: (admin: AdminPort, arg: A) => Promise<R>,
+  refresh?: readonly string[],
+) {
   const { admin } = useAdminServices();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (arg: A) => run(admin, arg),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: [ADMIN_KEY] }),
+    onSettled: () =>
+      Promise.all(
+        (refresh ?? [undefined]).map((part) =>
+          queryClient.invalidateQueries({
+            queryKey: part === undefined ? [ADMIN_KEY] : [ADMIN_KEY, part],
+          }),
+        ),
+      ),
   });
 }
 
@@ -69,5 +82,78 @@ export function useAdminLogin() {
       session.clear();
       queryClient.removeQueries({ queryKey: [ADMIN_KEY] });
     },
+  };
+}
+
+/** One page of a newest-first list: rows and the cursor of the next older page (`null` = the end). */
+export interface AdminPage<E, C> {
+  entries: E[];
+  next: C | null;
+}
+
+/**
+ * A newest-first list read page by page. The first page is an admin query on a slow poll, so
+ * unchanged rows keep their identity (memoized rows do not re-render). "Load more" appends older pages
+ * on demand; while any are loaded the poll stops (the head would shift under them) and `refresh` starts over.
+ * `filters` is the query key: a change drops the loaded pages.
+ */
+export function useAdminPaged<E, C>(
+  key: QueryKey,
+  fetchPage: (admin: AdminPort, cursor: C | undefined) => Promise<AdminPage<E, C>>,
+  pollMs = 10_000,
+) {
+  const { admin, session } = useAdminServices();
+  const queryClient = useQueryClient();
+  const scope = JSON.stringify(key);
+  const [tail, setTail] = useState<{ scope: string; entries: E[]; next: C | null } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
+  const loaded = tail?.scope === scope ? tail : null;
+  const head = useAdminQuery(key, (a) => fetchPage(a, undefined), loaded ? false : pollMs);
+  const next = loaded ? loaded.next : (head.data?.next ?? null);
+
+  const loadMore = useCallback(async () => {
+    if (next === null || loading) return;
+    setLoading(true);
+    setMoreFailed(false);
+    try {
+      const page = await fetchPage(admin, next);
+      setTail((prev) => {
+        const base = prev?.scope === scope ? prev.entries : [];
+        return { scope, entries: [...base, ...page.entries], next: page.next };
+      });
+    } catch (e) {
+      if (isRejectedToken(e)) {
+        session.clear();
+        queryClient.removeQueries({ queryKey: [ADMIN_KEY] });
+      } else setMoreFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [next, loading, fetchPage, admin, scope, session, queryClient]);
+
+  const { refetch } = head;
+  const refresh = useCallback(() => {
+    setTail(null);
+    setMoreFailed(false);
+    void refetch();
+  }, [refetch]);
+
+  const entries = useMemo(
+    () => (head.data ? [...head.data.entries, ...(loaded?.entries ?? [])] : []),
+    [head.data, loaded],
+  );
+  return {
+    entries,
+    isPending: head.isPending,
+    isError: head.isError,
+    isSuccess: head.isSuccess,
+    hasMore: next !== null,
+    loading,
+    moreFailed,
+    /** Older pages are loaded, so the list no longer follows new rows by itself. */
+    frozen: loaded !== null,
+    loadMore,
+    refresh,
   };
 }

@@ -6,7 +6,15 @@ import type {
   ReviewStatus,
 } from '@/domain/adminReview';
 import type { CharacterSummary, GuestAccount, Me, Session } from '@/domain/account';
-import type { AdminWorldState, AuditPage } from '@/domain/admin';
+import type {
+  AdminWorldState,
+  AuditPage,
+  AuditQuery,
+  EventCancelled,
+  LogPage,
+  LogQuery,
+  PauseChange,
+} from '@/domain/admin';
 import type {
   ChatChannel,
   ChatHistory,
@@ -153,11 +161,14 @@ export interface AdminPort {
   /** Checks `token` without storing it (`ApiError` 401 = wrong token). */
   verify(token: string): Promise<void>;
   getWorld(): Promise<AdminWorldState>;
-  pauseWorld(): Promise<AdminWorldState>;
-  resumeWorld(): Promise<AdminWorldState>;
-  /** Cancels a not-yet-confirmed scheduled event or AI proposal; confirmed results stay. */
-  cancelEvent(eventId: number): Promise<void>;
-  getAuditLog(params?: { limit?: number; beforeId?: number }): Promise<AuditPage>;
+  /** `ApiError` 409 `already_paused` / `not_paused`; 400 `bad_reason`. */
+  pauseWorld(reason?: string): Promise<PauseChange>;
+  resumeWorld(reason?: string): Promise<PauseChange>;
+  /** Cancels a proposed or active world event with no result; 404 `not_found`, 409 `already_ended`. */
+  cancelEvent(eventId: number, reason?: string): Promise<EventCancelled>;
+  getAuditLog(query?: AuditQuery): Promise<AuditPage>;
+  /** Stored world events of all characters (or one), newest first. */
+  getLogs(query?: LogQuery): Promise<LogPage>;
   /** Player reports of chat lines, newest first (`GET /admin/chat/reports`). */
   getChatReports(limit?: number): Promise<ChatReport[]>;
   /** Mutes and suspensions on record (also the ones whose period ran out: `active: false`). */

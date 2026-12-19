@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, type ReactNode } from 'react';
 import { isAdminPath } from '@/domain/admin';
 import { AccountGate } from '@/ui/features/account/AccountGate';
@@ -9,13 +9,14 @@ import { AssetsProvider } from '@/ui/hooks/AssetsProvider';
 import { AppShell } from '@/ui/layout/AppShell';
 import { RealtimeContext } from '@/ui/hooks/realtimeContext';
 import type { Services } from './composition';
+import { createQueryClient } from './queryClient';
 
 // A separate chunk: players never download the operations screen.
 const AdminApp = lazy(() =>
   import('@/ui/features/admin/AdminApp').then((m) => ({ default: m.AdminApp })),
 );
 
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
 export function App({ services }: { services: Services }) {
   const admin = isAdminPath(location.pathname);
   return (
