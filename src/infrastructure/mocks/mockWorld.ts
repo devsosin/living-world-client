@@ -37,6 +37,8 @@ import {
   chooseStartingWeapon,
   claimLoot,
   discardItem,
+  expireKeyItems,
+  grantKeyItem,
   discoverSkill,
   learnSkill,
   seeSkill,
@@ -320,6 +322,18 @@ export class MockWorld {
   /** Dev/test shortcut: loot dropped with a full bag (`loot_pending`). */
   dropLoot(item: string, count: number): void {
     grantItem(this.ctx.state, item, count, 'battle');
+  }
+
+  /** Dev/test shortcut: a quest item into the key pouch (`item_gained`, source quest). */
+  grantKeyItem(item: string, count = 1): void {
+    grantKeyItem(this.ctx.state, item, count);
+  }
+
+  /** Dev/test shortcut: the quest ends; its key items go (`key_item_removed`) and it leaves the list. */
+  endQuest(questId: string): void {
+    const s = this.ctx.state;
+    s.p2.quests = s.p2.quests.filter((q) => q.quest_id !== questId);
+    expireKeyItems(s, questId);
   }
 
   /** Dev/test shortcut: the server marks a special action (`special_action_offered`, no `state_version` bump). */

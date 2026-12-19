@@ -45,6 +45,7 @@ const EVENT_KINDS = new Set([
   'staging_updated',
   // PHASE 2
   'item_gained',
+  'key_item_removed',
   'loot_pending',
   'loot_discarded',
   'equipment_changed',

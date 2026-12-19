@@ -3,7 +3,7 @@ import type { Stats } from './stats';
 import type { UnitTraitDef } from './variant';
 
 /** PHASE 2 items (docs design/20). The server sends ids; names and numbers come from `catalog.items`. */
-export type ItemKind = 'consumable' | 'equipment' | 'material';
+export type ItemKind = 'consumable' | 'equipment' | 'material' | 'quest';
 export type EquipSlot = 'weapon' | 'armor' | 'accessory_1' | 'accessory_2';
 export const EQUIP_SLOTS: readonly EquipSlot[] = ['weapon', 'armor', 'accessory_1', 'accessory_2'];
 
@@ -28,6 +28,8 @@ export interface ItemDef {
   bonus?: Stats;
   /** Flavor text; absent until the server sends one. */
   description?: string;
+  /** Quest items only (key pouch, D-208): the quest template whose end removes the item. */
+  expires_with?: string;
 }
 
 export interface Equipment {

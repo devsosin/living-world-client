@@ -44,6 +44,40 @@ export function removeFromBag(c: Character, id: string, count: number): boolean 
   return true;
 }
 
+/** Key pouch (D-208): quest items sit apart from the bag, merge per item and never wait as pending loot. */
+export function grantKeyItem(state: WorldState, id: string, count: number): void {
+  const c = state.character;
+  const stacks = (c.key_items ??= []);
+  const held = stacks.find((s) => s.item === id);
+  if (held) held.count += count;
+  else stacks.push({ item: id, count });
+  confirm(
+    state,
+    { kind: 'item_gained', payload: { item: id, count, source: 'quest' } },
+    `${itemDef(id)?.name ?? id} ${count}개를 얻었다.`,
+  );
+}
+
+/** The quest ended: every key item tied to it goes (`key_item_removed`, source `quest_end`). */
+export function expireKeyItems(state: WorldState, questId: string): void {
+  const c = state.character;
+  for (const s of (c.key_items ?? []).filter((k) => itemDef(k.item)?.expires_with === questId)) {
+    c.key_items = c.key_items!.filter((k) => k !== s);
+    confirm(
+      state,
+      { kind: 'key_item_removed', payload: { item: s.item, count: s.count, source: 'quest_end' } },
+      `${itemDef(s.item)?.name ?? s.item}이(가) 사라졌다.`,
+    );
+  }
+  if (c.key_items?.length === 0) delete c.key_items;
+}
+
+export const isKeyItem = (c: { key_items?: { item: string }[] }, id: string | undefined) =>
+  !!id && !!c.key_items?.some((k) => k.item === id);
+
+/** Server refusal for a key item that was asked to be sold or dropped. */
+export const keyItemRefusal = '의뢰 아이템은 팔거나 버릴 수 없다.';
+
 /**
  * Item reward: into the bag, or waiting where it dropped when the bag is full (`loot_pending`).
  * The server decides this; the client only shows it.
@@ -160,6 +194,7 @@ export function consumeItem({ state }: Ctx, id: string | undefined): MockRespons
 }
 
 export function discardItem({ state }: Ctx, id: string | undefined, count = 1): MockResponse {
+  if (isKeyItem(state.character, id)) return reject(state, 'INVALID_ACTION', keyItemRefusal);
   if (!id || !removeFromBag(state.character, id, Math.max(1, count))) {
     return reject(state, 'ITEM_NOT_FOUND', '가방에 그런 아이템이 없다.');
   }

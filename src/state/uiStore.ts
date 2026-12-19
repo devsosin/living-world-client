@@ -34,6 +34,9 @@ export interface UiState {
   seenSpecialIds: readonly string[];
   markSpecialSeen(ids: readonly string[]): void;
   /** Nearby `sign` entry ids the player has seen in the 주변 panel; drives the ● on its header. UI-only. */
+  /** Key-pouch item ids the player has looked at (열쇠 tab open); drives the ● on the tab. UI-only. */
+  seenKeyItems: readonly string[];
+  markKeyItemsSeen(ids: readonly string[]): void;
   seenSignIds: readonly string[];
   markSignsSeen(ids: readonly string[]): void;
   /** Place card folded to its title row (phone: keeps the log in view). */
@@ -110,6 +113,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setSheetTab: (sheetTab) => set({ sheetTab }),
   railOpen: false,
   setRailOpen: (railOpen) => set({ railOpen }),
+  seenKeyItems: [],
+  markKeyItemsSeen: (seenKeyItems) => set({ seenKeyItems }),
   seenSignIds: [],
   markSignsSeen: (seenSignIds) => set({ seenSignIds }),
   seenSpecialIds: [],
