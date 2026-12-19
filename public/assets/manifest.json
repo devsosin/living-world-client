@@ -124,10 +124,275 @@
         }
       }
     },
-    "bosses": {},
+    "bosses": {
+      "mine_overseer": {
+        "src": "sprites/bosses/mine_overseer.png",
+        "frame": [64, 64],
+        "anchor": [32, 61],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          }
+        }
+      }
+    },
     "characters": {
       "adventurer": {
         "src": "sprites/characters/adventurer.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          },
+          "cast": {
+            "row": 5,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          }
+        }
+      },
+      "warrior": {
+        "src": "sprites/characters/warrior.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          },
+          "cast": {
+            "row": 5,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          }
+        }
+      },
+      "mage": {
+        "src": "sprites/characters/mage.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          },
+          "cast": {
+            "row": 5,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          }
+        }
+      },
+      "scout": {
+        "src": "sprites/characters/scout.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          },
+          "cast": {
+            "row": 5,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          }
+        }
+      },
+      "ranger": {
+        "src": "sprites/characters/ranger.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          },
+          "cast": {
+            "row": 5,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          }
+        }
+      },
+      "merchant": {
+        "src": "sprites/characters/merchant.png",
         "frame": [32, 32],
         "anchor": [16, 28],
         "facing": "right",
@@ -195,6 +460,70 @@
       }
     },
     "weapons": {
+      "sword": {
+        "src": "sprites/weapons/sword.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          }
+        }
+      },
+      "staff": {
+        "src": "sprites/weapons/staff.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          }
+        }
+      },
       "dagger": {
         "src": "sprites/weapons/dagger.png",
         "frame": [32, 32],
@@ -239,9 +568,159 @@
             "loop": false
           }
         }
+      },
+      "bow": {
+        "src": "sprites/weapons/bow.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          }
+        }
       }
     },
-    "mercenaries": {}
+    "mercenaries": {
+      "shield_soldier": {
+        "src": "sprites/mercenaries/shield_soldier.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          }
+        }
+      },
+      "raider": {
+        "src": "sprites/mercenaries/raider.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          }
+        }
+      },
+      "skirmisher": {
+        "src": "sprites/mercenaries/skirmisher.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          },
+          "attack": {
+            "row": 2,
+            "frames": 4,
+            "fps": 10,
+            "loop": false
+          },
+          "hit": {
+            "row": 3,
+            "frames": 2,
+            "fps": 8,
+            "loop": false
+          },
+          "death": {
+            "row": 4,
+            "frames": 4,
+            "fps": 6,
+            "loop": false,
+            "hold_last": true
+          }
+        }
+      }
+    }
   },
   "map": {
     "world_base": {
@@ -257,64 +736,38 @@
       "frames": 4,
       "fps": 12
     },
+    "fx_fireball": {
+      "src": "fx/fx_fireball.png",
+      "frame": [32, 32],
+      "frames": 6,
+      "fps": 12
+    },
+    "fx_arrow": {
+      "src": "fx/fx_arrow.png",
+      "frame": [32, 16],
+      "frames": 1,
+      "fps": 4
+    },
     "fx_heal": {
       "src": "fx/fx_heal.png",
+      "frame": [32, 32],
+      "frames": 4,
+      "fps": 12
+    },
+    "fx_tame": {
+      "src": "fx/fx_tame.png",
+      "frame": [32, 32],
+      "frames": 4,
+      "fps": 12
+    },
+    "fx_tame_fail": {
+      "src": "fx/fx_tame_fail.png",
       "frame": [32, 32],
       "frames": 4,
       "fps": 12
     }
   },
   "icons": {
-    "items": {
-      "atlas": "icons/items.png",
-      "atlas_size": [512, 64],
-      "frame": [32, 32],
-      "frames": {
-        "apprentice_staff": [0, 0],
-        "boar_tusk": [32, 0],
-        "bone": [64, 0],
-        "bone_charm": [96, 0],
-        "dagger": [128, 0],
-        "focus_ring": [160, 0],
-        "food_pack": [192, 0],
-        "healing_herb": [224, 0],
-        "health_potion": [256, 0],
-        "hunting_bow": [288, 0],
-        "iron_ore": [320, 0],
-        "iron_sword": [352, 0],
-        "item_generic_accessory": [384, 0],
-        "item_generic_armor": [416, 0],
-        "item_generic_consumable": [448, 0],
-        "item_generic_material": [480, 0],
-        "item_generic_weapon": [0, 32],
-        "leather_armor": [32, 32],
-        "longbow": [64, 32],
-        "mage_robe": [96, 32],
-        "mana_potion": [128, 32],
-        "oak_staff": [160, 32],
-        "orc_fang": [192, 32],
-        "power_band": [224, 32],
-        "scout_cloak": [256, 32],
-        "spider_silk": [288, 32],
-        "steel_dagger": [320, 32],
-        "watcher_bow": [352, 32],
-        "wind_pendant": [384, 32],
-        "wolf_pelt": [416, 32],
-        "worn_sword": [448, 32]
-      }
-    },
-    "jobs": {
-      "atlas": "icons/jobs.png",
-      "atlas_size": [512, 32],
-      "frame": [32, 32],
-      "frames": {
-        "adventurer": [0, 0],
-        "mage": [32, 0],
-        "ranger": [64, 0],
-        "scout": [96, 0],
-        "warrior": [128, 0]
-      }
-    },
     "map": {
       "atlas": "icons/map.png",
       "atlas_size": [384, 24],
@@ -385,6 +838,61 @@
         "slot_accessory": [64, 0],
         "slot_armor": [96, 0],
         "slot_weapon": [128, 0]
+      }
+    },
+    "items": {
+      "atlas": "icons/items.png",
+      "atlas_size": [512, 96],
+      "frame": [32, 32],
+      "frames": {
+        "apprentice_staff": [0, 0],
+        "bloodfang_dagger": [32, 0],
+        "boar_tusk": [64, 0],
+        "bone": [96, 0],
+        "bone_charm": [128, 0],
+        "chain_mail": [160, 0],
+        "chieftain_greatsword": [192, 0],
+        "dagger": [224, 0],
+        "focus_ring": [256, 0],
+        "food_pack": [288, 0],
+        "healing_herb": [320, 0],
+        "health_potion": [352, 0],
+        "hunting_bow": [384, 0],
+        "iron_ore": [416, 0],
+        "iron_sword": [448, 0],
+        "item_generic_accessory": [480, 0],
+        "item_generic_armor": [0, 32],
+        "item_generic_consumable": [32, 32],
+        "item_generic_material": [64, 32],
+        "item_generic_weapon": [96, 32],
+        "leather_armor": [128, 32],
+        "longbow": [160, 32],
+        "mage_robe": [192, 32],
+        "mana_potion": [224, 32],
+        "oak_staff": [256, 32],
+        "orc_fang": [288, 32],
+        "power_band": [320, 32],
+        "scout_cloak": [352, 32],
+        "spider_silk": [384, 32],
+        "steel_dagger": [416, 32],
+        "watcher_bow": [448, 32],
+        "wind_pendant": [480, 32],
+        "witch_staff": [0, 64],
+        "wolf_pelt": [32, 64],
+        "worn_sword": [64, 64]
+      }
+    },
+    "jobs": {
+      "atlas": "icons/jobs.png",
+      "atlas_size": [512, 32],
+      "frame": [32, 32],
+      "frames": {
+        "adventurer": [0, 0],
+        "mage": [32, 0],
+        "merchant": [64, 0],
+        "ranger": [96, 0],
+        "scout": [128, 0],
+        "warrior": [160, 0]
       }
     }
   },

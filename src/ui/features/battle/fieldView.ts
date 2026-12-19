@@ -10,6 +10,7 @@ import {
   hitEffects,
   type DamagePop,
   renderTickOf,
+  tameFx,
   unitAnimation,
   type HitEffect,
   type UnitAnimation,
@@ -66,7 +67,10 @@ export interface UnitMarker {
 
 /** Feedback for a recent tame attempt, drawn at the target. */
 export interface TameFlash {
+  target: EntityId;
   pos: Vec2;
+  /** Tick the attempt's clock starts at (the one before it was reported), for its effect. */
+  startTick: number;
   success: boolean;
   text: string;
 }
@@ -147,9 +151,22 @@ export function tameFlash(
   if (!at) return null;
   const name = labels.get(last.target) ?? '대상';
   return {
+    target: last.target,
     pos: at,
+    startTick: last.tick - 1,
     success: last.success,
     text: last.success ? `${name} 포획 성공!` : `${name} 포획 실패`,
+  };
+}
+
+/** The one-shot effect of a tame verdict, played where the target stood. */
+function tameEffect(flash: TameFlash, renderTick: number, tickMs: number): HitEffect {
+  return {
+    key: `tame:${flash.startTick}:${flash.target}`,
+    id: tameFx(flash.success),
+    target: flash.target,
+    pos: flash.pos,
+    elapsedMs: Math.max(0, (renderTick - flash.startTick) * tickMs),
   };
 }
 
@@ -165,6 +182,7 @@ export function buildBattleView(
 ): BattleFieldView {
   const renderTick = renderTickOf(previous, current, t);
   const labels = unitLabels(start, names);
+  const flash = tameFlash(attempts, previous, current, labels);
   const info = new Map(start.units.map((u) => [u.id, u]));
   const units = interpolateUnits(previous, current, t).flatMap<UnitMarker>((u) => {
     const meta = info.get(u.id);
@@ -211,8 +229,13 @@ export function buildBattleView(
     fleeZoneWidth: fleeZoneWidth(start),
     ...(typeof start.setting?.terrain === 'string' ? { terrain: start.setting.terrain } : {}),
     units: units.sort(drawOrder),
-    flash: tameFlash(attempts, previous, current, labels),
-    effects: timing ? hitEffects(timing.history, current, renderTick, timing.tickMs) : [],
+    flash,
+    effects: timing
+      ? [
+          ...hitEffects(timing.history, current, renderTick, timing.tickMs, (id) => info.get(id)),
+          ...(flash ? [tameEffect(flash, renderTick, timing.tickMs)] : []),
+        ]
+      : [],
     pops: timing
       ? pickTop(
           damagePops(timing.history, current, renderTick, timing.tickMs),

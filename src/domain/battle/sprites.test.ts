@@ -7,6 +7,7 @@ import {
   fxFrame,
   integerZoom,
   pickCell,
+  pickOverlayCell,
   sheetSize,
   stateAnim,
 } from './sprites';
@@ -37,6 +38,53 @@ describe('findUnitSheet', () => {
     expect(findUnitSheet(manifest, undefined, true)).toBe(sheet);
     expect(findUnitSheet(manifest, undefined, false)).toBeNull();
     expect(findUnitSheet(null, { species: 'forest_boar' }, false)).toBeNull();
+  });
+});
+
+describe('findUnitSheet job bodies', () => {
+  const mage: SpriteSheet = { ...sheet, src: 'sprites/characters/mage.png' };
+  const merc: SpriteSheet = { ...sheet, src: 'sprites/mercenaries/raider.png' };
+  const m: AssetManifest = {
+    ...manifest,
+    sprites: {
+      ...manifest.sprites,
+      characters: { adventurer: sheet, mage },
+      mercenaries: { raider: merc },
+    },
+  };
+  it('picks the body of the class id and falls back to the adventurer', () => {
+    expect(findUnitSheet(m, { job: 'mage' }, true)).toBe(mage);
+    expect(findUnitSheet(m, { job: 'ranger' }, true)).toBe(sheet);
+    expect(findUnitSheet(m, { job: 'mage' }, false)).toBe(mage);
+    expect(findUnitSheet(manifest, { job: 'mage' }, true)).toBe(sheet);
+  });
+  it('picks a mercenary sheet by unit id, none when the sheet is missing', () => {
+    expect(findUnitSheet(m, { mercenary: true, job: 'raider' }, false)).toBe(merc);
+    expect(findUnitSheet(m, { mercenary: true, job: 'skirmisher' }, false)).toBeNull();
+  });
+});
+
+describe('overlay rows it does not draw', () => {
+  const overlay: SpriteSheet = {
+    ...sheet,
+    animations: { idle: sheet.animations.idle!, attack: sheet.animations.attack! },
+  };
+  it('hides the weapon of a fallen unit when the overlay has no death row', () => {
+    expect(pickOverlayCell(overlay, { state: 'defeated', sinceMs: 5000 })).toBeNull();
+    expect(pickOverlayCell(sheet, { state: 'defeated', sinceMs: 5000 })).toMatchObject({
+      name: 'death',
+    });
+  });
+  it('falls back to idle for other missing rows (cast, hit, move)', () => {
+    expect(pickOverlayCell(overlay, { state: 'idle', sinceMs: 0, hitSinceMs: 10 })).toMatchObject({
+      name: 'idle',
+    });
+    expect(pickOverlayCell(overlay, { state: 'moving', sinceMs: 0 })).toMatchObject({
+      name: 'idle',
+    });
+    expect(pickOverlayCell(overlay, { state: 'casting', sinceMs: 0 })).toMatchObject({
+      name: 'attack',
+    });
   });
 });
 

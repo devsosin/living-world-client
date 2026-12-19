@@ -13,6 +13,7 @@ export const MOCK_SHOP: Shop = {
   stock: [
     { item: 'health_potion', price: 30 },
     { item: 'leather_armor', price: 80 },
+    { item: 'chain_mail', price: 220 },
     { item: 'copper_ring', price: 70 },
   ],
 };

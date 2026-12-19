@@ -142,6 +142,18 @@ describe('skill damage and heals in the crowd timeline (#283)', () => {
     expect(tl.hits).toEqual([]);
   });
 
+  it('records the effect of a skill with its own art, with or without damage', () => {
+    const tl = new CrowdTimeline(start);
+    tl.ingest(
+      frameWith(1, [
+        { type: 'skill_used', unit: 10, skill: 'fireball', target: 20, damage: 18 },
+        { type: 'skill_used', unit: 10, skill: 'guard', target: 20 },
+      ]),
+      1000,
+    );
+    expect(tl.skillFx).toEqual([{ slot: 1, startTick: 0, id: 'fx_fireball' }]);
+  });
+
   it('records a heal for the fx_heal sheet and a green pop', () => {
     const tl = new CrowdTimeline(start);
     tl.ingest(

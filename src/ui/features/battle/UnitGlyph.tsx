@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { pickCell } from '@/domain/battle';
+import { pickCell, pickOverlayCell } from '@/domain/battle';
 import { RARITY_STROKE } from '@/domain/variant';
 import type { UnitMarker } from './fieldView';
 import { spriteTop, type SpriteDraw } from './spriteDraw';
@@ -155,7 +155,7 @@ const cellKey = ({ unit, sprite }: GlyphProps): string => {
   if (!sprite) return '';
   const cell = pickCell(sprite.sheet, unit.animation ?? { state: unit.state, sinceMs: 0 });
   const w = sprite.weapon
-    ? pickCell(sprite.weapon, unit.animation ?? { state: unit.state, sinceMs: 0 })
+    ? pickOverlayCell(sprite.weapon, unit.animation ?? { state: unit.state, sinceMs: 0 })
     : null;
   return cell
     ? `${cell.name}:${cell.col}:${cell.row}${w ? `|${w.name}:${w.col}:${w.row}` : ''}`
