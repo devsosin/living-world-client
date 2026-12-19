@@ -26,3 +26,8 @@ export const SESSION_REPLACED_CLOSE_CODE = 4001;
 export function snapshotFromFrame(frame: Record<string, unknown>): WorldSnapshot {
   return decodeSnapshot(frame.payload);
 }
+
+/** Browsers cannot set headers on a WebSocket: the session token rides in the subprotocol (never in the URL, which ends up in access logs). Server docs/accounts.md. */
+export function sessionSubprotocol(token: string): string {
+  return `bearer.${token}`;
+}

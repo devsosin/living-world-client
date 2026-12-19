@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
+import { mockAccounts } from '@/infrastructure/mocks/accounts';
 import { mockAdmin } from '@/infrastructure/mocks/admin';
 import { mockBattles, mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
@@ -48,6 +49,7 @@ afterEach(async () => {
   server.resetHandlers();
   mockWorld.reset();
   mockAdmin.reset();
+  mockAccounts.reset();
   mockBattles.clear();
   battleStore.getState().reset();
   uiStore.setState(uiStore.getInitialState());

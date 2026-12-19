@@ -5,6 +5,7 @@ import type {
   ReviewItem,
   ReviewStatus,
 } from '@/domain/adminReview';
+import type { CharacterSummary, GuestAccount, Me, Session } from '@/domain/account';
 import type { AdminWorldState, AuditPage } from '@/domain/admin';
 import type {
   ChatChannel,
@@ -177,4 +178,36 @@ export interface AdminPort {
   /** The server re-validates; a failed check still answers 200 with `status: 'invalid'`. */
   approveReview(id: number): Promise<ReviewApproved>;
   rejectReview(id: number, note?: string): Promise<ReviewItem>;
+}
+
+/**
+ * Where the player's session lives on this device (local storage: it must survive a closed tab, the
+ * server slides the expiry for 30 days). The token is a credential: it only ever goes out as the
+ * `Authorization` header / the WebSocket subprotocol, never into logs or UI state.
+ */
+export interface PlayerSessionPort {
+  getToken(): string | null;
+  setSession(session: Session): void;
+  /** Drops the session (logout, or the server no longer takes it). Flags `rejected` when `expired`. */
+  clear(reason?: 'logout' | 'expired'): void;
+  /** True after the server refused the stored session in this page: the entry flow asks for the recovery code. */
+  wasRejected(): boolean;
+  /** A code shown once and not yet confirmed as saved; survives a reload (this tab only). */
+  getPendingRecoveryCode(): string | null;
+  setPendingRecoveryCode(code: string | null): void;
+  /** For `useSyncExternalStore`; returns the unsubscribe function. */
+  subscribe(listener: () => void): () => void;
+}
+
+/** Account calls (server docs/accounts.md). Failures throw `ApiError`; 401 on recover = wrong code. */
+export interface AccountPort {
+  /** `POST /auth/guest`. Stores the session; the returned code is shown once. */
+  createGuest(): Promise<GuestAccount>;
+  /** `POST /auth/recover`. Stores the new session. */
+  recover(recoveryCode: string): Promise<void>;
+  /** `POST /auth/logout`, then drops the session even when the call fails (this device is done either way). */
+  logout(): Promise<void>;
+  getMe(): Promise<Me>;
+  /** `POST /characters`: one per account; the name is unique in the world. */
+  createCharacter(name: string): Promise<CharacterSummary>;
 }

@@ -5,5 +5,5 @@ import { installDevTools, MockRealtime, startMockBrowser } from '@/infrastructur
 export async function createMockServices(): Promise<Services> {
   await startMockBrowser();
   installDevTools();
-  return { ...createServices(), createRealtime: (handlers) => new MockRealtime(handlers) };
+  return { ...createServices(true), createRealtime: (handlers) => new MockRealtime(handlers) };
 }
