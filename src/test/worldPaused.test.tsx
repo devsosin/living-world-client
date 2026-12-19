@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event';
 import { mockAdmin } from '@/infrastructure/mocks/admin';
 import { ChatInput } from '@/ui/features/chat/ChatInput';
 import { WorldPausedNotice } from '@/ui/features/game-screen/WorldPausedNotice';
+import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { createWrapper } from '@/test/queryWrapper';
 
 function Harness() {
   const { submit, pending } = useGuardedSubmit();
+  useSnapshot(); // the app always has the snapshot observed; the notice's re-check refetches it
   return (
     <>
       <WorldPausedNotice />
@@ -58,5 +60,42 @@ describe('WORLD_PAUSED (operator pause)', () => {
       '운영자가 세계를 잠시 멈췄다',
     );
     expect(screen.getByRole('button', { name: '행동' })).toBeDisabled();
+  });
+
+  it('is told by the snapshot (clock_running false) before any action is refused', async () => {
+    const user = userEvent.setup();
+    const { Wrapper, queryClient } = createWrapper();
+    render(<Harness />, { wrapper: Wrapper });
+    mockAdmin.setPaused(true);
+    await queryClient.prefetchQuery({
+      queryKey: ['snapshot'],
+      queryFn: () =>
+        import('@/infrastructure/http/api').then((m) => m.createHttpApi('dev').getSnapshot()),
+    });
+    expect((await screen.findAllByRole('status'))[0]).toHaveTextContent(
+      '운영자가 세계를 잠시 멈췄다',
+    );
+    expect(screen.getByRole('button', { name: '행동' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '보내기' })).toBeDisabled();
+
+    // 다시 확인 re-reads the snapshot: it still says paused, so nothing is re-enabled early.
+    await user.click(screen.getByRole('button', { name: '다시 확인' }));
+    expect(screen.getByRole('button', { name: '행동' })).toBeDisabled();
+
+    mockAdmin.setPaused(false);
+    await user.click(screen.getByRole('button', { name: '다시 확인' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: '행동' })).toBeEnabled());
+  });
+
+  it('reads a missing clock_running as running', async () => {
+    const { Wrapper, queryClient } = createWrapper();
+    render(<Harness />, { wrapper: Wrapper });
+    await queryClient.prefetchQuery({
+      queryKey: ['snapshot'],
+      queryFn: () =>
+        import('@/infrastructure/http/api').then((m) => m.createHttpApi('dev').getSnapshot()),
+    });
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(screen.getByRole('button', { name: '행동' })).toBeEnabled();
   });
 });

@@ -19,7 +19,7 @@ export const PartyRoster = memo(function PartyRoster({ members }: { members: Ros
           <li
             key={m.unitId}
             data-testid={`roster-${m.unitId}`}
-            aria-label={`${m.mine ? '나' : '동료'} ${m.name}: HP ${m.hp}/${m.maxHp}, ${action}`}
+            aria-label={`${m.mine ? '나' : '동료'} ${m.name}: HP ${m.hp}/${m.maxHp}, ${action}${m.autopilot ? ', 자동 조종' : ''}`}
             className={`flex min-w-0 flex-col gap-0.5 rounded border px-1.5 py-1 text-xs ${
               m.mine ? 'border-amber-300 bg-neutral-800' : 'border-teal-700 bg-neutral-900'
             } ${m.out ? 'opacity-60' : ''}`}
@@ -31,6 +31,14 @@ export const PartyRoster = memo(function PartyRoster({ members }: { members: Ros
                 </span>
               )}
               <strong className="min-w-0 flex-1 truncate">{m.name}</strong>
+              {m.autopilot && (
+                <span
+                  data-testid={`autopilot-${m.unitId}`}
+                  className="shrink-0 rounded border border-teal-500 px-1 text-teal-200"
+                >
+                  자동
+                </span>
+              )}
               <span
                 className={`shrink-0 ${m.out ? 'text-rose-300' : m.state === 'idle' ? 'text-neutral-400' : 'text-neutral-100'}`}
               >

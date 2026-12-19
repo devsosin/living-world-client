@@ -103,6 +103,8 @@ export function mockBattleRecords(): BattleRecord[] {
       rule_version: 1,
       format_version: 1,
       rule_outdated: false,
+      joint: true,
+      members: [1, 2],
     },
     {
       battle_id: MOCK_REPLAY_BATTLE_ID,

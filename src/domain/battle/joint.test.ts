@@ -89,7 +89,17 @@ describe('joint battle helpers', () => {
       100,
       () => 'x',
     );
-    expect(down[0]).toMatchObject({ mine: true, out: true });
+    expect(down[0]).toMatchObject({ mine: true, out: true, autopilot: false });
+    const auto = jointRoster(
+      start,
+      { ...frame, units: frame.units.map((u) => (u.id === 1 ? { ...u, autopilot: true } : u)) },
+      201,
+      () => 'x',
+    );
+    expect(auto.map((r) => [r.unitId, r.autopilot])).toEqual([
+      [2, false],
+      [1, true],
+    ]);
   });
 
   it('keeps partners readable in a crowd like a notable unit', () => {

@@ -9,12 +9,13 @@ import type {
   DeltaUnit,
   FrameEvent,
   FrameUnit,
+  MemberOutcome,
   PartyContribution,
   PartyEnd,
   PartyReward,
   TamedInfo,
 } from '@/domain/battle';
-import { isUnitState } from '@/domain/battle';
+import { isUnitState, MEMBER_OUTCOMES } from '@/domain/battle';
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -28,11 +29,13 @@ function decodeUnit(u: unknown): FrameUnit | null {
   if (!Array.isArray(cd)) return null;
   // A state from a newer server is shown as idle rather than dropping the whole frame.
   const state = isUnitState(u.state) ? u.state : 'idle';
+  const { autopilot, ...rest } = u;
   return {
-    ...(u as unknown as FrameUnit),
+    ...(rest as unknown as FrameUnit),
     pos: [pos[0], pos[1]],
     cd: cd as FrameUnit['cd'],
     state,
+    ...(autopilot === true ? { autopilot: true as const } : {}),
   };
 }
 
@@ -162,6 +165,15 @@ export function decodeBattleEnd(p: Record<string, unknown>): BattleEnd | null {
 
 const isCount = (v: unknown): v is number => isNum(v) && v >= 0;
 
+function decodeReward(r: unknown): PartyReward | null {
+  if (!isObject(r) || !isCount(r.experience) || !isCount(r.gold)) return null;
+  return {
+    experience: r.experience,
+    gold: r.gold,
+    drops: Array.isArray(r.drops) ? r.drops.filter((d): d is string => typeof d === 'string') : [],
+  };
+}
+
 /** `battle_ended.party` (joint battle); a malformed one is dropped so the plain result still shows. */
 function decodeParty(raw: unknown): PartyEnd | null {
   if (!isObject(raw) || !isCount(raw.sharers) || !Array.isArray(raw.contributions)) return null;
@@ -169,23 +181,19 @@ function decodeParty(raw: unknown): PartyEnd | null {
   for (const c of raw.contributions) {
     if (!isObject(c) || !isNum(c.character) || !isCount(c.damage_dealt) || !isCount(c.damage_taken))
       return null;
+    const memberReward = decodeReward(c.reward);
     contributions.push({
       character: c.character,
       damage_dealt: c.damage_dealt,
       damage_taken: c.damage_taken,
       participated: c.participated === true,
+      // An outcome from a newer server is left out rather than shown wrongly.
+      ...(MEMBER_OUTCOMES.includes(c.outcome as MemberOutcome)
+        ? { outcome: c.outcome as MemberOutcome }
+        : {}),
+      ...(memberReward ? { reward: memberReward } : {}),
     });
   }
-  const r = raw.my_reward;
-  const reward: PartyReward | null =
-    isObject(r) && isCount(r.experience) && isCount(r.gold)
-      ? {
-          experience: r.experience,
-          gold: r.gold,
-          drops: Array.isArray(r.drops)
-            ? r.drops.filter((d): d is string => typeof d === 'string')
-            : [],
-        }
-      : null;
+  const reward = decodeReward(raw.my_reward);
   return { sharers: raw.sharers, contributions, ...(reward ? { my_reward: reward } : {}) };
 }

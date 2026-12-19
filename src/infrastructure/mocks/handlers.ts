@@ -79,7 +79,9 @@ export function createHandlers(
         ? HttpResponse.json(body)
         : HttpResponse.json({ code: 'NOT_FOUND', message: 'unknown table' }, { status: 404 });
     }),
-    http.get('/api/worlds/:worldId/snapshot', () => HttpResponse.json(world.snapshot())),
+    http.get('/api/worlds/:worldId/snapshot', () =>
+      HttpResponse.json({ ...world.snapshot(), clock_running: !admin.paused }),
+    ),
     http.get('/api/worlds/:worldId/events', ({ request }) => {
       const q = new URL(request.url).searchParams;
       const limit = Math.min(200, Math.max(1, Number(q.get('limit') ?? 50) || 50));

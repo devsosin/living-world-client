@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { server } from '@/infrastructure/mocks/server';
@@ -52,6 +52,17 @@ describe('battle replay (CLT-115)', () => {
       '공동 전투 기록 — 파티원 2명',
     );
     expect(screen.queryByTestId('rule-outdated')).toBeNull();
+  });
+
+  it('marks joint records in the list with the 공동 tag and the members, and only those', async () => {
+    uiStore.setState({ recordsOpen: true });
+    renderAll();
+    const list = await screen.findByRole('list', { name: '전투 기록 목록' });
+    const rows = within(list).getAllByRole('listitem');
+    expect(within(rows[0]!).getByText('공동')).toBeInTheDocument();
+    expect(within(rows[0]!).getByLabelText('참가자')).toBeInTheDocument();
+    expect(within(rows[1]!).queryByText('공동')).toBeNull();
+    expect(within(rows[1]!).queryByLabelText('참가자')).toBeNull();
   });
 
   it('does not mark a one-player record as joint', async () => {

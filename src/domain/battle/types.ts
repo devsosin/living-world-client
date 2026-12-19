@@ -102,6 +102,8 @@ export interface FrameUnit {
   /** Omitted on the wire when empty; the decoder fills `[]`. */
   cd: Cooldown[];
   state: UnitState;
+  /** The server is playing this member's unit (joint battle); omitted on the wire when off. */
+  autopilot?: boolean;
 }
 
 /** What happened this tick, tagged on `type`. */
@@ -249,7 +251,14 @@ export interface PartyContribution {
   damage_taken: number;
   /** Met the participation rule (enough time in the fight and some damage dealt or taken); otherwise no share. */
   participated: boolean;
+  /** How this member's fight ended; absent on events from before the field existed. */
+  outcome?: MemberOutcome;
+  /** This member's own share (only when they won and qualified). */
+  reward?: PartyReward;
 }
+
+export type MemberOutcome = 'won' | 'fled' | 'fell' | 'draw';
+export const MEMBER_OUTCOMES: readonly MemberOutcome[] = ['won', 'fled', 'fell', 'draw'];
 
 export interface PartyReward {
   experience: number;
