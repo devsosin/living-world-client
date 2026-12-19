@@ -38,6 +38,23 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // Libraries change rarely: separate long-cached chunks so an app-only deploy re-downloads only the app chunk.
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          if (
+            /node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?(react|react-dom|scheduler)\//.test(id)
+          )
+            return 'vendor-react';
+          if (/node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?(@tanstack|zustand)\//.test(id))
+            return 'vendor-state';
+          return undefined;
+        },
+      },
+    },
+  },
   server: {
     // Same-origin dev proxy so cookies work against the Rust server.
     proxy: { '/api': { target, ws: true } },

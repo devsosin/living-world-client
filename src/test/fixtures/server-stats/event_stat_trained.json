@@ -6,8 +6,6 @@
   "payload": {
     "stat": "str",
     "total": 14,
-    "changes": [
-      { "id": "attack", "before": 19, "after": 20 }
-    ]
+    "changes": [{ "id": "attack", "before": 19, "after": 20 }]
   }
 }

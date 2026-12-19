@@ -64,7 +64,7 @@ Host has no `pnpm`: install into `~/.local` (`npm i -g --prefix ~/.local pnpm`, 
 pnpm install
 pnpm dev          # /api and /ws proxy to API_PROXY_TARGET (default http://localhost:8080)
 pnpm dev:mock     # no server: MSW mock world in the browser (dev only), shortcuts on window.__mock (see README "목 모드")
-scripts/verify.sh # typecheck, lint, unit test, build (local CI, no GitHub Actions)
+scripts/verify.sh # typecheck, lint, unit test, build, bundle size budget (scripts/check-bundle-size.mjs; local CI, no GitHub Actions)
 scripts/verify.sh --e2e   # also Playwright (first: pnpm exec playwright install chromium; e2e not run in this task)
 scripts/verify.sh --quick   # per-PR: typecheck + eslint on changed files + `vitest related` (changed vs origin/develop); no build
 ```

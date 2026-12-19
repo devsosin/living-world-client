@@ -1,11 +1,14 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
-import { afterAll, afterEach, beforeAll } from 'vitest';
+import { afterAll, afterEach, beforeAll, vi } from 'vitest';
 import { mockAdmin } from '@/infrastructure/mocks/admin';
 import { mockBattles, mockWorld } from '@/infrastructure/mocks/handlers';
 import { server } from '@/infrastructure/mocks/server';
 import { battleStore } from '@/state/battleStore';
 import { uiStore } from '@/state/uiStore';
+
+// Screens are lazy chunks in production; tests get them synchronously (see syncScreens.tsx).
+vi.mock('@/ui/layout/lazyScreens', () => import('@/test/syncScreens'));
 
 /**
  * `findBy*`/`waitFor` give up after 1 s by default. Idle, the slowest first render takes ~0.2 s, but the full run
