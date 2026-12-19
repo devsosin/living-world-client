@@ -45,6 +45,8 @@ export interface NearbyEntry {
   notable?: boolean;
   /** A hostile monster group close enough to start a fight (server decides; absent = false). */
   engageable?: boolean;
+  /** Another player's fight holds this entry ("조우 중", D-190): approaching or fighting it is rejected with `ENCOUNTER_LOCKED`. Absent = false. */
+  engaged?: boolean;
 }
 
 export interface Nearby {
@@ -100,3 +102,7 @@ export const nearbyKindLabel = (k: string) => fallback(KIND_LABELS, k);
 export const attitudeLabel = (a: NearbyAttitude) => fallback(ATTITUDE_LABELS, a);
 export const sizeLabel = (s: NearbySize) => fallback(SIZE_LABELS, s);
 export const trendLabel = (t: NearbyTrend) => fallback(TREND_LABELS, t);
+
+/** A close fight the player can start: the server's `engageable`, unless another player's fight already holds it. */
+export const canEngage = (e: Pick<NearbyEntry, 'engageable' | 'engaged'>): boolean =>
+  e.engageable === true && e.engaged !== true;

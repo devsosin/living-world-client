@@ -1,12 +1,21 @@
 import type { MapPoint } from '@/domain/map';
 import { placePlayer } from '@/domain/mapPosition';
 import { sampleAt } from '@/domain/path';
+import type { NearbyPlayer } from '@/domain/party';
 import type { Bearing, Nearby, NearbyEntry } from '@/domain/nearby';
 import { MOCK_SIGN_ENTRY } from './discovery';
 import { MOCK_MAP } from './seed';
 import type { Ctx } from './worldState';
 
 /** Mock stand-in for the server's roaming entities: deterministic circular wandering, no dice. */
+
+/** Mock stand-in for the server's other-player and "조우 중" facts; empty unless a dev shortcut fills it. */
+export interface MockCrowd {
+  /** Roamer ids another player's fight holds (`NearbyEntry.engaged`). */
+  engaged: string[];
+  /** Non-party players standing at a point; the snapshot shows them coarsely (D-191). */
+  strangers: { name: string; job: string; point: MapPoint }[];
+}
 
 /** Effective radius R of the mock (km); 1 map unit = 1 km. */
 export const NEARBY_RADIUS_KM = 3.5;
@@ -154,6 +163,7 @@ export function nearbyAt({ state, gameSeconds }: Ctx): Nearby {
         ...(!isSign && r.attitude === 'hostile' && tier === 'near' && d <= 0.5
           ? { engageable: true }
           : {}),
+        ...(state.crowd.engaged.includes(r.id) ? { engaged: true } : {}),
         ...(r.notable && tier === 'near' && r.kind === 'monster_group' ? { notable: true } : {}),
       });
     }
@@ -183,3 +193,28 @@ export const canApproach = (ctx: Ctx): boolean =>
   !ctx.state.movement && !ctx.state.encounter && nearbyAt(ctx).entries.length > 0;
 
 export { targetPoint as nearbyTargetPoint, ROAMERS as MOCK_ROAMERS, roamerPoint, dist };
+
+/** True when another player's fight holds this id (the server answers approach with `ENCOUNTER_LOCKED`). */
+export const isEngaged = ({ state }: Ctx, id: string): boolean => state.crowd.engaged.includes(id);
+
+/** `players` entries of the strangers inside the perception radius: name, job, bearing and rounded distance, no point. */
+export function strangersView(ctx: Ctx): NearbyPlayer[] {
+  const { state, gameSeconds } = ctx;
+  if (state.crowd.strangers.length === 0) return [];
+  const t = gameSeconds();
+  const me = state.movement
+    ? sampleAt(state.movement.path, t - state.movement.started_at_seconds)
+    : placePlayer(MOCK_MAP, state.character.position, t)?.point;
+  if (!me) return [];
+  return state.crowd.strangers
+    .map((s) => ({ s, d: dist(me, s.point) }))
+    .filter(({ d }) => d <= NEARBY_RADIUS_KM)
+    .sort((a, b) => a.d - b.d || a.s.name.localeCompare(b.s.name))
+    .map(({ s, d }) => ({
+      visibility: 'nearby',
+      name: s.name,
+      job: s.job,
+      bearing: bearingOf(me, s.point),
+      distance_km: roundTo(d, d <= NEAR_KM ? 0.5 : 1),
+    }));
+}

@@ -1,6 +1,6 @@
 import type { NearbyEntry } from '@/domain/nearby';
-import { attitudeLabel, nearbyKindLabel } from '@/domain/nearby';
-import { directionText, entryTitle } from '@/domain/nearbyView';
+import { attitudeLabel, canEngage, nearbyKindLabel } from '@/domain/nearby';
+import { directionText, ENGAGED_LABEL, entryTitle } from '@/domain/nearbyView';
 import { NearbyIcon } from '@/ui/common/NearbyIcon';
 
 /**
@@ -34,10 +34,11 @@ export function SceneMarker({
       type="button"
       data-marker={entry.id}
       data-hostile={hostile || undefined}
-      data-engageable={entry.engageable || undefined}
+      data-engageable={canEngage(entry) || undefined}
+      data-engaged={entry.engaged || undefined}
       aria-pressed={highlighted ?? false}
       onClick={() => onPick?.(entry)}
-      aria-label={`${nearbyKindLabel(entry.kind)} ${entryTitle(entry)}, ${directionText(entry)}, ${attitudeLabel(entry.attitude)}`}
+      aria-label={`${nearbyKindLabel(entry.kind)} ${entryTitle(entry)}, ${directionText(entry)}, ${attitudeLabel(entry.attitude)}${entry.engaged ? `, ${ENGAGED_LABEL}` : ''}`}
       className="absolute flex min-h-11 min-w-11 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center"
       style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
     >
@@ -52,6 +53,11 @@ export function SceneMarker({
         } ${highlighted ? 'ring-2 ring-amber-300' : ''}`}
       >
         <NearbyIcon kind={entry.kind} />
+        {entry.engaged && (
+          <span className="absolute -top-1.5 -left-1.5 text-[10px] leading-none text-amber-300">
+            ⚔
+          </span>
+        )}
         {hostile && (
           <span className="absolute -top-1.5 -right-1.5 text-[10px] leading-none text-red-400">
             ▲
