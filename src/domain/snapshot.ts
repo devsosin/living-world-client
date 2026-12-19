@@ -23,6 +23,8 @@ export interface WorldSnapshot {
   seq: EventSeq;
   state_version: StateVersion;
   clock: WorldClock;
+  /** False while the operator has paused the world; absent on older servers = running. */
+  clock_running?: boolean;
   map: GameMap;
   character: Character;
   army: Army;

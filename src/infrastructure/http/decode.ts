@@ -125,6 +125,10 @@ export function decodeSnapshot(body: unknown): WorldSnapshot {
   need(body.formation === undefined || isFormation(body.formation), 'snapshot.formation');
   need(Array.isArray(body.available_actions), 'snapshot.available_actions');
   need(
+    body.clock_running === undefined || typeof body.clock_running === 'boolean',
+    'snapshot.clock_running',
+  );
+  need(
     body.ai === undefined ||
       (isObject(body.ai) &&
         typeof body.ai.mode === 'string' &&

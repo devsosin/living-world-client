@@ -30,6 +30,10 @@ function decodeRecord(r: unknown): BattleRecord | null {
     rule_version: r.rule_version,
     format_version: r.format_version,
     rule_outdated: r.rule_outdated === true,
+    ...(r.joint === true ? { joint: true as const } : {}),
+    ...(Array.isArray(r.members) && r.members.every(isNum)
+      ? { members: r.members as number[] }
+      : {}),
     ...(isObject(r.place) && isNum(r.place.x) && isNum(r.place.y)
       ? { place: r.place as unknown as BattleRecord['place'] }
       : {}),

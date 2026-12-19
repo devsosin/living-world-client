@@ -57,4 +57,25 @@ describe('decodeBattleRecords', () => {
     expect(list.battles[0]!.rule_outdated).toBe(false);
     expect(list.next_before).toBe(3);
   });
+
+  it('keeps joint and members, and leaves them out for a single-player record', () => {
+    const row = {
+      ended_at_ms: 1,
+      result: { type: 'victory' },
+      summary: 's',
+      units: 2,
+      ticks: 4,
+      rule_version: 1,
+      format_version: 1,
+    };
+    const list = decodeBattleRecords({
+      battles: [
+        { ...row, battle_id: 1, joint: true, members: [8, 9] },
+        { ...row, battle_id: 2 },
+      ],
+    });
+    expect(list.battles[0]).toMatchObject({ joint: true, members: [8, 9] });
+    expect(list.battles[1]).not.toHaveProperty('joint');
+    expect(list.battles[1]).not.toHaveProperty('members');
+  });
 });

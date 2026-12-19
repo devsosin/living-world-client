@@ -1,4 +1,5 @@
 import { CrowdTimeline } from './crowd';
+import type { EntityId } from '../types';
 import { RENDER_DELAY_TICKS } from './timeline';
 import type { BattleDelta, BattleId, BattleResult, BattleStartInfo, BattlePlace } from './types';
 
@@ -27,6 +28,10 @@ export interface BattleRecord {
   /** The record was made under another rule version: it plays as it happened, but today's rules may give another result. */
   rule_outdated: boolean;
   place?: BattlePlace;
+  /** A joint battle (omitted for a single-player one). */
+  joint?: boolean;
+  /** Character ids of every member, the record's owner first; omitted for a single-player battle. */
+  members?: EntityId[];
 }
 
 export interface BattleRecordList {

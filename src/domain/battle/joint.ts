@@ -1,10 +1,11 @@
-import { itemLabel } from '../labels';
+import { rewardLines } from './rewards';
 import type { EntityId } from '../types';
 import type {
   BattleFrame,
   BattleStartInfo,
   BattleUnitInfo,
   PartyContribution,
+  MemberOutcome,
   PartyEnd,
   UnitState,
 } from './types';
@@ -69,6 +70,8 @@ export interface RosterMember {
   /** Skill id the member used this tick, if any. */
   skill: string | null;
   out: boolean;
+  /** The server is playing this member's unit. */
+  autopilot: boolean;
 }
 
 /**
@@ -102,6 +105,7 @@ export function jointRoster(
         state,
         skill: skills.get(u.id) ?? null,
         out: isOut(state) || (fu ? fu.hp <= 0 : false),
+        autopilot: fu?.autopilot === true,
       };
     });
   return rows.sort((a, b) => Number(b.mine) - Number(a.mine));
@@ -112,6 +116,9 @@ export interface ContributionRow {
   name: string;
   mine: boolean;
   participated: boolean;
+  outcome: MemberOutcome | undefined;
+  /** The member's own share as lines (empty when none was sent). */
+  rewardLines: string[];
   dealt: number;
   taken: number;
   /** The party's largest values: the bars' full scale. */
@@ -124,6 +131,7 @@ export function contributionRows(
   party: PartyEnd,
   me: EntityId | null | undefined,
   nameOf: (character: EntityId) => string,
+  catalog?: { items: readonly { id: string; name: string }[] },
 ): ContributionRow[] {
   const maxDealt = Math.max(1, ...party.contributions.map((c) => c.damage_dealt));
   const maxTaken = Math.max(1, ...party.contributions.map((c) => c.damage_taken));
@@ -132,6 +140,8 @@ export function contributionRows(
     name: nameOf(c.character),
     mine: c.character === me,
     participated: c.participated,
+    outcome: c.outcome,
+    rewardLines: c.reward ? rewardLines(c.reward, catalog) : [],
     dealt: c.damage_dealt,
     taken: c.damage_taken,
     maxDealt,
@@ -147,12 +157,12 @@ export function myRewardLines(
   party: PartyEnd,
   catalog?: { items: readonly { id: string; name: string }[] },
 ): string[] {
-  const r = party.my_reward;
-  if (!r) return [];
-  const lines: string[] = [];
-  if (r.experience > 0) lines.push(`경험치 +${r.experience}`);
-  if (r.gold > 0) lines.push(`골드 +${r.gold}`);
-  if (r.drops.length > 0)
-    lines.push(`드롭: ${r.drops.map((id) => itemLabel(catalog, id)).join(', ')}`);
-  return lines.length > 0 ? lines : ['얻은 것은 없다'];
+  return party.my_reward ? rewardLines(party.my_reward, catalog) : [];
 }
+
+export const OUTCOME_LABEL: Record<MemberOutcome, string> = {
+  won: '승리',
+  fled: '도주',
+  fell: '쓰러짐',
+  draw: '무승부',
+};

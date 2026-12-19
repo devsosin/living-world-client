@@ -1,4 +1,4 @@
-import { contributionRows, myRewardLines, type PartyEnd } from '@/domain/battle';
+import { contributionRows, myRewardLines, OUTCOME_LABEL, type PartyEnd } from '@/domain/battle';
 import type { Catalog } from '@/domain/items';
 import { formatCount } from '@/domain/numberFormat';
 import type { EntityId } from '@/domain/types';
@@ -21,7 +21,7 @@ interface Props {
  * decides the shares, so nothing here is computed beyond bar widths.
  */
 export function PartyResult({ party, me, nameOf, victory, catalog, className }: Props) {
-  const rows = contributionRows(party, me, nameOf);
+  const rows = contributionRows(party, me, nameOf, catalog);
   const reward = myRewardLines(party, catalog);
   const mine = rows.find((r) => r.mine);
   return (
@@ -59,12 +59,25 @@ export function PartyResult({ party, me, nameOf, victory, catalog, className }: 
               <strong className="min-w-0 flex-1 truncate">
                 {r.mine ? `${r.name} (나)` : r.name}
               </strong>
+              {r.outcome && (
+                <span
+                  data-testid={`outcome-${r.character}`}
+                  className={`shrink-0 text-xs font-semibold ${r.outcome === 'won' ? 'text-emerald-300' : r.outcome === 'fell' ? 'text-rose-300' : 'text-neutral-200'}`}
+                >
+                  {OUTCOME_LABEL[r.outcome]}
+                </span>
+              )}
               <span
                 className={`shrink-0 text-xs ${r.participated ? 'text-neutral-300' : 'text-amber-200'}`}
               >
                 {r.participated ? '참가' : '미참가 · 몫 없음'}
               </span>
             </p>
+            {r.rewardLines.length > 0 && (
+              <p data-testid={`reward-${r.character}`} className="text-xs text-neutral-300">
+                {r.rewardLines.join(' · ')}
+              </p>
+            )}
             <Meter
               label="피해"
               meterLabel={`${r.name} 준 피해`}

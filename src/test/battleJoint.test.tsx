@@ -63,18 +63,28 @@ describe('joint battle screen', () => {
     expect(screen.getAllByTestId('partner-ring')).toHaveLength(2);
     expect(screen.getByRole('region', { name: '내 캐릭터 전투 입력' })).toBeInTheDocument();
     expect(screen.getAllByRole('region', { name: /전투 입력/ })).toHaveLength(1);
+    // Party members play on autopilot; I do not.
+    const rosterList = screen.getByRole('list', { name: '파티원 상태' });
+    expect(within(rosterList).getAllByText('자동')).toHaveLength(2);
+    expect(within(rosterList).getAllByTestId(/^autopilot-/)).toHaveLength(2);
+    expect(within(rosterList).getByLabelText(/^나 /)).not.toHaveTextContent('자동');
   });
 
   it('shows the party summary with my own reward when the server ends the battle', async () => {
     const { stream } = await setup(2);
     tick(stream, 150);
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('승리')).toBeInTheDocument();
+    expect(within(dialog).getByRole('heading', { name: '승리' })).toBeInTheDocument();
     const summary = within(dialog).getByRole('region', { name: '파티 결과' });
     expect(within(summary).getByText(/내 몫/)).toBeInTheDocument();
     expect(within(summary).getByText('경험치 +18')).toBeInTheDocument();
     expect(within(summary).getAllByRole('listitem').length).toBeGreaterThanOrEqual(2);
     expect(within(summary).getAllByRole('meter').length).toBe(4);
+    // Every member's outcome and reward, not only mine.
+    const outcomes = within(summary).getAllByTestId(/^outcome-/);
+    expect(outcomes.length).toBe(2);
+    expect(outcomes.map((o) => o.textContent)).toEqual(['승리', '승리']);
+    expect(within(summary).getAllByTestId(/^reward-/)[0]).toHaveTextContent('경험치 +18');
     // The party's totals are not repeated as if they were mine.
     expect(within(dialog).queryByText('경험치 +54')).toBeNull();
     await userEvent.click(within(dialog).getByRole('button', { name: '확인' }));

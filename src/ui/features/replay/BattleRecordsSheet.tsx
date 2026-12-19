@@ -1,5 +1,6 @@
 import { Sheet } from '@/ui/common/Sheet';
 import type { BattleRecord } from '@/domain/battle';
+import { usePartyNames } from '@/ui/hooks/usePartyNames';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useBattleRecords } from '@/ui/hooks/useReplay';
 import { useUiStore } from '@/ui/hooks/useUiStore';
@@ -62,10 +63,24 @@ function RecordsBody() {
 }
 
 function RecordRow({ record, onOpen }: { record: BattleRecord; onOpen: () => void }) {
+  const { nameOf } = usePartyNames();
+  const names = record.members?.map(nameOf).join(', ');
   return (
     <li className="flex items-center gap-2 rounded border border-neutral-700 p-2">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold">{record.summary}</p>
+        <p className="text-sm font-semibold">
+          {record.joint && (
+            <span className="mr-1.5 rounded bg-teal-700 px-1.5 text-xs font-normal text-white">
+              공동
+            </span>
+          )}
+          {record.summary}
+        </p>
+        {record.joint && names && (
+          <p aria-label="참가자" className="truncate text-xs text-neutral-300">
+            {names}
+          </p>
+        )}
         <p className="text-xs text-neutral-400">
           {WHEN.format(record.ended_at_ms)} KST
           {record.highlight && <span className="ml-2 text-amber-200">보호됨</span>}

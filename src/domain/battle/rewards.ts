@@ -5,7 +5,7 @@ type Victory = Extract<BattleResult, { type: 'victory' }>;
 
 /** Reward lines of a victory: zero amounts are left out; nothing at all reads as one sentence. */
 export function rewardLines(
-  result: Victory,
+  result: Omit<Victory, 'type'> & { type?: 'victory' },
   catalog?: { items: readonly { id: string; name: string }[] },
 ): string[] {
   const lines: string[] = [];

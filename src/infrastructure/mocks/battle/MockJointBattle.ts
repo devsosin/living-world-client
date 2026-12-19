@@ -176,6 +176,8 @@ export class MockJointBattle {
         state: u.state,
         pos: [round2(u.pos[0]), round2(u.pos[1])],
         cd: u.cd.map((c) => ({ ...c })),
+        // Party members play on autopilot; only the viewer's own unit takes inputs.
+        ...(u.member && u.id !== this.mine.id ? { autopilot: true } : {}),
       })),
       events,
       available_actions: this.candidates(),
@@ -292,14 +294,20 @@ export class MockJointBattle {
     return { frame: this.frame(events), end: this.resolve() };
   }
 
-  private party(): NonNullable<BattleEnd['party']> {
+  private party(victory: boolean): NonNullable<BattleEnd['party']> {
     const contributions: PartyContribution[] = this.members.map((m) => {
       const u = this.units.find((x) => x.id === m.unit)!;
+      const participated = u.dealt > 0 || u.taken > 0;
+      const won = victory && u.hp > 0 && !u.away;
       return {
         character: m.character,
         damage_dealt: u.dealt,
         damage_taken: u.taken,
-        participated: u.dealt > 0 || u.taken > 0,
+        participated,
+        outcome: u.hp === 0 ? 'fell' : u.away ? 'fled' : won ? 'won' : 'draw',
+        ...(won && participated
+          ? { reward: { experience: 18, gold: 7, drops: ['wolf_pelt'] } }
+          : {}),
       };
     });
     return { sharers: this.members.length, contributions };
@@ -310,7 +318,7 @@ export class MockJointBattle {
     const foes = this.units.filter((u) => u.side === 'hostile');
     const done = (result: BattleEnd['result'], reward?: boolean): BattleEnd => {
       this.finished = true;
-      const party = this.party();
+      const party = this.party(!!reward);
       const mine = party.contributions.find((c) => c.character === this.me);
       return {
         battle_id: this.battleId,
