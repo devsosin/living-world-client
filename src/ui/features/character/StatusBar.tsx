@@ -7,6 +7,7 @@ import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { RestStatus } from './RestStatus';
 import { CancelMoveButton } from '@/ui/common/CancelMoveButton';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
+import { useUiStore } from '@/ui/hooks/useUiStore';
 import { GameClock } from '@/ui/common/GameClock';
 
 /** Compact location / HP / time strip kept above every mobile tab. While moving it has a one-tap [이동 취소] (server `cancel_move`). */
@@ -18,6 +19,7 @@ export function StatusBar({ className }: { className?: string }) {
     !!data?.rest,
   );
   const cancel = useGuardedSubmit();
+  const setMapPick = useUiStore((s) => s.setMapPick);
   return (
     <header
       aria-label="상태 바"
@@ -44,8 +46,9 @@ export function StatusBar({ className }: { className?: string }) {
           {data.movement && data.available_actions.includes('cancel_move') && (
             <CancelMoveButton
               compact
+              className="ml-auto"
               disabled={cancel.pending}
-              onCancel={() => cancel.submit({ action_id: 'cancel_move' })}
+              onCancel={() => cancel.submit({ action_id: 'cancel_move' }, () => setMapPick(null))}
             />
           )}
           {data.rest && (

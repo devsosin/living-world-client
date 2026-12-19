@@ -89,8 +89,7 @@ test('a second map click while moving re-routes from the current position, no mo
   await page.screenshot({ path: `${SHOTS}/phone-redirect-4-log.png` });
 
   // leave the shared world idle
-  await openTab(page, '지도');
-  await page.getByTestId('cancel-move-marker').click();
+  await page.getByRole('button', { name: '이동 취소' }).first().click();
   await expect.poll(movement, { timeout: 20_000 }).toBeNull();
   await context.close();
 });

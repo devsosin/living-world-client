@@ -149,6 +149,7 @@ function Moving({
         </div>
         {snapshot.available_actions.includes('cancel_move') && (
           <CancelMoveButton
+            className="max-lg:hidden"
             disabled={pending}
             onCancel={() => submit({ action_id: 'cancel_move' })}
           />

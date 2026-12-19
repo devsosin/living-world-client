@@ -64,10 +64,14 @@ describe('place card and move cancel (CLT-99)', () => {
     const { queryClient } = setup();
     await screen.findByRole('region', { name: '장소' });
     startMove();
+    uiStore.getState().setMapPick({ point: { x: 40, y: 70 }, location: null });
     await act(() => queryClient.invalidateQueries({ queryKey: SNAPSHOT_KEY }));
     await waitFor(() => expect(screen.queryByRole('region', { name: '장소' })).toBeNull());
     const bar = screen.getByRole('banner', { name: '상태 바' });
-    expect(within(bar).getByRole('button', { name: '이동 취소' })).toBeInTheDocument();
+    await userEvent.setup().click(within(bar).getByRole('button', { name: '이동 취소' }));
+    await waitFor(() => expect(mockWorld.snapshot().movement).toBeNull());
+    // The header cancel also drops a destination still being previewed on the map.
+    expect(uiStore.getState().mapPick).toBeNull();
   });
 });
 
@@ -82,8 +86,7 @@ describe('허수아비 공격 (auto training on the place card)', () => {
     setup();
     const card = await screen.findByRole('region', { name: '장소' });
     await user.click(await within(card).findByRole('button', { name: '허수아비 공격' }));
-    const status = await within(card).findByRole('status');
-    expect(status).toHaveTextContent('허수아비를 치는 중');
+    const status = (await within(card).findByText('허수아비를 치는 중')).closest('[role=status]')!;
     expect(status.textContent).not.toMatch(/\d/);
     await user.click(within(card).getByRole('button', { name: '허수아비 공격 멈추기' }));
     await waitFor(() => expect(within(card).queryByRole('status')).toBeNull());

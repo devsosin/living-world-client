@@ -14,6 +14,7 @@ import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ClassOfferNotice } from '@/ui/features/character/ClassOfferNotice';
 import { GrowthNotice } from '@/ui/features/character/stats/GrowthNotice';
+import { GuideCard } from '@/ui/features/game-screen/GuideCard';
 import { StatPointsNotice } from '@/ui/features/character/stats/StatPointsNotice';
 import { PartyBar } from '@/ui/features/party/PartyBar';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
@@ -113,6 +114,7 @@ export function AppShell() {
                     <ClassOfferNotice />
                     <StatPointsNotice />
                     <GrowthNotice />
+                    <GuideCard />
                     <TravelScene />
                     <PlaceCard />
                     <PlayLog className="flex-1" />
