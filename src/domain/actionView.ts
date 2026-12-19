@@ -20,6 +20,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
   stop_training: '자동 수련 멈춤',
   rest: '휴식',
   contribute_event: '사건 기여',
+  join_skirmish: '접전 참가',
   approach_nearby: '접근하기',
   set_move_mode: '이동 수단',
   resume_move: '계속 이동',

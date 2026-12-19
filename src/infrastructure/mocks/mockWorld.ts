@@ -14,7 +14,7 @@ import { MOCK_MAP, TIME_SCALE } from './seed';
 import { settleTamed, tamedFromEncounter } from './tamedSettle';
 import { approachNearby } from './nearbyActions';
 import { nearbyAt, strangersView, type MockCrowd } from './nearbyWorld';
-import { advanceWorld, contributeEvent } from './worldEvents';
+import { advanceWorld, contributeEvent, joinSkirmish } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS, skillForWeapon } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
 import { activeSpecials, advanceDiscovery, investigate, offerSpecial } from './discovery';
@@ -584,6 +584,8 @@ export class MockWorld {
         return rest(this.ctx);
       case 'approach_nearby':
         return approachNearby(this.ctx, req.target_id, req.mode);
+      case 'join_skirmish':
+        return joinSkirmish(this.ctx, req.target_id);
       case 'contribute_event':
         return contributeEvent(this.ctx, req.target_id, req.amount);
       case 'equip_item':

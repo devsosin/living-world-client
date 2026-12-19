@@ -18,6 +18,7 @@ export const ACTION_IDS = [
   'set_tactic',
   'rest',
   'contribute_event',
+  'join_skirmish',
   'approach_nearby',
   'set_move_mode',
   'resume_move',
@@ -77,6 +78,7 @@ export type ActionId = (typeof ACTION_IDS)[number];
  * `replace_unit` = pending capture's id, plus `replace_target_id` = the army unit to release;
  * `set_tactic` = `attack|balanced|retreat`; `cancel_move` and `rest` take none.
  * `approach_nearby`: `target_id` = `nearby.entries[].id`.
+ * `join_skirmish` (server #561): `target_id` = `world.wars[].event_id`; fights the attacker's squad when within `site.skirmish_range_km` of the front point and a slot is left. Refused: too far `INVALID_ACTION`, unknown war `TARGET_NOT_FOUND`, no slot `ENCOUNTER_LOCKED`.
  * `resume_move` (only with a `paused_move`) takes none.
  * PHASE 2: `equip_item` = item id + `slot`; `unequip_item` = `slot`; `use_item`/`claim_loot` = item id;
  * `discard_item`/`buy_item`/`sell_item` = item id + `count`; `sell_bulk` = `filter`;

@@ -5,21 +5,30 @@
       "name": "아르덴 왕국",
       "food": 800,
       "troops": 600,
-      "diplomacy": { "merchant_league": "peace", "redfang_orcs": "tension" }
+      "diplomacy": {
+        "merchant_league": "peace",
+        "redfang_orcs": "tension"
+      }
     },
     {
       "id": "redfang_orcs",
       "name": "붉은엄니 부족",
       "food": 150,
       "troops": 400,
-      "diplomacy": { "arden_kingdom": "tension", "merchant_league": "tension" }
+      "diplomacy": {
+        "arden_kingdom": "tension",
+        "merchant_league": "tension"
+      }
     },
     {
       "id": "merchant_league",
       "name": "상인 연합",
       "food": 500,
       "troops": 120,
-      "diplomacy": { "arden_kingdom": "peace", "redfang_orcs": "tension" }
+      "diplomacy": {
+        "arden_kingdom": "peace",
+        "redfang_orcs": "tension"
+      }
     }
   ],
   "territories": [
@@ -48,7 +57,9 @@
       "title": "오크 식량난",
       "deadline_game_seconds": 63500000,
       "progress": 0.25,
-      "my_contribution": { "amount": 10 }
+      "my_contribution": {
+        "amount": 10
+      }
     },
     {
       "id": "evt_2",
@@ -58,8 +69,35 @@
       "factions": ["arden_kingdom"],
       "title": "북쪽 숲 소규모 교전",
       "deadline_game_seconds": 63600000,
-      "progress": 0.0,
+      "progress": 0,
       "my_contribution": null
+    }
+  ],
+  "wars": [
+    {
+      "event_id": "evt_3",
+      "region_id": "gray_borderlands",
+      "attacker": "redfang_orcs",
+      "defender": "arden_kingdom",
+      "front": 0.5,
+      "site": {
+        "entry": {
+          "x": 60,
+          "y": 30
+        },
+        "stronghold": {
+          "x": 34,
+          "y": 52
+        },
+        "front_point": {
+          "x": 47,
+          "y": 41
+        },
+        "skirmish_range_km": 0.5
+      },
+      "phase": 1,
+      "next_phase_at_seconds": 63400000,
+      "slots_left": 3
     }
   ]
 }

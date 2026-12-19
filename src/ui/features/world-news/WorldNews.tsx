@@ -64,6 +64,14 @@ interface BodyProps {
 
 function NewsBody({ data, incidents, lines, wars }: BodyProps) {
   const focused = useUiStore((s) => s.focusedIncident);
+  const focusWar = useUiStore((s) => s.focusWar);
+  const setTab = useUiStore((s) => s.setMobileTab);
+  const setRefTab = useUiStore((s) => s.setRefTab);
+  const showOnMap = (eventId: string) => {
+    focusWar(eventId);
+    setTab('map');
+    setRefTab('map');
+  };
   if (!data) return null;
   const regionName = (id: string) => data.map.regions.find((r) => r.id === id)?.name ?? id;
   if (incidents.length === 0 && lines.length === 0 && wars.length === 0) {
@@ -94,6 +102,11 @@ function NewsBody({ data, incidents, lines, wars }: BodyProps) {
               title={data.world?.events.find((e) => e.id === w.eventId)?.title ?? '국경전'}
               factions={data.world?.factions ?? []}
               regionName={regionName}
+              onShowOnMap={
+                data.world?.wars?.some((f) => f.event_id === w.eventId && f.site)
+                  ? () => showOnMap(w.eventId)
+                  : undefined
+              }
             />
           ))}
         </ul>

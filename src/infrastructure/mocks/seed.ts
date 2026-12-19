@@ -316,4 +316,22 @@ export const MOCK_WORLD: WorldView = {
       my_contribution: null,
     },
   ],
+  wars: [
+    {
+      event_id: 'evt_3',
+      region_id: 'gray_borderlands',
+      attacker: 'redfang_orcs',
+      defender: 'arden_kingdom',
+      front: 0.5,
+      site: {
+        entry: { x: 60, y: 30 },
+        stronghold: { x: 34, y: 52 },
+        front_point: { x: 47, y: 41 },
+        skirmish_range_km: 0.5,
+      },
+      phase: 1,
+      next_phase_at_seconds: 63400000,
+      slots_left: 3,
+    },
+  ],
 };

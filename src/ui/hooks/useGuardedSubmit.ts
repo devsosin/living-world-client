@@ -6,9 +6,9 @@ import { useSubmitAction } from '@/ui/hooks/useSubmitAction';
 /**
  * Sends one action at a time. The ref lock closes the gap before React re-renders `isPending`,
  * so a fast double click sends one request. A rejection keeps the server's reason on screen
- * until the next attempt; the snapshot refetch is done by `useSubmitAction`.
+ * until the next attempt (`explain` can reword it); the snapshot refetch is done by `useSubmitAction`.
  */
-export function useGuardedSubmit() {
+export function useGuardedSubmit(explain?: (e: Error) => string) {
   const mutation = useSubmitAction();
   const paused = useWorldPaused();
   const busy = useRef(false);
@@ -20,7 +20,7 @@ export function useGuardedSubmit() {
     setRejection(null);
     onSent?.();
     mutation.mutate(draft, {
-      onError: (e) => setRejection(e.message),
+      onError: (e) => setRejection(explain ? explain(e) : e.message),
       onSettled: () => {
         busy.current = false;
       },

@@ -7,6 +7,8 @@ import { loadDismissedOutcome, saveDismissedOutcome } from './dismissedOutcome';
 export interface MapLayers {
   territory: boolean;
   incidents: boolean;
+  /** Border-war front line and skirmish markers. */
+  warFront: boolean;
 }
 
 export interface MapPick {
@@ -75,6 +77,9 @@ export interface UiState {
   /** Incident picked on the map (highlights its news card). UI-only. */
   focusedIncident: string | null;
   focusIncident(id: string | null): void;
+  /** War (event id) picked on the map or opened from its news card: the map shows its card. UI-only. */
+  focusedWar: string | null;
+  focusWar(id: string | null): void;
   /** `seq` of the newest catch-up summary the player closed (cards up to it stay hidden). */
   dismissedCatchUp: number;
   dismissCatchUp(seq: number): void;
@@ -146,6 +151,8 @@ export const uiStore = createStore<UiState>()((set) => ({
   setNewsOpen: (newsOpen) => set({ newsOpen }),
   focusedIncident: null,
   focusIncident: (focusedIncident) => set({ focusedIncident }),
+  focusedWar: null,
+  focusWar: (focusedWar) => set({ focusedWar }),
   dismissedDialogueSeq: 0,
   dialogueSessionSeq: null,
   startDialogueSession: (seq) =>
@@ -159,7 +166,7 @@ export const uiStore = createStore<UiState>()((set) => ({
   closeReplay: () => set({ replayBattleId: null }),
   recordsOpen: false,
   setRecordsOpen: (recordsOpen) => set({ recordsOpen }),
-  mapLayers: { territory: true, incidents: true },
+  mapLayers: { territory: true, incidents: true, warFront: true },
   setMapLayer: (layer, on) => set((s) => ({ mapLayers: { ...s.mapLayers, [layer]: on } })),
   continueAfterBattle: true,
   setContinueAfterBattle: (continueAfterBattle) => set({ continueAfterBattle }),

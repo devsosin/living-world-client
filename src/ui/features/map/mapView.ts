@@ -11,6 +11,7 @@ import {
   type LegendFaction,
   type TerritoryShade,
 } from '@/domain/territoryView';
+import { frontMarkers, warEventIds, type FrontMarker } from '@/domain/warFront';
 import type { Incident, WorldView } from '@/domain/world';
 
 /**
@@ -73,11 +74,18 @@ export interface MapLayerInput {
   world: WorldView | undefined;
   territory: boolean;
   incidents: boolean;
+  /** Border-war fronts (`world.wars[]`): the front line and skirmish markers. */
+  warFront: boolean;
   /** Other party members (not a layer switch: a party is always shown). */
   party?: PartyPin[];
 }
 
-export const NO_LAYERS: MapLayerInput = { world: undefined, territory: false, incidents: false };
+export const NO_LAYERS: MapLayerInput = {
+  world: undefined,
+  territory: false,
+  incidents: false,
+  warFront: false,
+};
 
 export interface MapView {
   terrain: Terrain | null;
@@ -93,6 +101,8 @@ export interface MapView {
   /** Whether any shaded region is contested (legend hatch entry). */
   hasContested: boolean;
   pins: IncidentPin[];
+  /** Border wars with a place on the map; empty when the layer is off. */
+  fronts: FrontMarker[];
   party: PartyPin[];
 }
 
@@ -169,12 +179,18 @@ export function buildMapView(
     };
   }
   const territories = layers.territory ? territoryShades(map, layers.world) : [];
-  const open: Incident[] = layers.incidents ? (layers.world?.events ?? []) : [];
+  const fronts = layers.warFront ? frontMarkers(map, layers.world) : [];
+  // A war's own marker is the front; its "!" pin would sit on the same spot.
+  const atFront = warEventIds(fronts);
+  const open: Incident[] = layers.incidents
+    ? (layers.world?.events ?? []).filter((e) => !atFront.has(e.id))
+    : [];
   return {
     territories,
     factions: legendFactions(territories),
     hasContested: territories.some((t) => t.contested),
     pins: incidentPins(map, open),
+    fronts,
     party: layers.party ?? [],
     terrain: map.terrain ?? null,
     trail,

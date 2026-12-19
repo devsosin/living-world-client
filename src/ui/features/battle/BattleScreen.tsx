@@ -26,6 +26,7 @@ import { SkillBar } from './SkillBar';
 import { useBattleControls } from './useBattleControls';
 import { BattleResult } from './BattleResult';
 import { GrowthSummary } from './GrowthSummary';
+import { SkirmishBanner } from './SkirmishBanner';
 import { useBattleGrowth } from './useBattleGrowth';
 import { buildBattleView, SIDE_LABEL, STATE_LABEL, unitLabels } from './fieldView';
 import { useBattleLog } from './useBattleLog';
@@ -163,6 +164,7 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
                 catalog={snapshot?.catalog}
                 onDismiss={clear}
               >
+                {start.setting?.front !== undefined && <SkirmishBanner type={end.result.type} />}
                 <GrowthSummary
                   rows={growth}
                   army={snapshot?.army.units ?? []}

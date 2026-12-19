@@ -100,12 +100,23 @@ export function regionCentre(rects: readonly MapRect[]): MapPoint | null {
   return { x: (x0 + x1) / 2, y: (y0 + y1) / 2 };
 }
 
-/** One pin per open (active or foretold) event, at its region's centre; several in one region fan out sideways. */
+/** One pin per open (active or foretold) event: at the server's `site.point` when it sent one, else at its region's centre (several in one region fan out sideways). */
 export function incidentPins(map: GameMap, incidents: readonly Incident[]): IncidentPin[] {
   const perRegion = new Map<string, number>();
   return incidents.flatMap<IncidentPin>((e) => {
     const region = map.regions.find((r) => r.id === e.region_id);
-    if (!region?.area || (e.state !== 'active' && e.state !== 'proposed')) return [];
+    if (e.state !== 'active' && e.state !== 'proposed') return [];
+    if (e.site)
+      return [
+        {
+          id: e.id,
+          title: e.title,
+          regionName: region?.name ?? e.region_id,
+          point: e.site.point,
+          active: isIncidentActive(e),
+        },
+      ];
+    if (!region?.area) return [];
     const centre = regionCentre(areaRects(region.area));
     if (!centre) return [];
     const n = perRegion.get(e.region_id) ?? 0;

@@ -4,6 +4,7 @@ import { useUiStore } from '@/ui/hooks/useUiStore';
 const LAYERS: { key: keyof MapLayers; label: string }[] = [
   { key: 'territory', label: '영토' },
   { key: 'incidents', label: '사건' },
+  { key: 'warFront', label: '전선' },
 ];
 
 /**

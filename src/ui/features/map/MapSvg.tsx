@@ -14,6 +14,7 @@ import { HintArrow } from './HintArrow';
 import type { ExplorationHint } from '@/domain/specialActions';
 import { PathLayer } from './PathLayer';
 import { IncidentPins } from './IncidentPins';
+import { FrontLayer } from './FrontLayer';
 import { PartyPins } from './PartyPins';
 import { CoverLayer } from './CoverLayer';
 import { AtlasSvgIcon } from '@/ui/common/AtlasSvgIcon';
@@ -31,6 +32,9 @@ interface Props {
   onPickPoint: (point: MapPoint) => void;
   /** A tap on an event pin (the map only forwards the id). */
   onSelectIncident: (id: string) => void;
+  /** The war whose card is open (its range ring shows), and a tap on a skirmish marker. */
+  selectedWar: string | null;
+  onSelectWar: (eventId: string) => void;
   /** Controls drawn over the map's top-left corner (layer switches, legend). */
   controls?: ReactNode;
   /** Map-level actions under the reset-view button (top-right), e.g. cancelling the move in progress. */
@@ -220,6 +224,8 @@ export function MapSvg({
   onSelectNode,
   onPickPoint,
   onSelectIncident,
+  selectedWar,
+  onSelectWar,
   controls,
   actions,
   popup,
@@ -331,6 +337,7 @@ export function MapSvg({
               );
             })}
           </g>
+          <FrontLayer fronts={view.fronts} selected={selectedWar} onSelect={onSelectWar} />
           <IncidentPins pins={view.pins} onSelect={onSelectIncident} />
           <PartyPins pins={view.party} />
           {view.player && (

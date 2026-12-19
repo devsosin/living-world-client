@@ -24,10 +24,7 @@
     "type": "at_node",
     "location": "gate"
   },
-  "skills": [
-    "taming",
-    "fireball"
-  ],
+  "skills": ["taming", "fireball"],
   "inventory": {
     "capacity": 24,
     "stacks": [
