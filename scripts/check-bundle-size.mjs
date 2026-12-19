@@ -8,7 +8,7 @@ import { gzipSync } from 'node:zlib';
 
 const DIST = 'dist';
 const KB = 1000;
-/** Budgets (kB). Measured 2026-12-19: entry 241 raw, first-load 505 raw / 157 gzip (was one 668 raw / 207 gzip chunk). Raise only with a reason. */
+/** Budgets (kB). Measured 2026-12-19: entry 253 raw, first-load 533 raw / 164 gzip (was one 668 raw / 207 gzip chunk; replay decoder lazy). Raise only with a reason. */
 const LIMITS = { entryRaw: 270, firstLoadRaw: 550, firstLoadGzip: 170 };
 
 const html = readFileSync(join(DIST, 'index.html'), 'utf8');

@@ -1,7 +1,6 @@
 import type { ApiPort, PlayerSessionPort } from '@/application/ports';
 import { ApiError } from '@/application/errors';
 import { newUuid } from './uuid';
-import { decodeBattleRecords, decodeReplayResponse } from './decodeReplay';
 import { decodeBlocked, decodeChatHistory, decodeChatSent, decodeReportId } from './decodeChat';
 import { decodeCodexIndex, decodeCodexTable } from './decodeCodex';
 import {
@@ -118,6 +117,8 @@ export function createHttpApi(worldId: string, session?: PlayerSessionPort): Api
       if (limit !== undefined) query.set('limit', String(limit));
       if (before !== undefined) query.set('before', String(before));
       const qs = query.size > 0 ? `?${query}` : '';
+      // Replay decoding (zstd + replay model) is only needed once the records sheet or player opens.
+      const { decodeBattleRecords } = await import('./decodeReplay');
       return decodeBattleRecords(
         await call(`/characters/${encodeURIComponent(String(characterId))}/battles${qs}`),
       );
@@ -136,6 +137,7 @@ export function createHttpApi(worldId: string, session?: PlayerSessionPort): Api
           ? ApiError.fromRejection(res.status, rejected)
           : new ApiError(res.status, res.statusText);
       }
+      const { decodeReplayResponse } = await import('./decodeReplay');
       return decodeReplayResponse(res.headers, new Uint8Array(await res.arrayBuffer()));
     },
     async submitBattleInput(battleId, input, idempotencyKey = newUuid()) {
