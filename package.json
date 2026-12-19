@@ -20,6 +20,7 @@
     "e2e": "playwright test",
     "bench:battle": "node scripts/bench/battle-bench.mjs",
     "assets:import": "node scripts/assets/import-assets.mjs",
+    "assets:import:pixel-art": "node scripts/assets/import-assets.mjs --from ../pixel_art && prettier --write public/assets/manifest.json",
     "assets:scenes": "node scripts/assets/import-scenes.mjs",
     "assets:palette": "node scripts/assets/make-palette.mjs",
     "e2e:real": "scripts/e2e-real.sh",

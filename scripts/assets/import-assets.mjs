@@ -29,6 +29,11 @@ const SPRITE_GROUPS = [
   'weapons',
   'mercenaries',
 ];
+/** Committed list {"group/id": path inside the pixel_art checkout}: the finished pixel_art files `--from` takes, one by one. */
+const DEFAULT_PIXEL_ART_SOURCES = join(
+  dirname(fileURLToPath(import.meta.url)),
+  'pixel-art-sources.json',
+);
 const FPS = { idle: 6, move: 8, attack: 10, hit: 8, death: 6, cast: 10 };
 const LOOP = new Set(['idle', 'move']);
 /** Foot-centre row of a frame by frame size (design/25: 32 px frames stand on y=28; the 64 px bosses on y=61). */
@@ -206,7 +211,7 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}, sceneDef
 }
 
 /**
- * Runs the import. opts: {docsDir, outDir, palette?, skillIcons?, dryRun?, log?, allowBox?, only?}
+ * Runs the import. opts: {docsDir, from?, fromList?, outDir, palette?, skillIcons?, dryRun?, log?, allowBox?, only?}
  * Outputs that only a box average could produce (no pixel grid found) are skipped with a warning unless `allowBox`.
  * `only` ('group/id' list) limits the run; a selected icon re-packs its whole group so the atlas stays complete.
  * Icon groups become one atlas PNG each; everything else stays a single file.
@@ -226,6 +231,12 @@ export function runImport(opts) {
   const tablePath = opts.skillIcons ?? DEFAULT_SKILL_ICONS;
   const table = existsSync(tablePath) ? JSON.parse(readFileSync(tablePath, 'utf8')) : {};
   const created = [];
+  // pixel_art as a second source of originals: only the files the list names (never "whatever is newest").
+  const fromDir = opts.from ? resolve(opts.from) : null;
+  const fromList = fromDir
+    ? JSON.parse(readFileSync(opts.fromList ?? DEFAULT_PIXEL_ART_SOURCES, 'utf8'))
+    : {};
+  const fromUsed = {};
   // Default: the project palette under outDir (design/25); `noPalette` skips it, `palette` overrides the path.
   const palettePath =
     opts.palette ?? (opts.noPalette ? null : join(outDir, 'palette/living-world-32.gpl'));
@@ -289,6 +300,14 @@ export function runImport(opts) {
     if (alias && !existsSync(srcPath) && existsSync(join(srcDir, `${alias}.png`))) {
       srcPath = join(srcDir, `${alias}.png`);
       log(`warn  ${label}: using ${alias}.png (rename the original to ${a.id}.png)`);
+    }
+    const listed = fromDir ? fromList[label] : undefined;
+    if (listed) {
+      const p = join(fromDir, listed);
+      if (!existsSync(p))
+        throw new Error(`--from: ${label} is listed as ${listed} but ${p} does not exist`);
+      srcPath = p;
+      fromUsed[label] = listed;
     }
     a.outPath = atlased ? null : a.save;
     if (only && !only.has(label) && !(atlased && onlyGroups.has(a.group))) continue;
@@ -424,6 +443,9 @@ export function runImport(opts) {
     mkdirSync(outDir, { recursive: true });
     writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   }
+  for (const [k, v] of Object.entries(fromUsed)) log(`source ${k} <- pixel_art/${v}`);
+  for (const k of Object.keys(fromList))
+    if (!byKey.has(k)) throw new Error(`--from list: unknown asset ${k}`);
   log(
     `done: ${counts.written} written, ${counts.unchanged} unchanged, ${counts.skipped} skipped (no original), ${counts.skippedBox} skipped (box only), ${counts.errors} errors`,
   );
@@ -435,6 +457,8 @@ function parseArgs(args) {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--docs') o.docsDir = args[++i];
+    else if (a === '--from') o.from = args[++i];
+    else if (a === '--from-list') o.fromList = args[++i];
     else if (a === '--out') o.outDir = args[++i];
     else if (a === '--palette') o.palette = args[++i];
     else if (a === '--no-palette') o.noPalette = true;
@@ -457,8 +481,10 @@ function parseArgs(args) {
   return o;
 }
 
-const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--palette <file.gpl>] [--no-palette] [--skill-icons <file.json>] [--only <group/id,...>] [--skip <group/id,...>] [--allow-box] [--dry-run]
+const USAGE = `Usage: pnpm assets:import [--docs <dir>] [--out <dir>] [--from <pixel_art dir>] [--from-list <file.json>] [--palette <file.gpl>] [--no-palette] [--skill-icons <file.json>] [--only <group/id,...>] [--skip <group/id,...>] [--allow-box] [--dry-run]
   --docs     docs repository (default: $LW_DOCS_DIR or ../docs)
+  --from     pixel_art checkout: assets listed in --from-list come from its finished drafts instead of docs originals (default list: scripts/assets/pixel-art-sources.json)
+  --from-list  {"group/id": path inside the pixel_art checkout}, explicit per asset
   --out      output folder (default: public/assets)
   --palette  GIMP palette to map colours to (no dithering); default: <out>/palette/living-world-32.gpl
   --no-palette  leave colours as they are

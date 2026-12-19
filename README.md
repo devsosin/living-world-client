@@ -83,6 +83,7 @@ tests/e2e/           # Playwright
 - **스킬**: 원본은 스킬 id 로 저장합니다(`src/skills/fireball.png`). 프레임 이름은 id 가 아니라 12자리 해시입니다(해시 순, `skill_generic` 만 고정 이름·마지막). id → 해시 표는 커밋된 `scripts/assets/skill-icons.json`(서버 카탈로그가 이 표를 채택할 것)이고 `--skill-icons <file.json>` 로 바꿀 수 있습니다. 표에 없는 스킬은 `sha256("living-world/skill-icon/<id>")` 앞 12자리를 쓰고 출력합니다(항상 같은 값). 산출물에는 스킬 id 가 없습니다. 임시: 소유자의 `guard` 원본이 `shield.png` 로 저장돼 있으면 경고와 함께 `guard` 로 읽습니다.
 - **렌더러**: `ui/common/AtlasIcon` 이 `frames` 좌표를 CSS `background-position`(정수 배율, `image-rendering: pixelated`)으로 자릅니다. 프레임이 없으면 기존 글자·SVG 폴백(아이템은 분류별 대체 프레임 → 글자). 매니페스트는 시작 때 한 번 읽습니다(`/assets/manifest.json`, 없으면 폴백).
 - **소유자가 하는 일**(자동화 안 함): 시도 중 고르기, 마젠타가 아닌 배경 제거, 시트 프레임 정렬·기준점, 외곽선 픽셀 손질, 눈으로 확인.
+- **pixel_art 완성본(두 번째 원본 출처)**: `pnpm assets:import:pixel-art` = `import-assets.mjs --from ../pixel_art` + `manifest.json` prettier(커밋된 형식은 prettier 출력이고 가져오기는 평범한 JSON 으로 씀). `--from <pixel_art 폴더>` 는 `scripts/assets/pixel-art-sources.json`(`"그룹/id": "pixel_art 안 경로"`, 자산마다 명시, "가장 새 것" 탐색 없음)에 적힌 자산만 docs 원본 대신 그 파일에서 읽고 나머지는 그대로 docs 원본을 씁니다(`--from-list` 로 목록 교체). 어느 파일에서 왔는지 `source 그룹/id <- pixel_art/경로` 로 출력합니다. 목록의 파일이 없거나 `assets.json` 에 없는 id 면 오류. 새 pixel_art 묶음을 들이는 절차: pixel_art `main` 을 pull → `docs/asset-list.md` 에서 승인된 초안 경로를 확인 → 목록에 줄 추가(같은 id 는 한 줄, 고친 판은 새 경로로 교체) → `pnpm assets:import:pixel-art` → 변경된 생성물만 커밋. 목록에 없는 초안(예: 아직 승인 전 batch4)은 들어오지 않습니다.
 - **원본 `design/assets/src/` 는 소유자 컴퓨터 로컬 파일**(git 에 올리지 않음)이라 백업되지 않습니다. 소유자가 따로 백업하세요. 생성물(`public/assets/**`)은 손으로 고치지 않습니다.
 
 ## 실서버 e2e
