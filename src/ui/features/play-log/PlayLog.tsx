@@ -15,7 +15,7 @@ import { AiDegradedNote } from './AiDegradedNote';
 import { LogEntry } from './LogEntry';
 import { SpecialEventBanner } from './SpecialEventBanner';
 import { useSpecialEvents } from './useSpecialEvents';
-import { useStickToBottom } from './useStickToBottom';
+import { useStickToBottom } from '@/ui/hooks/useStickToBottom';
 
 /** Scene log of server-confirmed events. Text is the server template; nothing is added locally. */
 export function PlayLog({ className }: { className?: string }) {

@@ -5,7 +5,16 @@ import type {
   ReviewItem,
   ReviewStatus,
 } from '@/domain/adminReview';
-import type { AbuseReports, AdminWorldState, AuditPage } from '@/domain/admin';
+import type { AdminWorldState, AuditPage } from '@/domain/admin';
+import type {
+  ChatChannel,
+  ChatHistory,
+  ChatMessage,
+  ChatMute,
+  ChatMuteDraft,
+  ChatReport,
+  WritableChannel,
+} from '@/domain/chat';
 import type { AiProposals, AiStatus, AiUsageSummary } from '@/domain/ai';
 import type { AssetManifest } from '@/domain/assets';
 import type {
@@ -78,6 +87,20 @@ export interface ApiPort {
     input: BattleInputDraft,
     idempotencyKey?: string,
   ): Promise<BattleInputAccepted>;
+  /**
+   * Chat (design/12). `sendChat` answers with the server's line: the sender does not get their own
+   * line over the socket, and nothing is drawn before this answer. Failures: `CHAT_MUTED` (403),
+   * `CHAT_RATE_LIMITED` (429), `CHAT_INVALID` (422).
+   */
+  sendChat(channel: WritableChannel, text: string): Promise<ChatMessage>;
+  /** Recent lines of one channel, oldest first, without lines from players the caller blocked. */
+  getChat(channel: ChatChannel, limit?: number): Promise<ChatHistory>;
+  /** Character ids the caller blocks. Block/unblock answer with the new list (idempotent). */
+  getBlocked(): Promise<number[]>;
+  blockCharacter(characterId: number): Promise<number[]>;
+  unblockCharacter(characterId: number): Promise<number[]>;
+  /** Report = record only (D-193 A): nobody is muted by it. Returns the report number. */
+  reportChat(channel: ChatChannel, messageId: number, reason: string): Promise<number>;
 }
 
 /** Static art manifest (`/assets/manifest.json`). Not game state; `null` = no assets yet, draw fallbacks. */
@@ -93,6 +116,8 @@ export interface RealtimeHandlers {
   onBattle?(message: BattleMessage): void;
   /** `nearby_updated` (no seq; never moves the resume point). Ignored when omitted. */
   onNearby?(nearby: Nearby): void;
+  /** `chat_message` (no seq, not replayed: missed lines come from `getChat`). Ignored when omitted. */
+  onChat?(message: ChatMessage): void;
 }
 
 /** Subscription to server-confirmed events with resume-from-seq / snapshot resync. */
@@ -132,7 +157,14 @@ export interface AdminPort {
   /** Cancels a not-yet-confirmed scheduled event or AI proposal; confirmed results stay. */
   cancelEvent(eventId: number): Promise<void>;
   getAuditLog(params?: { limit?: number; beforeId?: number }): Promise<AuditPage>;
-  getReports(): Promise<AbuseReports>;
+  /** Player reports of chat lines, newest first (`GET /admin/chat/reports`). */
+  getChatReports(limit?: number): Promise<ChatReport[]>;
+  /** Mutes and suspensions on record (also the ones whose period ran out: `active: false`). */
+  getChatMutes(): Promise<ChatMute[]>;
+  /** Sets or replaces a mute/suspension; `ApiError` 404 = no such character. */
+  setChatMute(characterId: number, draft: ChatMuteDraft): Promise<ChatMute>;
+  /** Lifts it; 404 = none was set. */
+  liftChatMute(characterId: number): Promise<void>;
   /** `GET /api/ai/usage`: this month unless `month` (`YYYY-MM`) is given. */
   getAiUsage(month?: string): Promise<AiUsageSummary>;
   /** `GET /api/ai/proposals`: the latest proposal decisions, oldest first. */

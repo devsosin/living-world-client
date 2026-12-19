@@ -4,8 +4,12 @@ import type { WorldEvent } from '@/domain/events';
 import { replaceNearby } from '@/domain/nearby';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import type { ConnectionStatus } from '@/domain/types';
+import { chatStore as defaultChatStore, type ChatState } from '@/state/chatStore';
+import { appendChat } from '@/domain/chatView';
+import type { ChatMessage } from '@/domain/chat';
 import { battleStore as defaultBattleStore, type BattleState } from '@/state/battleStore';
 import type { StoreApi } from 'zustand/vanilla';
+import { ALL_CHAT, chatKey } from './useChat';
 import { SNAPSHOT_KEY } from './useSnapshot';
 
 interface Deps {
@@ -14,6 +18,7 @@ interface Deps {
   sink: (event: WorldEvent) => void;
   setConnection: (status: ConnectionStatus) => void;
   battleStore?: Pick<StoreApi<BattleState>, 'getState'>;
+  chatStore?: Pick<StoreApi<ChatState>, 'getState'>;
   /** Quiet time before a burst of events becomes one snapshot refetch. */
   refetchDelayMs?: number;
 }
@@ -31,6 +36,7 @@ export function createRealtimeHandlers({
   sink,
   setConnection,
   battleStore = defaultBattleStore,
+  chatStore = defaultChatStore,
   refetchDelayMs = SNAPSHOT_REFETCH_DELAY_MS,
 }: Deps): RealtimeHandlers {
   let wasDown = false;
@@ -56,7 +62,11 @@ export function createRealtimeHandlers({
     },
     onStatus(status) {
       // `nearby_updated` is not replayed: after a drop the snapshot is the way back to the truth.
-      if (status === 'open' && wasDown) refetchSnapshot();
+      // Chat lines are not replayed either: the lists on screen are fetched again.
+      if (status === 'open' && wasDown) {
+        refetchSnapshot();
+        void queryClient.invalidateQueries({ queryKey: ALL_CHAT });
+      }
       wasDown = status === 'reconnecting';
       setConnection(status);
     },
@@ -66,5 +76,13 @@ export function createRealtimeHandlers({
       );
     },
     onBattle: (message) => battleStore.getState().receive(message),
+    onChat(message) {
+      // Only a list already on screen is extended (a channel never opened is fetched whole when it is);
+      // `appendChat` hands back the same array for a duplicate, so nothing re-renders then.
+      queryClient.setQueryData<readonly ChatMessage[]>(chatKey(message.channel), (list) =>
+        list ? appendChat(list, message) : list,
+      );
+      chatStore.getState().noteArrival(message.channel);
+    },
   };
 }

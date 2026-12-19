@@ -36,17 +36,3 @@ export interface AuditPage {
   /** `null` when there is nothing older. */
   next_before_id: number | null;
 }
-
-/** One player report (what an operator may do with it is open question D-193; list only for now). */
-export interface AbuseReport {
-  id: number;
-  at: string;
-  reporter: string;
-  target: string;
-  reason: string;
-}
-
-/** `GET /api/admin/reports`. */
-export interface AbuseReports {
-  reports: AbuseReport[];
-}

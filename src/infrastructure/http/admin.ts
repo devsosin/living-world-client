@@ -8,7 +8,11 @@ import {
   decodeReviewItem,
   decodeReviewList,
 } from './decodeAdminReview';
-import { decodeAdminWorld, decodeAiUsage, decodeAuditPage, decodeReports } from './decodeAdmin';
+import { decodeAdminWorld, decodeAiUsage, decodeAuditPage } from './decodeAdmin';
+import { decodeChatMute, decodeChatMutes, decodeChatReports } from './decodeChat';
+
+const muteUrl = (characterId: number) =>
+  `/admin/chat/mutes/${encodeURIComponent(String(characterId))}`;
 
 /** `ApiPort`'s sibling for operations: same `/api` prefix, every call carries the session token as a Bearer header. */
 export function createHttpAdmin(session: AdminSessionPort): AdminPort {
@@ -20,7 +24,7 @@ export function createHttpAdmin(session: AdminSessionPort): AdminPort {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
     });
   };
-  const send = (method: 'POST' | 'PUT', path: string, body?: unknown) =>
+  const send = (method: 'POST' | 'PUT' | 'DELETE', path: string, body?: unknown) =>
     call(path, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
   const post = (path: string) => send('POST', path);
   return {
@@ -46,8 +50,18 @@ export function createHttpAdmin(session: AdminSessionPort): AdminPort {
       const qs = query.size > 0 ? `?${query}` : '';
       return decodeAuditPage(await call(`/admin/audit${qs}`));
     },
-    async getReports() {
-      return decodeReports(await call('/admin/reports'));
+    async getChatReports(limit) {
+      const qs = limit === undefined ? '' : `?${new URLSearchParams({ limit: String(limit) })}`;
+      return decodeChatReports(await call(`/admin/chat/reports${qs}`));
+    },
+    async getChatMutes() {
+      return decodeChatMutes(await call('/admin/chat/mutes'));
+    },
+    async setChatMute(characterId, draft) {
+      return decodeChatMute(await send('PUT', muteUrl(characterId), draft));
+    },
+    async liftChatMute(characterId) {
+      await send('DELETE', muteUrl(characterId));
     },
     async getAiUsage(month) {
       const qs = month ? `?${new URLSearchParams({ month })}` : '';

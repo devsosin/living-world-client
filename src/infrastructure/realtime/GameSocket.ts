@@ -155,6 +155,10 @@ export class GameSocket implements RealtimePort {
         // Outside the seq line on purpose: no gap check, no hold during a resync, no lastSeq change.
         this.handlers.onNearby?.(msg.nearby);
         break;
+      case 'chat':
+        // Like nearby: outside the seq line, never held, never moves the resume point.
+        this.handlers.onChat?.(msg.message);
+        break;
       case 'snapshot':
         this.applySnapshot(msg.snapshot);
         break;
