@@ -1,6 +1,7 @@
 import type { PartyInvite } from '@/domain/party';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { Countdown } from './Countdown';
+import { NoticeStrip } from '@/ui/common/NoticeStrip';
 
 const btn =
   'min-h-11 rounded border px-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50';
@@ -13,7 +14,7 @@ export function InviteRow({ invite, canAccept }: { invite: PartyInvite; canAccep
   const { submit, pending, rejection } = useGuardedSubmit();
   const id = String(invite.invite_id);
   return (
-    <li className="flex flex-col gap-1 border-b border-amber-300/40 bg-amber-950/30 px-3 py-1 text-sm">
+    <NoticeStrip tone="amber" as="li" column>
       <div className="flex items-center gap-2">
         <span className="min-w-0 flex-1">
           <span className="font-semibold text-amber-200">{invite.from_name}</span>
@@ -42,6 +43,6 @@ export function InviteRow({ invite, canAccept }: { invite: PartyInvite; canAccep
           {rejection}
         </p>
       )}
-    </li>
+    </NoticeStrip>
   );
 }

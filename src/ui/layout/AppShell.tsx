@@ -18,6 +18,7 @@ import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
 import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { ClassOfferNotice } from '@/ui/features/character/ClassOfferNotice';
 import { GrowthNotice } from '@/ui/features/character/stats/GrowthNotice';
+import { GuideCard } from '@/ui/features/game-screen/GuideCard';
 import { StatPointsNotice } from '@/ui/features/character/stats/StatPointsNotice';
 import { BattleRecordsSheet } from '@/ui/features/replay/BattleRecordsSheet';
 import { ReplayScreen } from '@/ui/features/replay/ReplayScreen';
@@ -104,6 +105,7 @@ export function AppShell() {
                     <ClassOfferNotice />
                     <StatPointsNotice />
                     <GrowthNotice />
+                    <GuideCard />
                     <TravelScene />
                     <PlaceCard />
                     <PlayLog className="flex-1" />

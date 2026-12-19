@@ -3,6 +3,7 @@ import { pointsJumpText } from '@/domain/statView';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import { NoticeStrip } from '@/ui/common/NoticeStrip';
 
 /**
  * 스탯 포인트 알림 (design/33): stays while the snapshot shows unspent points, so a level jump
@@ -19,10 +20,7 @@ export function StatPointsNotice({ className }: { className?: string }) {
   const gained = [...log].reverse().find((e) => e.kind === 'stat_points_gained');
   const jump = gained?.kind === 'stat_points_gained' ? pointsJumpText(gained.payload.points) : null;
   return (
-    <div
-      role="status"
-      className={`flex shrink-0 items-center gap-2 border-b border-amber-300/40 bg-amber-950/30 px-3 py-1 text-sm ${className ?? ''}`}
-    >
+    <NoticeStrip tone="amber" role="status" className={className}>
       <span className="min-w-0 flex-1">
         <span className="font-semibold text-amber-200">스탯 포인트 {formatCount(unspent)}개</span>
         {jump && <span className="text-neutral-300"> · {jump}</span>}
@@ -37,6 +35,6 @@ export function StatPointsNotice({ className }: { className?: string }) {
       >
         능력 화면
       </button>
-    </div>
+    </NoticeStrip>
   );
 }
