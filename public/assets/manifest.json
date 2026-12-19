@@ -457,6 +457,106 @@
             "loop": true
           }
         }
+      },
+      "warrior_back": {
+        "src": "sprites/characters_back/warrior_back.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          }
+        }
+      },
+      "mage_back": {
+        "src": "sprites/characters_back/mage_back.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          }
+        }
+      },
+      "scout_back": {
+        "src": "sprites/characters_back/scout_back.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          }
+        }
+      },
+      "ranger_back": {
+        "src": "sprites/characters_back/ranger_back.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          }
+        }
+      },
+      "merchant_back": {
+        "src": "sprites/characters_back/merchant_back.png",
+        "frame": [32, 32],
+        "anchor": [16, 28],
+        "facing": "right",
+        "animations": {
+          "idle": {
+            "row": 0,
+            "frames": 4,
+            "fps": 6,
+            "loop": true
+          },
+          "move": {
+            "row": 1,
+            "frames": 4,
+            "fps": 8,
+            "loop": true
+          }
+        }
       }
     },
     "weapons": {
@@ -768,6 +868,61 @@
     }
   },
   "icons": {
+    "items": {
+      "atlas": "icons/items.png",
+      "atlas_size": [512, 96],
+      "frame": [32, 32],
+      "frames": {
+        "apprentice_staff": [0, 0],
+        "bloodfang_dagger": [32, 0],
+        "boar_tusk": [64, 0],
+        "bone": [96, 0],
+        "bone_charm": [128, 0],
+        "chain_mail": [160, 0],
+        "chieftain_greatsword": [192, 0],
+        "dagger": [224, 0],
+        "focus_ring": [256, 0],
+        "food_pack": [288, 0],
+        "healing_herb": [320, 0],
+        "health_potion": [352, 0],
+        "hunting_bow": [384, 0],
+        "iron_ore": [416, 0],
+        "iron_sword": [448, 0],
+        "item_generic_accessory": [480, 0],
+        "item_generic_armor": [0, 32],
+        "item_generic_consumable": [32, 32],
+        "item_generic_material": [64, 32],
+        "item_generic_weapon": [96, 32],
+        "leather_armor": [128, 32],
+        "longbow": [160, 32],
+        "mage_robe": [192, 32],
+        "mana_potion": [224, 32],
+        "oak_staff": [256, 32],
+        "orc_fang": [288, 32],
+        "power_band": [320, 32],
+        "scout_cloak": [352, 32],
+        "spider_silk": [384, 32],
+        "steel_dagger": [416, 32],
+        "watcher_bow": [448, 32],
+        "wind_pendant": [480, 32],
+        "witch_staff": [0, 64],
+        "wolf_pelt": [32, 64],
+        "worn_sword": [64, 64]
+      }
+    },
+    "jobs": {
+      "atlas": "icons/jobs.png",
+      "atlas_size": [512, 32],
+      "frame": [32, 32],
+      "frames": {
+        "adventurer": [0, 0],
+        "mage": [32, 0],
+        "merchant": [64, 0],
+        "ranger": [96, 0],
+        "scout": [128, 0],
+        "warrior": [160, 0]
+      }
+    },
     "map": {
       "atlas": "icons/map.png",
       "atlas_size": [384, 24],
@@ -830,69 +985,26 @@
     },
     "ui": {
       "atlas": "icons/ui.png",
-      "atlas_size": [512, 32],
+      "atlas_size": [512, 64],
       "frame": [32, 32],
       "frames": {
-        "icon_food": [0, 0],
-        "icon_gold": [32, 0],
-        "slot_accessory": [64, 0],
-        "slot_armor": [96, 0],
-        "slot_weapon": [128, 0]
-      }
-    },
-    "items": {
-      "atlas": "icons/items.png",
-      "atlas_size": [512, 96],
-      "frame": [32, 32],
-      "frames": {
-        "apprentice_staff": [0, 0],
-        "bloodfang_dagger": [32, 0],
-        "boar_tusk": [64, 0],
-        "bone": [96, 0],
-        "bone_charm": [128, 0],
-        "chain_mail": [160, 0],
-        "chieftain_greatsword": [192, 0],
-        "dagger": [224, 0],
-        "focus_ring": [256, 0],
-        "food_pack": [288, 0],
-        "healing_herb": [320, 0],
-        "health_potion": [352, 0],
-        "hunting_bow": [384, 0],
-        "iron_ore": [416, 0],
-        "iron_sword": [448, 0],
-        "item_generic_accessory": [480, 0],
-        "item_generic_armor": [0, 32],
-        "item_generic_consumable": [32, 32],
-        "item_generic_material": [64, 32],
-        "item_generic_weapon": [96, 32],
-        "leather_armor": [128, 32],
-        "longbow": [160, 32],
-        "mage_robe": [192, 32],
-        "mana_potion": [224, 32],
-        "oak_staff": [256, 32],
-        "orc_fang": [288, 32],
-        "power_band": [320, 32],
-        "scout_cloak": [352, 32],
-        "spider_silk": [384, 32],
-        "steel_dagger": [416, 32],
-        "watcher_bow": [448, 32],
-        "wind_pendant": [480, 32],
-        "witch_staff": [0, 64],
-        "wolf_pelt": [32, 64],
-        "worn_sword": [64, 64]
-      }
-    },
-    "jobs": {
-      "atlas": "icons/jobs.png",
-      "atlas_size": [512, 32],
-      "frame": [32, 32],
-      "frames": {
-        "adventurer": [0, 0],
-        "mage": [32, 0],
-        "merchant": [64, 0],
-        "ranger": [96, 0],
-        "scout": [128, 0],
-        "warrior": [160, 0]
+        "icon_block": [0, 0],
+        "icon_chat_party": [32, 0],
+        "icon_chat_region": [64, 0],
+        "icon_chat_system": [96, 0],
+        "icon_chat_world": [128, 0],
+        "icon_food": [160, 0],
+        "icon_gold": [192, 0],
+        "icon_invite": [224, 0],
+        "icon_mute": [256, 0],
+        "icon_offline": [288, 0],
+        "icon_party": [320, 0],
+        "icon_party_leader": [352, 0],
+        "icon_ready": [384, 0],
+        "icon_report": [416, 0],
+        "slot_accessory": [448, 0],
+        "slot_armor": [480, 0],
+        "slot_weapon": [0, 32]
       }
     }
   },

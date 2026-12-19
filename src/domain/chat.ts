@@ -18,6 +18,14 @@ export const CHANNEL_LABEL: Record<ChatChannel, string> = {
   system: '안내',
 };
 
+/** `ui` atlas icon in front of each channel's name (the name stays as text). */
+export const CHANNEL_ICON: Record<ChatChannel, string> = {
+  world_news: 'icon_chat_world',
+  region: 'icon_chat_region',
+  party: 'icon_chat_party',
+  system: 'icon_chat_system',
+};
+
 export const isWritable = (channel: ChatChannel): channel is WritableChannel =>
   (WRITABLE_CHANNELS as readonly string[]).includes(channel);
 

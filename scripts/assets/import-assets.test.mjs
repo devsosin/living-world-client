@@ -409,6 +409,26 @@ describe('runImport', () => {
       outText('icons/ui.png').equals(first[0]) && outText('manifest.json').equals(first[1]),
     ).toBe(true);
   });
+  it('--from takes only the listed pixel_art files, over the docs original, and logs the source', () => {
+    put('ui', 'icon_gold.png', solid(8, 8, [1, 2, 3, 255]));
+    put('ui', 'icon_food.png', solid(8, 8, [4, 5, 6, 255]));
+    mkdirSync(join(root, 'pa/drafts/x'), { recursive: true });
+    writeFileSync(join(root, 'pa/drafts/x/icon_gold.png'), encodePng(solid(8, 8, [9, 9, 9, 255])));
+    writeFileSync(join(root, 'pa/drafts/x/icon_food.png'), encodePng(solid(8, 8, [7, 7, 7, 255])));
+    writeFileSync(
+      join(root, 'list.json'),
+      JSON.stringify({ 'ui/icon_gold': 'drafts/x/icon_gold.png' }),
+    );
+    runImport(opts({ from: join(root, 'pa'), fromList: join(root, 'list.json') }));
+    const atlas = decodePng(outText('icons/ui.png'));
+    expect(Array.from(atlas.data.subarray(0, 4))).toEqual([4, 5, 6, 255]); // icon_food: docs (not listed)
+    expect(Array.from(atlas.data.subarray(8 * 4, 8 * 4 + 4))).toEqual([9, 9, 9, 255]); // icon_gold: pixel_art
+    expect(log).toContain('source ui/icon_gold <- pixel_art/drafts/x/icon_gold.png');
+    writeFileSync(join(root, 'list.json'), JSON.stringify({ 'ui/icon_gold': 'drafts/none.png' }));
+    expect(() =>
+      runImport(opts({ from: join(root, 'pa'), fromList: join(root, 'list.json') })),
+    ).toThrow(/does not exist/);
+  });
   it('maps to the project palette in <out>/palette by default; --no-palette and --skip', () => {
     mkdirSync(join(root, 'out/palette'), { recursive: true });
     writeFileSync(

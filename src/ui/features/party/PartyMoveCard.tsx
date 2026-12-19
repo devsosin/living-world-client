@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Party } from '@/domain/party';
 import { moveSummary, type ReadyState } from '@/domain/partyView';
+import { AtlasIcon } from '@/ui/common/AtlasIcon';
 import { ConfirmToggle } from '@/ui/common/ConfirmToggle';
 import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
@@ -10,6 +11,11 @@ const READY_TEXT: Record<ReadyState, string> = {
   ready: '준비',
   waiting: '대기 중',
   offline: '오프라인',
+};
+/** `ui` atlas icon of a ready state; waiting has none (text only). */
+const READY_ICON: Partial<Record<ReadyState, string>> = {
+  ready: 'icon_ready',
+  offline: 'icon_offline',
 };
 const READY_TONE: Record<ReadyState, string> = {
   ready: 'border-emerald-400/60 text-emerald-300',
@@ -67,6 +73,13 @@ export function PartyMoveCard({
                 key={r.name}
                 className={`rounded border px-2 py-0.5 text-xs ${READY_TONE[r.state]}`}
               >
+                <AtlasIcon
+                  group="ui"
+                  name={READY_ICON[r.state]}
+                  scale={0.5}
+                  fallback={null}
+                  className="mr-1"
+                />
                 {r.name} {READY_TEXT[r.state]}
               </li>
             ))}

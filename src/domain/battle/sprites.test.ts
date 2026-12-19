@@ -2,6 +2,7 @@ import type { AssetManifest, SpriteSheet } from '../assets';
 import { parseManifest } from '../assets';
 import {
   animationFrame,
+  findBackSheet,
   findUnitSheet,
   findWeaponSheet,
   fxFrame,
@@ -61,6 +62,21 @@ describe('findUnitSheet job bodies', () => {
   it('picks a mercenary sheet by unit id, none when the sheet is missing', () => {
     expect(findUnitSheet(m, { mercenary: true, job: 'raider' }, false)).toBe(merc);
     expect(findUnitSheet(m, { mercenary: true, job: 'skirmisher' }, false)).toBeNull();
+  });
+});
+
+describe('findBackSheet', () => {
+  const adv: SpriteSheet = { ...sheet, src: 'sprites/characters_back/adventurer_back.png' };
+  const mage: SpriteSheet = { ...sheet, src: 'sprites/characters_back/mage_back.png' };
+  const m: AssetManifest = {
+    ...manifest,
+    sprites: { ...manifest.sprites, characters_back: { adventurer_back: adv, mage_back: mage } },
+  };
+  it('picks the back sheet of the job, else the adventurer, else null', () => {
+    expect(findBackSheet(m, 'mage')).toBe(mage);
+    expect(findBackSheet(m, 'sentinel')).toBe(adv);
+    expect(findBackSheet(m, undefined)).toBe(adv);
+    expect(findBackSheet(manifest, 'mage')).toBeNull();
   });
 });
 

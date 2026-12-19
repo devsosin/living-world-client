@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { PARTY_MAX_MEMBERS, type Party } from '@/domain/party';
 import { hasRoom, inviteName, memberRows, receivedInvites } from '@/domain/partyView';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import { AtlasIcon } from '@/ui/common/AtlasIcon';
 import { Meter } from '@/ui/common/Meter';
 import { Sheet } from '@/ui/common/Sheet';
 import { ConfirmToggle } from '@/ui/common/ConfirmToggle';
@@ -148,16 +149,31 @@ function Members({
             <div className="flex flex-wrap items-center gap-x-2 text-sm">
               <span className="font-semibold">{member.name}</span>
               {isLeader && (
-                <span className="rounded bg-amber-300/20 px-1 text-xs text-amber-200">파티장</span>
+                <span className="rounded bg-amber-300/20 px-1 text-xs text-amber-200">
+                  <AtlasIcon
+                    group="ui"
+                    name="icon_party_leader"
+                    scale={0.5}
+                    fallback={null}
+                    className="mr-0.5"
+                  />
+                  파티장
+                </span>
               )}
               {isMe && <span className="text-xs text-neutral-400">나</span>}
               <span
                 className={`ml-auto flex items-center gap-1 text-xs ${member.online ? 'text-emerald-300' : 'text-neutral-400'}`}
               >
-                <span
-                  aria-hidden
-                  className={`size-2 rounded-full ${member.online ? 'bg-emerald-400' : 'bg-neutral-500'}`}
-                />
+                {member.online ? (
+                  <span aria-hidden className="size-2 rounded-full bg-emerald-400" />
+                ) : (
+                  <AtlasIcon
+                    group="ui"
+                    name="icon_offline"
+                    scale={0.5}
+                    fallback={<span aria-hidden className="size-2 rounded-full bg-neutral-500" />}
+                  />
+                )}
                 {presence}
               </span>
             </div>
@@ -243,6 +259,7 @@ function InviteForm({ full, pending, send }: { full: boolean; pending: boolean; 
           className="min-h-11 min-w-0 flex-1 rounded border border-neutral-500 bg-neutral-950 px-2 text-sm disabled:opacity-50"
         />
         <button type="submit" disabled={pending || !trimmed || full} className={`${btn} shrink-0`}>
+          <AtlasIcon group="ui" name="icon_invite" scale={0.5} fallback={null} className="mr-1" />
           초대
         </button>
       </div>
