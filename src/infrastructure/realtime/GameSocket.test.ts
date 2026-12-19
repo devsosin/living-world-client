@@ -51,12 +51,14 @@ function setup(fetchSnapshot: () => Promise<WorldSnapshot> = () => Promise.resol
   const events: WorldEvent[] = [];
   const snapshots: WorldSnapshot[] = [];
   const battle: unknown[] = [];
+  const chats: unknown[] = [];
   const statuses: ConnectionStatus[] = [];
   const handlers: RealtimeHandlers = {
     onEvent: (e) => events.push(e),
     onSnapshot: (s) => snapshots.push(s),
     onStatus: (s) => statuses.push(s),
     onBattle: (m) => battle.push(m),
+    onChat: (m) => chats.push(m),
   };
   const socket = new GameSocket({
     url: 'ws://x/ws',
@@ -68,7 +70,7 @@ function setup(fetchSnapshot: () => Promise<WorldSnapshot> = () => Promise.resol
       return s;
     },
   });
-  return { socket, sockets, events, snapshots, battle, statuses };
+  return { socket, sockets, events, snapshots, battle, chats, statuses };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -306,5 +308,26 @@ describe('GameSocket nearby_updated', () => {
     expect(got).toHaveLength(1);
     release(snap(5));
     await vi.advanceTimersByTimeAsync(0);
+  });
+});
+
+describe('GameSocket chat_message', () => {
+  it('goes to onChat outside the seq line (no gap check, resume point unchanged)', () => {
+    const t = setup();
+    t.socket.connect();
+    t.sockets[0]!.open();
+    t.sockets[0]!.push(ev(1));
+    const message = {
+      id: 5,
+      channel: 'region',
+      sender: { character_id: 11, name: '미라' },
+      text: '안녕',
+      sent_at_ms: 1,
+    };
+    t.sockets[0]!.push({ kind: 'chat_message', payload: message });
+    t.sockets[0]!.push(ev(2));
+    expect(t.chats).toEqual([message]);
+    expect(t.events.map((e) => e.seq)).toEqual([1, 2]);
+    expect(t.socket.resumeFrom).toBe(2);
   });
 });

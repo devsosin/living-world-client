@@ -1,11 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { isAdminPath } from '@/domain/admin';
 import { createHttpAdmin } from '@/infrastructure/http/admin';
 import { createAdminSession } from '@/infrastructure/http/adminSession';
 import { createHttpApi } from '@/infrastructure/http/api';
-import { MOCK_ADMIN_TOKEN } from '@/infrastructure/mocks/admin';
+import { MOCK_ADMIN_TOKEN, mockAdmin } from '@/infrastructure/mocks/admin';
 import { AdminApp } from '@/ui/features/admin/AdminApp';
 import { AdminContext } from '@/ui/hooks/adminContext';
 import { ApiContext } from '@/ui/hooks/apiContext';
@@ -63,7 +63,8 @@ describe('admin screen', () => {
       '이벤트 로그',
       'AI 지표',
       'AI 제안',
-      '신고',
+      '채팅 신고',
+      '채팅 제한 중',
       '감사 로그',
     ]) {
       expect(await screen.findByRole('region', { name })).toBeInTheDocument();
@@ -183,5 +184,50 @@ describe('AI proposal review', () => {
     await user.type(within(detail).getByLabelText('거부 사유 (선택)'), '필요 없다');
     await user.click(within(detail).getByRole('button', { name: '거부 확정' }));
     expect(await within(detail).findByText(/거부됨: 필요 없다/)).toBeInTheDocument();
+  });
+});
+
+describe('admin chat reports (D-193 A)', () => {
+  function seedReport() {
+    const line = mockAdmin.chat.messages.find((m) => m.text.startsWith('아침에'))!;
+    mockAdmin.chat.report('region', line.id, '광고');
+  }
+
+  it('lists a report, mutes the target after a confirm, and the audit log records it', async () => {
+    seedReport();
+    const user = userEvent.setup();
+    setup(MOCK_ADMIN_TOKEN);
+    const reports = await screen.findByRole('region', { name: '채팅 신고' });
+    const row = await within(reports).findByText(/대상 #12/);
+    expect(row).toHaveTextContent('[지역]');
+    expect(within(reports).getByText('아침에 지나왔는데 아직 조용했어')).toBeInTheDocument();
+    await user.click(within(reports).getByRole('button', { name: '음소거' }));
+    await user.click(within(reports).getByRole('button', { name: '음소거 적용' }));
+    expect(await within(reports).findByText(/제한 중: 음소거/)).toBeInTheDocument();
+    expect(mockAdmin.chat.mutes.get(12)).toMatchObject({ kind: 'mute', reason: '광고' });
+    const audit = screen.getByRole('region', { name: '감사 로그' });
+    expect(await within(audit).findByText('chat_mute')).toBeInTheDocument();
+    const mutes = screen.getByRole('region', { name: '채팅 제한 중' });
+    expect(await within(mutes).findByText(/#12/)).toBeInTheDocument();
+  });
+
+  it('suspends until lifted, and lifts it', async () => {
+    seedReport();
+    const user = userEvent.setup();
+    setup(MOCK_ADMIN_TOKEN);
+    const reports = await screen.findByRole('region', { name: '채팅 신고' });
+    await user.click(await within(reports).findByRole('button', { name: '채팅 정지' }));
+    await user.click(within(reports).getByRole('button', { name: '채팅 정지 적용' }));
+    expect(await within(reports).findByText(/채팅 정지 · 해제 전까지/)).toBeInTheDocument();
+    expect(mockAdmin.chat.mutes.get(12)?.until_ms).toBeNull();
+    await user.click(within(reports).getByRole('button', { name: '해제' }));
+    await waitFor(() => expect(mockAdmin.chat.mutes.size).toBe(0));
+    const audit = screen.getByRole('region', { name: '감사 로그' });
+    expect(await within(audit).findByText('chat_unmute')).toBeInTheDocument();
+  });
+
+  it('says so when nothing was reported', async () => {
+    setup(MOCK_ADMIN_TOKEN);
+    expect(await screen.findByText('신고가 없다.')).toBeInTheDocument();
   });
 });

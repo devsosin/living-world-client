@@ -2,6 +2,8 @@ import { setupWorker } from 'msw/browser';
 import type { RealtimeHandlers, RealtimePort } from '@/application/ports';
 import type { WorldEvent } from '@/domain/events';
 import { BattleStream } from './battle/BattleStream';
+import type { ChatChannel } from '@/domain/chat';
+import { mockAdmin } from './admin';
 import { MockBattle, type MockLook } from './battle/MockBattle';
 import { createHandlers, mockBattles, mockWorld } from './handlers';
 
@@ -78,6 +80,10 @@ export interface MockDevTools {
   setSupplies(gold: number, food: number): void;
   /** Plays the mock battle (start → frames → end) through the live realtime handlers; `look` sets the player's job body and weapon overlay. */
   startBattle(look?: MockLook): boolean;
+  /** The mock chat server (lines, blocks, reports, mutes). */
+  chat: typeof mockAdmin.chat;
+  /** Another player says something: stored in the mock and pushed as a `chat_message` frame. */
+  pushChat(channel: ChatChannel, name: string, text: string): boolean;
   /** Plays what the server does when another tab takes the character: stops polling, status `replaced`. */
   replaceSession(): boolean;
 }
@@ -90,6 +96,12 @@ export function installDevTools(): void {
     winBattle: () => mockWorld.winBattle(),
     setProgress: (level, gold) => mockWorld.setProgress(level, gold),
     setSupplies: (gold, food) => mockWorld.setSupplies(gold, food),
+    chat: mockAdmin.chat,
+    pushChat: (channel, name, text) => {
+      if (!liveHandlers?.onChat) return false;
+      liveHandlers.onChat(mockAdmin.chat.receive(channel, { character_id: 12, name }, text));
+      return true;
+    },
     replaceSession: () => {
       if (!liveHandlers) return false;
       stopLivePolling?.();

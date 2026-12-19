@@ -1,5 +1,7 @@
 import type { CatchUp, CatchUpHighlight, WorldEvent } from '@/domain/events';
+import type { ChatMessage } from '@/domain/chat';
 import type { Nearby } from '@/domain/nearby';
+import { decodeChatMessage } from '@/infrastructure/http/decodeChat';
 import { decodeNearby } from '@/infrastructure/http/decode';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { decodeBattleEnd, decodeBattleMessage, isBattleStart } from './decodeBattle';
@@ -13,6 +15,8 @@ export type ServerMessage =
   | { type: 'battle'; message: BattleMessage }
   /** `nearby_updated`: no seq, no state_version, not replayed (recovered from a snapshot). */
   | { type: 'nearby'; nearby: Nearby }
+  /** `chat_message`: no seq, not replayed (missed lines come from `GET /chat`). */
+  | { type: 'chat'; message: ChatMessage }
   /** Another tab/device took over this character's connection. */
   | { type: 'replaced' }
   | { type: 'ignored'; reason: string };
@@ -96,6 +100,7 @@ const EVENT_KINDS = new Set([
   'unit_promoted',
 ]);
 const NEARBY_FRAME_KIND = 'nearby_updated';
+const CHAT_FRAME_KIND = 'chat_message';
 const BATTLE_KINDS = new Set(['battle_frame', 'battle_delta', 'battle_snapshot']);
 
 const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -125,6 +130,12 @@ export function decodeServerMessage(raw: unknown): ServerMessage {
     return nearby
       ? { type: 'nearby', nearby }
       : { type: 'ignored', reason: 'malformed nearby_updated' };
+  }
+  if (kind === CHAT_FRAME_KIND) {
+    const message = decodeChatMessage(body.payload);
+    return message
+      ? { type: 'chat', message }
+      : { type: 'ignored', reason: 'malformed chat_message' };
   }
   if (kind === SESSION_REPLACED_FRAME_KIND) return { type: 'replaced' };
   if (kind === SNAPSHOT_FRAME_KIND) {

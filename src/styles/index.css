@@ -9,6 +9,7 @@
   --game-play: 3fr;
   /* Reference area rows: world news : map : bestiary */
   --ref-news: 2fr;
+  --ref-chat: 2fr;
   --ref-map: 3fr;
   --ref-surroundings: 3fr;
   --ref-bestiary: 1.5fr;
@@ -242,4 +243,10 @@ body {
   .hire-reveal-word {
     animation: none !important;
   }
+}
+
+/* Chat lines: rows far off screen are not laid out (a 200-line list stays cheap). */
+.chat-line {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.75rem;
 }

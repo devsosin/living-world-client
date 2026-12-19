@@ -4,6 +4,7 @@ export const MOBILE_TABS = [
   { id: 'character', label: '캐릭터' },
   { id: 'map', label: '지도' },
   { id: 'surroundings', label: '주변' },
+  { id: 'chat', label: '채팅' },
   { id: 'army', label: '부대' },
   { id: 'bestiary', label: '도감' },
 ] as const;
@@ -32,6 +33,7 @@ export function shownTab(selected: MobileTabId, inBattle: boolean): MobileTabId 
  */
 export const REF_TABS = [
   { id: 'news', label: '세계 소식' },
+  { id: 'chat', label: '채팅' },
   { id: 'map', label: '지도' },
   { id: 'surroundings', label: '주변' },
   { id: 'bestiary', label: '도감' },
