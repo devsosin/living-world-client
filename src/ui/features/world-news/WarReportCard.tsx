@@ -12,6 +12,8 @@ interface Props {
   title: string;
   factions: Faction[];
   regionName: (id: string) => string;
+  /** Present when the server placed this war on the map (`world.wars[].site`): opens it there. */
+  onShowOnMap?: () => void;
 }
 
 function SideRow({ side, factions }: { side: WarSide; factions: Faction[] }) {
@@ -38,7 +40,7 @@ function SideRow({ side, factions }: { side: WarSide; factions: Faction[] }) {
 }
 
 /** One border war: headline of the newest phase (sides, front, result) and the phase-by-phase history. */
-export function WarReportCard({ war, title, factions, regionName }: Props) {
+export function WarReportCard({ war, title, factions, regionName, onShowOnMap }: Props) {
   const { latest } = war;
   const front = clampPercent(latest.front, 1);
   const [first, second] = latest.sides;
@@ -91,6 +93,15 @@ export function WarReportCard({ war, title, factions, regionName }: Props) {
             </span>
           )}
         </p>
+      )}
+      {onShowOnMap && !war.ended && (
+        <button
+          type="button"
+          onClick={onShowOnMap}
+          className="mt-1 min-h-11 rounded border border-neutral-500 bg-neutral-800 px-3 text-xs hover:bg-neutral-700"
+        >
+          지도에서 보기
+        </button>
       )}
       <details className="mt-1 text-xs">
         <summary className="min-h-11 cursor-pointer py-2 text-neutral-400">

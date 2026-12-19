@@ -58,7 +58,11 @@ export interface BattleStartInfo {
   flee_zone_width?: number;
   units: BattleUnitInfo[];
   /** Where the fight takes place (server issue #218); omitted when the server does not know. */
-  setting?: { terrain?: string };
+  setting?: {
+    terrain?: string;
+    /** Border-war skirmish (`join_skirmish`, server #561): key of its painted field (e.g. `gray_gorge_front`). */
+    front?: string;
+  };
   /** Place of the fight (its text already says "장소: 지역 (x, y)"); optional. */
   place?: BattlePlace;
 }

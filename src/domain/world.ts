@@ -1,3 +1,4 @@
+import type { MapPoint } from './map';
 import type { GameSeconds, RegionId } from './types';
 
 /**
@@ -44,12 +45,45 @@ export interface Incident {
   progress: number;
   /** Null until the player has contributed. */
   my_contribution: { amount: number } | null;
+  /** Where the event sits on the map (design/40 3.2): the region's stronghold and an icon key `event_<template>`. Absent: the region has no place, or an older server. */
+  site?: { point: MapPoint; icon: string };
+}
+
+/**
+ * Where a border war is fought (km coordinates): `front_point` lies on the line `entry` → `stronghold`, and skirmishes
+ * happen within `skirmish_range_km` of it. Absent when the region has no entry data (the war is only reported).
+ */
+export interface WarSite {
+  entry: MapPoint;
+  stronghold: MapPoint;
+  front_point: MapPoint;
+  skirmish_range_km: number;
+}
+
+/** A running border war (`world.wars[]`, server #561): the state the map's front layer draws. */
+export interface WarFront {
+  event_id: string;
+  region_id: RegionId;
+  /** `war_report.sides[0]`. */
+  attacker: FactionId;
+  /** `war_report.sides[1]`. */
+  defender: FactionId;
+  /** 0..1, the attacker's share of the front (same meaning as `war_report.front`). */
+  front: number;
+  site?: WarSite;
+  /** Phases resolved so far. */
+  phase: number;
+  next_phase_at_seconds: GameSeconds;
+  /** Skirmish slots left this phase; 0 means "접전 중". */
+  slots_left: number;
 }
 
 export interface WorldView {
   factions: Faction[];
   territories: Territory[];
   events: Incident[];
+  /** Running border wars; absent on older servers. */
+  wars?: WarFront[];
 }
 
 /** `success` · `failure` · `expired` today. */
@@ -70,6 +104,10 @@ export interface WarReport {
   sides: WarSide[];
   /** 0..1 share of the front held by `sides[0]`, which is always the attacker (server PR #108). */
   front: number;
+  /** Map point of the front for this report (km); absent without entry data. */
+  front_point?: MapPoint;
+  /** Skirmish slots open next phase; absent once the war ended. */
+  skirmish_slots?: number;
   status: 'ongoing' | 'ended' | (string & Record<never, never>);
   outcome?: string;
 }

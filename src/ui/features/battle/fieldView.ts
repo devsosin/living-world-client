@@ -80,6 +80,12 @@ export interface TameFlash {
   text: string;
 }
 
+/** The painted field's key: a skirmish's own `setting.front` wins over the terrain. */
+function fieldKey(start: BattleStartInfo): string | undefined {
+  const { front, terrain } = start.setting ?? {};
+  return typeof front === 'string' ? front : typeof terrain === 'string' ? terrain : undefined;
+}
+
 export interface BattleFieldView {
   width: number;
   height: number;
@@ -237,7 +243,7 @@ export function buildBattleView(
     width: start.map.width,
     height: start.map.height,
     fleeZoneWidth: fleeZoneWidth(start),
-    ...(typeof start.setting?.terrain === 'string' ? { terrain: start.setting.terrain } : {}),
+    ...(fieldKey(start) ? { terrain: fieldKey(start) } : {}),
     units: units.sort(drawOrder),
     flash,
     effects: timing

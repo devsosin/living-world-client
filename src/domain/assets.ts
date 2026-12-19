@@ -71,6 +71,8 @@ export interface AssetManifest {
   map?: Record<string, MapCover>;
   /** Battle backgrounds by `setting.terrain` key. */
   battlefields?: Record<string, BattlefieldImage>;
+  /** Result and place banners (`banners/<id>.png`, all the same size): the ids that exist. */
+  banners?: { ids: string[]; size: [number, number] };
   /** Scene backgrounds by id (`scene_terrain_forest_01`); the nearby tab and the travel view pick one per terrain. */
   scenes?: Record<string, SceneImage>;
   /** Art pixels per battle-map unit (design/25 `scale`). */
@@ -213,6 +215,12 @@ export function parseManifest(raw: unknown): AssetManifest | null {
         out.battlefields[id] = { src: f.src, size: f.size };
     }
   }
+  const banners = (raw as { banners?: Partial<{ ids: unknown; size: unknown }> }).banners;
+  if (banners && Array.isArray(banners.ids) && isSize(banners.size))
+    out.banners = {
+      ids: banners.ids.filter((i): i is string => typeof i === 'string'),
+      size: banners.size,
+    };
   const scenes = (raw as { scenes?: unknown }).scenes;
   if (typeof scenes === 'object' && scenes !== null) {
     out.scenes = {};
@@ -232,6 +240,16 @@ export function speciesSheet(
   id: string,
 ): SpriteSheet | null {
   return manifest?.sprites?.monsters?.[id] ?? manifest?.sprites?.bosses?.[id] ?? null;
+}
+
+/** Banner image by id (`war_victory`), or null (no manifest, unknown id): the caller shows text only. */
+export function bannerOf(
+  manifest: AssetManifest | null | undefined,
+  id: string,
+): { src: string; size: [number, number] } | null {
+  return manifest?.banners?.ids.includes(id)
+    ? { src: `banners/${id}.png`, size: manifest.banners.size }
+    : null;
 }
 
 /** Scene background by id, or null (no manifest, unknown id): the caller paints a flat colour instead. */

@@ -11,6 +11,7 @@ import { LayerToggles } from './LayerToggles';
 import { MapLegend } from './MapLegend';
 import { MapSvg } from './MapSvg';
 import { MoveHint, MoveOptions, MovePopup } from './MovePanel';
+import { WarCard } from './WarCard';
 import { NodeInfo } from './NodeInfo';
 import { buildMapView } from './mapView';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
@@ -51,6 +52,8 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
   const setTab = useUiStore((s) => s.setMobileTab);
   const setNewsOpen = useUiStore((s) => s.setNewsOpen);
   const focusIncident = useUiStore((s) => s.focusIncident);
+  const focusedWar = useUiStore((s) => s.focusedWar);
+  const focusWar = useUiStore((s) => s.focusWar);
   const { map, character, movement, world } = snapshot;
   const gameSeconds = useGameSeconds(
     snapshot.clock,
@@ -83,7 +86,13 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
       selected,
       name,
       { target: marker, preview: path },
-      { world, territory: layers.territory, incidents: layers.incidents, party: pins },
+      {
+        world,
+        territory: layers.territory,
+        incidents: layers.incidents,
+        warFront: layers.warFront,
+        party: pins,
+      },
     );
   }, [
     map,
@@ -106,6 +115,7 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
     setTab('play');
   };
 
+  const warCard = view.fronts.find((f) => f.eventId === focusedWar) ?? null;
   return (
     <>
       <div className="relative min-h-[18rem] flex-1">
@@ -138,8 +148,20 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
             if (flow.enabled) flow.select(point);
           }}
           onSelectIncident={showIncident}
+          selectedWar={view.fronts.some((f) => f.eventId === focusedWar) ? focusedWar : null}
+          onSelectWar={(id) => focusWar(id === focusedWar ? null : id)}
         />
       </div>
+      {warCard && (
+        <WarCard
+          front={warCard}
+          nowSeconds={gameSeconds}
+          canMove={flow.enabled}
+          onMove={() => flow.select(warCard.point)}
+          onNews={() => showIncident(warCard.eventId)}
+          onClose={() => focusWar(null)}
+        />
+      )}
       <MoveOptions flow={flow} />
       {selected && <NodeInfo map={map} selected={selected} />}
       <MoveHint flow={flow} />

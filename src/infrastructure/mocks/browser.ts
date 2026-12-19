@@ -88,8 +88,8 @@ export interface MockDevTools {
   winBattle(): boolean;
   setProgress(level: number, gold: number): void;
   setSupplies(gold: number, food: number): void;
-  /** Plays the mock battle (start → frames → end) through the live realtime handlers; `look` sets the player's job body and weapon overlay. */
-  startBattle(look?: MockLook): boolean;
+  /** Plays the mock battle (start → frames → end) through the live realtime handlers; `look` sets the player's job body and weapon overlay; `skirmish` puts it on the border war's field (`setting.front`). */
+  startBattle(look?: MockLook, skirmish?: boolean): boolean;
   /** Plays a joint battle (D-188): this character plus `players - 1` party members on autopilot vs wolves; seeds the party so the members have names. */
   startJointBattle(players?: 2 | 3): boolean;
   /** The mock chat server (lines, blocks, reports, mutes). */
@@ -147,7 +147,7 @@ export function installDevTools(): void {
       stream.start();
       return true;
     },
-    startBattle: (look) => {
+    startBattle: (look, skirmish = false) => {
       if (!liveHandlers) return false;
       const snap = mockWorld.snapshot();
       const stream = new BattleStream({
@@ -155,6 +155,7 @@ export function installDevTools(): void {
         handlers: liveHandlers,
         baseline: { seq: snap.seq, state_version: snap.state_version },
       });
+      if (skirmish) stream.battle.start.setting = { front: 'gray_gorge_front' };
       mockBattles.add(stream.battle);
       stream.start();
       return true;

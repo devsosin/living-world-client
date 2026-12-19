@@ -1,4 +1,7 @@
 import type { MockResponse } from './idempotency';
+import { placePlayer } from '@/domain/mapPosition';
+import { sampleAt } from '@/domain/path';
+import { MOCK_MAP } from './seed';
 import { accept, confirm, reject, type Ctx } from './worldState';
 import { isIncidentActive, type WarReport } from '@/domain/world';
 
@@ -38,6 +41,35 @@ export function contributeEvent(
       `${incident.title}: 지원이 이어지고 있다.`,
     );
   }
+  return accept(state, null, 0);
+}
+
+/** Skirmish reach of the mock war (km) around its front point. */
+const REACH_KM = 0.5;
+
+/**
+ * `join_skirmish` (server #561): refused when the war is unknown (`TARGET_NOT_FOUND`), the player stands outside the
+ * range (`INVALID_ACTION`) or no slot is left (`ENCOUNTER_LOCKED`); otherwise one slot is taken. The mock plays no
+ * fight: the battle itself is `window.__mock.startBattle()`.
+ */
+export function joinSkirmish(ctx: Ctx, targetId: string | undefined): MockResponse {
+  const { state, gameSeconds } = ctx;
+  const war = state.world.wars?.find((w) => w.event_id === targetId);
+  if (!war?.site) return reject(state, 'TARGET_NOT_FOUND', '그런 전쟁은 없다');
+  const t = gameSeconds();
+  const me = state.movement
+    ? sampleAt(state.movement.path, t - state.movement.started_at_seconds)
+    : placePlayer(MOCK_MAP, state.character.position, t)?.point;
+  if (!me || Math.hypot(me.x - war.site.front_point.x, me.y - war.site.front_point.y) > REACH_KM)
+    return reject(state, 'INVALID_ACTION', '접전지에서 너무 멀다');
+  if (war.slots_left <= 0) return reject(state, 'ENCOUNTER_LOCKED', '접전 중: 자리가 없다');
+  war.slots_left -= 1;
+  state.specials = state.specials.filter((a) => a.target_id !== targetId);
+  confirm(
+    state,
+    { kind: 'narration', payload: { trigger: 'skirmish', text: '접전지로 나선다.' } },
+    '접전지로 나선다.',
+  );
   return accept(state, null, 0);
 }
 

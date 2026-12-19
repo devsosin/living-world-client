@@ -9,6 +9,7 @@ import { useUiStore } from '@/ui/hooks/useUiStore';
 import { NearbyItem } from './NearbyItem';
 import { NearbyPlayers } from './NearbyPlayers';
 import { NearbySheet } from './NearbySheet';
+import { SkirmishJoin } from './SkirmishJoin';
 import { SurroundingsScene } from './SurroundingsScene';
 
 /** How long freshly revealed traces keep their ● while the tab is open. */
@@ -80,6 +81,7 @@ export function SurroundingsPanel({ className }: { className?: string }) {
             </span>
           )}
         </h2>
+        <SkirmishJoin />
         {hint && (
           <p
             data-testid="exploration-hint"
