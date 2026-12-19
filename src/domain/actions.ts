@@ -208,6 +208,11 @@ export const ERROR_STATUS = {
   SIGNUP_CLOSED: 422,
   /** `POST /characters` while the world is at `WORLD_MAX_PLAYERS`. */
   WORLD_FULL: 422,
+  // Chat (design/12; server PR #543)
+  CHAT_RATE_LIMITED: 429,
+  /** The operator muted or suspended the sender; the message names the kind, minutes left and reason. */
+  CHAT_MUTED: 403,
+  CHAT_INVALID: 422,
   ...BATTLE_ERROR_STATUS,
 } as const;
 export type ErrorCode = keyof typeof ERROR_STATUS;

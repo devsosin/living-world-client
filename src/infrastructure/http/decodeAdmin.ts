@@ -1,4 +1,4 @@
-import type { AbuseReports, AdminWorldState, AuditPage } from '@/domain/admin';
+import type { AdminWorldState, AuditPage } from '@/domain/admin';
 import type { AiLayer, AiUsageRow, AiUsageSummary, AiUsageTotals } from '@/domain/ai';
 import { isObject, need } from './decode';
 
@@ -78,20 +78,4 @@ export function decodeAuditPage(body: unknown): AuditPage {
     );
   }
   return body as unknown as AuditPage;
-}
-
-export function decodeReports(body: unknown): AbuseReports {
-  need(isObject(body) && Array.isArray(body.reports), 'reports.reports');
-  for (const r of body.reports) {
-    need(
-      isObject(r) &&
-        isNum(r.id) &&
-        typeof r.at === 'string' &&
-        typeof r.reporter === 'string' &&
-        typeof r.target === 'string' &&
-        typeof r.reason === 'string',
-      'reports.reports[]',
-    );
-  }
-  return body as unknown as AbuseReports;
 }

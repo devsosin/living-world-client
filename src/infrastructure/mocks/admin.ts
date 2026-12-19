@@ -1,5 +1,6 @@
 import { http, HttpResponse } from 'msw';
-import type { AbuseReport, AdminWorldState, AuditEntry } from '@/domain/admin';
+import type { AdminWorldState, AuditEntry } from '@/domain/admin';
+import { createAdminChatHandlers, MockChat } from './chat';
 import { createReviewHandlers, MockReviewQueue } from './adminReview';
 import type { AiLayer, AiProposals, AiUsageSummary, AiUsageTotals } from '@/domain/ai';
 
@@ -23,25 +24,6 @@ const usage = (calls: number, costMicro: number): AiUsageTotals => ({
 
 const LAYERS: readonly AiLayer[] = ['world', 'chief', 'individual'];
 
-function seedReports(): AbuseReport[] {
-  return [
-    {
-      id: 2,
-      at: '2026-12-18T09:40:00Z',
-      reporter: '여행자 하늘',
-      target: '말썽꾼',
-      reason: '채팅에서 욕설',
-    },
-    {
-      id: 1,
-      at: '2026-12-17T21:05:00Z',
-      reporter: '여행자 달',
-      target: '말썽꾼',
-      reason: '도배',
-    },
-  ];
-}
-
 /**
  * Mock of the operations server (design/16): pause state, the append-only audit log and reports.
  * Mutations are server-side in the real thing; here they just keep the mock consistent.
@@ -50,7 +32,8 @@ export class MockAdmin {
   private paused = false;
   private audit: AuditEntry[] = [];
   private nextAuditId = 1;
-  readonly reports: AbuseReport[] = seedReports();
+  /** Chat server mock (lines, blocks, reports, mutes); its operator actions land in the audit log. */
+  readonly chat = new MockChat((action, target) => this.record(action, target, 'ok'));
   readonly reviews = new MockReviewQueue();
 
   reset(): void {
@@ -58,7 +41,7 @@ export class MockAdmin {
     this.audit = [];
     this.nextAuditId = 1;
     this.reviews.reset();
-    this.reports.splice(0, this.reports.length, ...seedReports());
+    this.chat.reset();
   }
 
   world(): AdminWorldState {
@@ -145,6 +128,7 @@ export function createAdminHandlers(admin: MockAdmin) {
       isAdmin(request) ? answer(request) : unauthorized();
   return [
     ...createReviewHandlers(admin.reviews, guarded),
+    ...createAdminChatHandlers(admin.chat, guarded),
     http.get(
       '/api/ai/proposals',
       guarded(() => HttpResponse.json(admin.aiProposals())),
@@ -181,10 +165,6 @@ export function createAdminHandlers(admin: MockAdmin) {
         const before = q.has('before_id') ? Number(q.get('before_id')) : Infinity;
         return HttpResponse.json(admin.auditPage(limit, before));
       }),
-    ),
-    http.get(
-      '/api/admin/reports',
-      guarded(() => HttpResponse.json({ reports: admin.reports })),
     ),
   ];
 }

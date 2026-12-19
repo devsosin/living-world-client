@@ -2,7 +2,10 @@ import type { WorldEvent } from '@/domain/events';
 import { QueryClient } from '@tanstack/react-query';
 import type { Nearby } from '@/domain/nearby';
 import type { WorldSnapshot } from '@/domain/snapshot';
+import type { ChatMessage } from '@/domain/chat';
+import { chatStore } from '@/state/chatStore';
 import { createRealtimeHandlers } from './realtimeHandlers';
+import { ALL_CHAT, chatKey } from './useChat';
 import { SNAPSHOT_KEY } from './useSnapshot';
 
 beforeEach(() => vi.useFakeTimers());
@@ -56,7 +59,7 @@ describe('realtime handlers: nearby_updated', () => {
     expect(invalidate).not.toHaveBeenCalled(); // first connect
     handlers.onStatus('reconnecting');
     handlers.onStatus('open');
-    expect(invalidate).not.toHaveBeenCalled();
+    expect(invalidate).not.toHaveBeenCalledWith({ queryKey: SNAPSHOT_KEY }, expect.anything());
     vi.advanceTimersByTime(300);
     expect(invalidate).toHaveBeenCalledWith({ queryKey: SNAPSHOT_KEY }, { cancelRefetch: false });
   });
@@ -88,5 +91,59 @@ describe('realtime handlers: snapshot refetch coalescing', () => {
     handlers.onEvent(event(3));
     vi.advanceTimersByTime(200);
     expect(invalidate).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('realtime handlers: chat_message', () => {
+  const message = (id: number, channel: ChatMessage['channel'] = 'region'): ChatMessage => ({
+    id,
+    channel,
+    sender: { character_id: 11, name: '미라' },
+    text: `t${id}`,
+    sent_at_ms: id,
+  });
+
+  beforeEach(() => chatStore.setState(chatStore.getInitialState()));
+
+  it('extends the list on screen, caps it, and counts the line unread', () => {
+    const { queryClient, handlers, invalidate } = setup();
+    const first = Array.from({ length: 200 }, (_, i) => message(i + 1));
+    queryClient.setQueryData(chatKey('region'), first);
+    handlers.onChat!(message(201));
+    const after = queryClient.getQueryData<ChatMessage[]>(chatKey('region'))!;
+    expect(after).toHaveLength(200);
+    expect(after[0]!.id).toBe(2);
+    expect(after.at(-1)!.id).toBe(201);
+    expect(chatStore.getState().unread.region).toBe(1);
+    // A chat line is not a world event: no snapshot refetch, no play-log entry.
+    vi.advanceTimersByTime(1000);
+    expect(invalidate).not.toHaveBeenCalled();
+  });
+
+  it('keeps the same array for a replayed line, and leaves a channel never opened to its first fetch', () => {
+    const { queryClient, handlers } = setup();
+    const list = [message(1)];
+    queryClient.setQueryData(chatKey('region'), list);
+    handlers.onChat!(message(1));
+    expect(queryClient.getQueryData(chatKey('region'))).toBe(list);
+    handlers.onChat!(message(2, 'party'));
+    expect(queryClient.getQueryData(chatKey('party'))).toBeUndefined();
+    expect(chatStore.getState().unread.party).toBe(1);
+  });
+
+  it('is read at once while that channel is on screen', () => {
+    const { handlers } = setup();
+    chatStore.getState().setVisible(true);
+    handlers.onChat!(message(1));
+    handlers.onChat!(message(2, 'party'));
+    expect(chatStore.getState().unread).toEqual({ region: 0, party: 1 });
+  });
+
+  it('fetches the open lists again after a reconnect (nothing is replayed)', () => {
+    const { handlers, invalidate } = setup();
+    handlers.onStatus('open');
+    handlers.onStatus('reconnecting');
+    handlers.onStatus('open');
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ALL_CHAT });
   });
 });

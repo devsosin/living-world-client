@@ -2,6 +2,7 @@ import { http, HttpResponse } from 'msw';
 import type { ActionRequest } from '@/domain/actions';
 import type { BattleInputDraft } from '@/domain/battle';
 import { createAccountHandlers, mockAccounts, type MockAccounts } from './accounts';
+import { createChatHandlers } from './chat';
 import { createAdminHandlers, MockAdmin, mockAdmin } from './admin';
 import { BattleRegistry } from './battle/BattleRegistry';
 import { MockWorld } from './mockWorld';
@@ -38,6 +39,7 @@ export function createHandlers(
     http.get('/api/ai/status', () => HttpResponse.json(world.aiStatus())),
     ...createAdminHandlers(admin),
     ...createAccountHandlers(accounts),
+    ...createChatHandlers(admin.chat),
     http.get('/api/characters/:characterId/battles', () =>
       HttpResponse.json({ battles: mockBattleRecords(), current_rule_version: 1 }),
     ),

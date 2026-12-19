@@ -6,9 +6,10 @@ import { MetricsSection } from './MetricsSection';
 import { PauseSection } from './PauseSection';
 import { ProposalsSection } from './ProposalsSection';
 import { ReviewSection } from './ReviewSection';
+import { ChatMutesSection } from './ChatMutesSection';
 import { ReportsSection } from './ReportsSection';
 
-/** The operations sections (D-194 A): pause, event cancel, logs, metrics, AI proposals, reports, audit. */
+/** The operations sections (D-194 A): pause, event cancel, logs, metrics, AI proposals, chat reports and mutes, audit. */
 export function AdminDashboard() {
   const { logout } = useAdminLogin();
   return (
@@ -31,7 +32,10 @@ export function AdminDashboard() {
         <CancelEventSection />
         <MetricsSection />
         <ProposalsSection />
-        <ReportsSection />
+        <div className="md:col-span-2">
+          <ReportsSection />
+        </div>
+        <ChatMutesSection />
         <AuditSection />
         <div className="md:col-span-2">
           <LogsSection />

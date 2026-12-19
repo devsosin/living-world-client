@@ -2,6 +2,7 @@ import type { ApiPort, PlayerSessionPort } from '@/application/ports';
 import { ApiError } from '@/application/errors';
 import { newUuid } from './uuid';
 import { decodeBattleRecords, decodeReplayResponse } from './decodeReplay';
+import { decodeBlocked, decodeChatHistory, decodeChatSent, decodeReportId } from './decodeChat';
 import { decodeCodexIndex, decodeCodexTable } from './decodeCodex';
 import {
   decodeAccepted,
@@ -137,6 +138,30 @@ export function createHttpApi(worldId: string, session?: PlayerSessionPort): Api
         idempotency_key: idempotencyKey,
       });
       return decodeBattleAccepted(await call(`${base}/actions`, { method: 'POST', body }));
+    },
+    async sendChat(channel, text) {
+      const body = JSON.stringify({ channel, text });
+      return decodeChatSent(await apiFetch(`${base}/chat`, { method: 'POST', body }));
+    },
+    async getChat(channel, limit) {
+      const query = new URLSearchParams({ channel });
+      if (limit !== undefined) query.set('limit', String(limit));
+      return decodeChatHistory(await apiFetch(`${base}/chat?${query}`));
+    },
+    async getBlocked() {
+      return decodeBlocked(await apiFetch(`${base}/blocks`));
+    },
+    async blockCharacter(characterId) {
+      const body = JSON.stringify({ character_id: characterId });
+      return decodeBlocked(await apiFetch(`${base}/blocks`, { method: 'POST', body }));
+    },
+    async unblockCharacter(characterId) {
+      const path = `${base}/blocks/${encodeURIComponent(String(characterId))}`;
+      return decodeBlocked(await apiFetch(path, { method: 'DELETE' }));
+    },
+    async reportChat(channel, messageId, reason) {
+      const body = JSON.stringify({ channel, message_id: messageId, reason });
+      return decodeReportId(await apiFetch(`${base}/reports`, { method: 'POST', body }));
     },
   };
 }

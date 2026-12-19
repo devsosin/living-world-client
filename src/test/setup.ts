@@ -8,6 +8,7 @@ import { server } from '@/infrastructure/mocks/server';
 import { battleLogStore } from '@/state/battleLogStore';
 import { battleStore } from '@/state/battleStore';
 import { formationStore } from '@/state/formationStore';
+import { chatStore } from '@/state/chatStore';
 import { guideStore } from '@/state/guideStore';
 import { uiStore } from '@/state/uiStore';
 
@@ -38,6 +39,9 @@ async function settleRequests(timeoutMs = 2000) {
   inFlight.clear();
 }
 
+// jsdom has no layout: scrolling a node into view is a no-op there.
+if (typeof Element !== 'undefined') Element.prototype.scrollIntoView ??= () => {};
+
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }));
 afterEach(async () => {
   cleanup();
@@ -52,6 +56,7 @@ afterEach(async () => {
   battleLogStore.setState(battleLogStore.getInitialState());
   formationStore.setState(formationStore.getInitialState());
   guideStore.setState(guideStore.getInitialState());
+  chatStore.setState(chatStore.getInitialState());
   // Persisted UI state (guide progress, dismissed dungeon outcome) must not carry over between tests.
   globalThis.localStorage?.clear();
 });

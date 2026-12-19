@@ -1,6 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { isGameTab, shownTab } from '@/domain/tabs';
 import { ActionRail } from '@/ui/features/actions/ActionRail';
+import { ChatPanel } from '@/ui/features/chat/ChatPanel';
 import { Bestiary } from '@/ui/features/bestiary/Bestiary';
 import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
@@ -146,11 +147,14 @@ export function AppShell() {
           {/* Reference area (read-only). Phone: map and bestiary are bottom tabs. lg..wide: its own tabs,
             one panel with the full column height. wide: all three stacked. */}
           <div
-            className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-map)_var(--ref-surroundings)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'}`}
+            className={`min-h-0 flex-col lg:h-full wide:grid wide:grid-rows-[var(--ref-news)_var(--ref-chat)_var(--ref-map)_var(--ref-surroundings)_var(--ref-bestiary)] ${gameShown ? 'hidden lg:flex wide:grid' : 'flex h-full'}`}
           >
             <RefTabs />
             <RefPane id="news" active={active} refTab={refTab}>
               <WorldNews className="flex-1" />
+            </RefPane>
+            <RefPane id="chat" tab="chat" active={active} refTab={refTab}>
+              <ChatPanel className="flex-1" />
             </RefPane>
             <RefPane id="map" tab="map" active={active} refTab={refTab}>
               <Suspense fallback={<PaneFallback />}>
