@@ -50,6 +50,7 @@ step "typecheck";  pnpm typecheck
 step "lint";       pnpm lint
 step "unit test";  pnpm test
 step "build";      pnpm build
+step "bundle size budget"; node scripts/check-bundle-size.mjs
 if [ "$e2e" = 1 ]; then
   step "e2e (needs: pnpm exec playwright install chromium)"
   pnpm e2e
