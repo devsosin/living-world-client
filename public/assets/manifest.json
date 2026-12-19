@@ -489,19 +489,6 @@
             "frames": 2,
             "fps": 8,
             "loop": false
-          },
-          "death": {
-            "row": 4,
-            "frames": 4,
-            "fps": 6,
-            "loop": false,
-            "hold_last": true
-          },
-          "cast": {
-            "row": 5,
-            "frames": 4,
-            "fps": 10,
-            "loop": false
           }
         }
       },
@@ -533,19 +520,6 @@
             "row": 3,
             "frames": 2,
             "fps": 8,
-            "loop": false
-          },
-          "death": {
-            "row": 4,
-            "frames": 4,
-            "fps": 6,
-            "loop": false,
-            "hold_last": true
-          },
-          "cast": {
-            "row": 5,
-            "frames": 4,
-            "fps": 10,
             "loop": false
           }
         }
@@ -623,19 +597,6 @@
             "row": 3,
             "frames": 2,
             "fps": 8,
-            "loop": false
-          },
-          "death": {
-            "row": 4,
-            "frames": 4,
-            "fps": 6,
-            "loop": false,
-            "hold_last": true
-          },
-          "cast": {
-            "row": 5,
-            "frames": 4,
-            "fps": 10,
             "loop": false
           }
         }

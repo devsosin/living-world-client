@@ -1,5 +1,5 @@
 import type { EntityId } from '../types';
-import { eventFx, type FxId } from './fx';
+import { eventFx, type FxId, type UnitLookup } from './fx';
 import type { UnitAnimation } from './sprites';
 import type { BattleFrame, FrameEvent, Vec2 } from './types';
 
@@ -84,29 +84,30 @@ export interface HitEffect {
   elapsedMs: number;
 }
 
-/** Hits (`attacked` with `hit`) of the recent frames that are still within the effect window. */
+/** Hit sparks, heals, skill effects and arrows of the recent frames that are still within the effect window. `unitOf` tells which shooters fire arrows. */
 export function hitEffects(
   history: readonly BattleFrame[],
   current: BattleFrame,
   renderTick: number,
   tickMs: number,
+  unitOf: UnitLookup = () => undefined,
 ): HitEffect[] {
   const out: HitEffect[] = [];
   for (const f of upTo(history, current)) {
     const ms = sinceMs(renderTick, f.tick - 1, tickMs);
     if (ms >= EFFECT_WINDOW_MS) continue;
     f.events.forEach((e, i) => {
-      const fx = eventFx(e);
-      if (!fx) return;
-      const pos = f.units.find((u) => u.id === fx.target)?.pos;
-      if (pos)
-        out.push({
-          key: `${f.tick}:${i}:${fx.target}`,
-          id: fx.id,
-          target: fx.target,
-          pos,
-          elapsedMs: ms,
-        });
+      for (const fx of eventFx(e, unitOf)) {
+        const pos = f.units.find((u) => u.id === fx.target)?.pos;
+        if (pos)
+          out.push({
+            key: `${f.tick}:${i}:${fx.id}:${fx.target}`,
+            id: fx.id,
+            target: fx.target,
+            pos,
+            elapsedMs: ms,
+          });
+      }
     });
   }
   return out;

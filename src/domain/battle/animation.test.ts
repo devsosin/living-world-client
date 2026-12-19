@@ -79,12 +79,12 @@ describe('hitEffects', () => {
     const h = [frame(1, 'idle', [hit()]), frame(3, 'idle', [miss, hit()])];
     const fx = hitEffects(h, h[1]!, 3, TICK);
     expect(fx.map((e) => [e.key, e.target, e.elapsedMs])).toEqual([
-      ['1:0:2', 2, 300],
-      ['3:1:2', 2, 100],
+      ['1:0:fx_hit:2', 2, 300],
+      ['3:1:fx_hit:2', 2, 100],
     ]);
     expect(fx[1]!.pos).toEqual([20, 10]);
     expect(hitEffects(h, h[1]!, 3.5, TICK)[1]?.elapsedMs).toBeCloseTo(150);
-    expect(hitEffects(h, h[1]!, 11.5, TICK).map((e) => e.key)).toEqual(['3:1:2']); // first one is over
+    expect(hitEffects(h, h[1]!, 11.5, TICK).map((e) => e.key)).toEqual(['3:1:fx_hit:2']); // first one is over
     expect(hitEffects(h, h[1]!, 20, TICK)).toEqual([]);
   });
 });

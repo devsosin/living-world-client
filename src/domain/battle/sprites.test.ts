@@ -63,6 +63,19 @@ describe('findUnitSheet job bodies', () => {
   });
 });
 
+describe('overlay rows it does not draw', () => {
+  it('keeps showing the idle row for death instead of nothing', () => {
+    const overlay: SpriteSheet = {
+      ...sheet,
+      animations: { idle: sheet.animations.idle!, attack: sheet.animations.attack! },
+    };
+    expect(pickCell(overlay, { state: 'defeated', sinceMs: 5000 })).toMatchObject({
+      name: 'idle',
+      row: 0,
+    });
+  });
+});
+
 describe('findWeaponSheet', () => {
   const dagger: SpriteSheet = { ...sheet, src: 'sprites/weapons/dagger.png' };
   const m: AssetManifest = { ...manifest, sprites: { ...manifest.sprites, weapons: { dagger } } };

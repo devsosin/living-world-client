@@ -7,7 +7,7 @@ import {
   popText,
   type PopKind,
 } from './animation';
-import { eventFx, type FxId } from './fx';
+import { eventFx, type FxId, type UnitLookup } from './fx';
 import { FRAME_BUFFER_SIZE, TickClock } from './timeline';
 import { DELTA_POSITION_SCALE } from './delta';
 import {
@@ -106,6 +106,7 @@ export class CrowdTimeline {
   readonly size: number;
   readonly tickMs: number;
   private readonly slotOf = new Map<EntityId, number>();
+  private readonly unitOf: UnitLookup;
   private readonly snaps: Snap[] = [];
   private readonly clock: TickClock;
   private lastTick = -Infinity;
@@ -134,6 +135,7 @@ export class CrowdTimeline {
     this.size = start.units.length;
     this.tickMs = start.tick_ms;
     start.units.forEach((u, i) => this.slotOf.set(u.id, i));
+    this.unitOf = (id) => start.units[this.slotOf.get(id) ?? -1];
     this.clock = new TickClock(start.tick_ms);
     this.stateSince = new Float64Array(this.size).fill(-Infinity);
     this.hitStart = new Float64Array(this.size).fill(Number.NaN);
@@ -214,8 +216,8 @@ export class CrowdTimeline {
         if (user !== undefined)
           this.skills.push({ slot: user, startTick: tick - 1, skill: e.skill });
       }
-      const fx = eventFx(e);
-      if (fx && fx.id !== 'fx_hit' && fx.id !== 'fx_heal') {
+      for (const fx of eventFx(e, this.unitOf)) {
+        if (fx.id === 'fx_hit' || fx.id === 'fx_heal') continue; // kept in `hits` / `heals`
         const slot = this.slotOf.get(fx.target);
         if (slot !== undefined) this.skillFx.push({ slot, startTick: tick - 1, id: fx.id });
       }

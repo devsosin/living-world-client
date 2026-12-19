@@ -232,7 +232,7 @@ export function buildBattleView(
     flash,
     effects: timing
       ? [
-          ...hitEffects(timing.history, current, renderTick, timing.tickMs),
+          ...hitEffects(timing.history, current, renderTick, timing.tickMs, (id) => info.get(id)),
           ...(flash ? [tameEffect(flash, renderTick, timing.tickMs)] : []),
         ]
       : [],

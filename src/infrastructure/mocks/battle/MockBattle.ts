@@ -52,6 +52,7 @@ export const mockStartInfo = (battleId: number, look?: MockLook): BattleStartInf
       max_hp: 60,
       max_mp: 20,
       ...(look && { appearance: look }),
+      ...(look?.weapon_type === 'bow' && { attack_range: 5 }),
     },
     {
       id: WOLF,

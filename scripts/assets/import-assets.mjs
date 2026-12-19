@@ -128,6 +128,21 @@ export function packAtlas(frames, [fw, fh]) {
 
 const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 
+/** Rows of an overlay sheet with no visible pixel (the art did not draw them), by row index. */
+function emptyOverlayRows(file, frame) {
+  const img = decodePng(readFileSync(file));
+  const empty = new Set();
+  for (let row = 0; row < img.height / frame; row++) {
+    let seen = false;
+    for (let y = row * frame; y < (row + 1) * frame && !seen; y++)
+      for (let x = 0; x < img.width && !seen; x++) seen = img.data[(y * img.width + x) * 4 + 3] > 0;
+    if (!seen) empty.add(row);
+  }
+  return empty;
+}
+
+const omitted = (a, outDir) => emptyOverlayRows(join(outDir, a.outPath), a.frame);
+
 /** Builds manifest.json content from the files that exist under outDir plus the packed icon atlases. */
 export function buildManifest(assets, outDir, hasPalette, atlases = {}, sceneDef = null) {
   const m = { version: 1, scale: { art_px_per_map_unit: 16 } };
@@ -158,11 +173,14 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}, sceneDef
         frame: [a.frame, a.frame],
         anchor: [a.frame / 2, FEET_Y[a.frame] ?? (a.frame * 7) / 8],
         facing: 'right',
+        // An overlay's undrawn rows (death, cast) are left out so the renderer falls back to its idle row
+        // instead of drawing nothing.
         animations: Object.fromEntries(
-          a.rows.map((r, row) => {
+          a.rows.flatMap((r, row) => {
+            if (a.kind === 'overlay' && omitted(a, outDir).has(row)) return [];
             const o = { row, frames: a.anim[r].frames, fps: FPS[r], loop: LOOP.has(r) };
             if (r === 'death') o.hold_last = true;
-            return [r, o];
+            return [[r, o]];
           }),
         ),
       };
