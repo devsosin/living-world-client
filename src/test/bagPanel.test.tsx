@@ -9,7 +9,7 @@ import { StatusSheet } from '@/ui/features/character/StatusSheet';
 
 function setup(world = new MockWorld()) {
   server.use(...createHandlers(world));
-  const { Wrapper } = createWrapper();
+  const { Wrapper, queryClient } = createWrapper();
   render(
     <>
       <StatusSheet />
@@ -17,7 +17,9 @@ function setup(world = new MockWorld()) {
     </>,
     { wrapper: Wrapper },
   );
-  return world;
+  /** Stands in for the realtime event that makes the app refetch the snapshot. */
+  const refresh = () => queryClient.invalidateQueries();
+  return Object.assign(world, { refresh });
 }
 
 const slots = () => screen.findByRole('list', { name: '장비 칸' });
@@ -130,5 +132,58 @@ describe('bag and equipment screen', () => {
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: '두고 온 전리품' })).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe('key pouch tab (D-208)', () => {
+  const openPouch = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('tab', { name: /열쇠 주머니/ }));
+  };
+
+  it('lists key items with their quest, apart from the bag slots, even with a full bag', async () => {
+    const user = userEvent.setup();
+    const world = new MockWorld();
+    const free = 24 - world.snapshot().character.inventory.stacks.length;
+    for (let i = 0; i < free; i += 1) world.dropLoot(`filler_${i}`, 1);
+    world.grantKeyItem('rat_tail', 2);
+    setup(world);
+    expect(await screen.findByText('가방이 가득 찼다')).toBeInTheDocument();
+    await openPouch(user);
+    const list = await screen.findByRole('list', { name: '열쇠 주머니' });
+    expect(within(list).getByText('쥐 꼬리 증표')).toBeInTheDocument();
+    expect(within(list).getByText('×2')).toBeInTheDocument();
+    expect(screen.queryByText('가방이 가득 찼다')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: '가방 칸' })).not.toBeInTheDocument();
+  });
+
+  it('opens the shared detail sheet without sell/discard and says why', async () => {
+    const user = userEvent.setup();
+    const world = new MockWorld();
+    world.grantKeyItem('gate_pass');
+    setup(world);
+    await openPouch(user);
+    await user.click(await screen.findByRole('button', { name: /성문 통행패/ }));
+    const detail = screen.getByRole('region', { name: '성문 통행패 상세' });
+    expect(within(detail).getByText(/팔거나 버릴 수 없다/)).toBeInTheDocument();
+    expect(within(detail).queryByRole('button', { name: /버리기/ })).not.toBeInTheDocument();
+    expect(within(detail).getByText(/의뢰:/)).toBeInTheDocument();
+  });
+
+  it('dots the tab for a new key item, clears it when opened, and drops removed items', async () => {
+    const user = userEvent.setup();
+    const world = new MockWorld();
+    const { refresh } = setup(world);
+    await screen.findByRole('tab', { name: /열쇠 주머니/ });
+    expect(screen.queryByLabelText('새 열쇠')).not.toBeInTheDocument();
+    world.grantKeyItem('gate_pass');
+    await refresh();
+    await waitFor(() => expect(screen.getByLabelText('새 열쇠')).toBeInTheDocument());
+    await openPouch(user);
+    expect(screen.queryByLabelText('새 열쇠')).not.toBeInTheDocument();
+    expect(await screen.findByText('성문 통행패')).toBeInTheDocument();
+    world.endQuest('rat_cull');
+    await refresh();
+    await waitFor(() => expect(screen.queryByText('성문 통행패')).not.toBeInTheDocument());
+    expect(screen.getByText('열쇠 주머니가 비어 있다.')).toBeInTheDocument();
   });
 });

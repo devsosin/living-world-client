@@ -3,7 +3,7 @@ import type { Job } from '@/domain/character';
 import { jobLabel } from '@/domain/labels';
 import type { MockResponse } from '../idempotency';
 import { accept, confirm, reject, type Ctx, type WorldState } from '../worldState';
-import { chooseClass } from './itemActions';
+import { chooseClass, grantKeyItem } from './itemActions';
 import { atShop } from './shopActions';
 
 /** An open conversation (server side): the NPC and the node the last line came from. */
@@ -228,6 +228,8 @@ function acceptErrand(state: WorldState, npcId: string): void {
     },
     `의뢰를 맡았다: ${quest.title}`,
   );
+  // The errand comes with a pass: a key item that goes when the quest ends (D-208).
+  grantKeyItem(state, 'gate_pass', 1);
 }
 export function dialogueChoose(
   ctx: Ctx,

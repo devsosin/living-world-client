@@ -14,6 +14,7 @@ const GLYPH: Record<string, string> = {
   accessory: '◎',
   consumable: '✚',
   material: '◆',
+  quest: '⚷',
 };
 
 function itemGlyphKey(def: ItemDef | undefined): string {

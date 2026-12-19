@@ -82,6 +82,8 @@ export interface Character {
   position: Position;
   skills: string[];
   inventory: Inventory;
+  /** Key pouch (D-208): quest items, apart from the bag (no slots, not sold or dropped); absent = empty. */
+  key_items?: ItemStack[];
   /** PHASE 1; absent on servers that predate it. */
   stamina?: Stamina;
   /** PHASE 2 fields; all absent on servers that predate it. */

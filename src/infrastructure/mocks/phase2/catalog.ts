@@ -137,6 +137,23 @@ export const MOCK_ITEMS: ItemDef[] = [
     value: 120,
   },
   { id: 'miner_pick', name: '광부의 곡괭이', kind: 'material', value: 40 },
+  // Key pouch (D-208): quest items; the quest ending removes them.
+  {
+    id: 'gate_pass',
+    name: '성문 통행패',
+    kind: 'quest',
+    value: 0,
+    expires_with: 'rat_cull',
+    description: '경비대장이 맡긴 쥐잡이 의뢰의 증표. 성문 밖으로 나갈 때 보여 준다.',
+  },
+  {
+    id: 'rat_tail',
+    name: '쥐 꼬리 증표',
+    kind: 'quest',
+    value: 0,
+    expires_with: 'rat_cull',
+    description: '잡은 쥐의 수를 세는 증거.',
+  },
 ];
 
 export const itemDef = (id: string): ItemDef | undefined => MOCK_ITEMS.find((i) => i.id === id);

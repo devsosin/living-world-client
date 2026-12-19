@@ -145,6 +145,10 @@ export type EventBody =
   | { kind: 'move_paused'; payload: Omit<PausedMove, 'mode'> }
   // PHASE 2 (server PR #157). Every payload field the client does not read stays optional.
   | { kind: 'item_gained'; payload: { item: string; count: number; source?: string } }
+  | {
+      kind: 'key_item_removed';
+      payload: { item: string; count: number; source?: 'quest_end' | string };
+    }
   | { kind: 'loot_pending'; payload: { item: string; count: number } }
   | { kind: 'loot_discarded'; payload: { item: string; count: number } }
   | {

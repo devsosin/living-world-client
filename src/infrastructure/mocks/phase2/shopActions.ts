@@ -2,7 +2,7 @@ import type { Shop } from '@/domain/places';
 import type { MockResponse } from '../idempotency';
 import { accept, confirm, reject, type Ctx } from '../worldState';
 import { itemDef } from './catalog';
-import { addToBag, countOf, removeFromBag } from './itemActions';
+import { addToBag, countOf, isKeyItem, keyItemRefusal, removeFromBag } from './itemActions';
 
 const SELL_RATE = 0.4;
 const SHOP_PLACE = 'gate';
@@ -53,6 +53,7 @@ export function sellItem(ctx: Ctx, id: string | undefined, count = 1): MockRespo
   const { state } = ctx;
   if (!atShop(ctx)) return reject(state, 'NOT_AT_SHOP', '여기에는 상점이 없다.');
   const qty = Math.max(1, count);
+  if (isKeyItem(state.character, id)) return reject(state, 'INVALID_ACTION', keyItemRefusal);
   const equipped = Object.values(state.character.equipment ?? {}).includes(id ?? null);
   if (id && equipped && countOf(state.character, id) < qty) {
     return reject(state, 'INVALID_ACTION', '착용 중인 장비는 팔 수 없다. 먼저 벗으세요.');

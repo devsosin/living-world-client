@@ -93,6 +93,7 @@ const ITEM_KINDS: Record<string, string> = {
   consumable: '소모품',
   material: '재료',
   equipment: '장비',
+  quest: '의뢰 아이템',
 };
 
 const own = (table: Record<string, string>, key: string | null | undefined, fallback: string) =>

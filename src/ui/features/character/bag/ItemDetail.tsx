@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { actionLabel } from '@/domain/actionView';
 import type { ActionDraft, ActionId } from '@/domain/actions';
 import { compareBonus, defaultSlot, equipBlockReason, itemById, slotsFor } from '@/domain/bagView';
+import { KEY_ITEM_LOCKED_REASON, UNKNOWN_QUEST } from '@/domain/keyPouch';
 import type { Character } from '@/domain/character';
 import type { Catalog, EquipSlot, ItemDef } from '@/domain/items';
 import { itemKindLabel, rarityLabel, slotLabel, statLabel, weaponTypeLabel } from '@/domain/labels';
@@ -14,7 +15,10 @@ import { StatDeltas } from '@/ui/common/StatDeltas';
  * selection only). Actions still address the item by `item`, as the server contract says.
  */
 export type Selection =
-  { from: 'bag'; item: string; index: number } | { from: 'slot'; slot: EquipSlot };
+  | { from: 'bag'; item: string; index: number }
+  | { from: 'slot'; slot: EquipSlot }
+  /** Key pouch entry: no slot, no index; only looked at. */
+  | { from: 'key'; item: string };
 
 interface Props {
   selection: Selection;
@@ -23,6 +27,8 @@ interface Props {
   offered: readonly ActionId[];
   busy: boolean;
   rejection: string | null;
+  /** `key` selections: title of the quest the item belongs to. */
+  questTitle?: string;
   onSubmit(draft: ActionDraft): void;
   onClose(): void;
 }
@@ -44,18 +50,21 @@ export function ItemDetail({
   offered,
   busy,
   rejection,
+  questTitle,
   onSubmit,
   onClose,
 }: Props) {
   const [discarding, setDiscarding] = useState(false);
   const [countText, setCountText] = useState('1');
   const itemId =
-    selection.from === 'bag' ? selection.item : (character.equipment?.[selection.slot] ?? null);
+    selection.from === 'slot' ? (character.equipment?.[selection.slot] ?? null) : selection.item;
   const def = itemById(catalog, itemId);
+  const keyStack =
+    selection.from === 'key' ? character.key_items?.find((s) => s.item === itemId) : undefined;
   const stack =
     selection.from === 'bag'
       ? character.inventory.stacks[selection.index]
-      : character.inventory.stacks.find((s) => s.item === itemId);
+      : (keyStack ?? character.inventory.stacks.find((s) => s.item === itemId));
   const can = (id: ActionId) => offered.includes(id) && !busy;
   const slots = selection.from === 'bag' ? slotsFor(def) : [];
   const target = slots.length > 0 ? defaultSlot(def, character) : null;
@@ -89,7 +98,7 @@ export function ItemDetail({
         <h3 className="flex items-center gap-1 font-semibold">
           <ItemIcon def={def} />
           {name}
-          {selection.from === 'bag' && stack && stack.count > 1 && (
+          {selection.from !== 'slot' && stack && stack.count > 1 && (
             <span className="text-neutral-400"> ×{stack.count}</span>
           )}
         </h3>
@@ -112,6 +121,13 @@ export function ItemDetail({
         </p>
       )}
       {def && <Bonus def={def} />}
+      {def?.description && <p className="text-sm text-neutral-300">{def.description}</p>}
+      {selection.from === 'key' && (
+        <>
+          <p className="text-sm text-amber-300">의뢰: {questTitle ?? UNKNOWN_QUEST}</p>
+          <p className="text-xs text-neutral-400">{KEY_ITEM_LOCKED_REASON}</p>
+        </>
+      )}
       {target && (
         <>
           <StatDeltas

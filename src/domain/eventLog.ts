@@ -70,6 +70,7 @@ const KIND_LABELS: Record<EventKind, string> = {
   rest_ended: '휴식',
   move_paused: '멈춤',
   item_gained: '획득',
+  key_item_removed: '열쇠 반납',
   loot_pending: '전리품 보류',
   loot_discarded: '전리품 소실',
   equipment_changed: '장비',
