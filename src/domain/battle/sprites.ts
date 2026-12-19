@@ -110,6 +110,15 @@ export function pickCell(sheet: SpriteSheet, anim: UnitAnimation): SpriteCell | 
   return { name: 'idle', col: animationFrame(idle, anim.sinceMs) ?? 0, row: idle.row };
 }
 
+/**
+ * The cell of a weapon overlay. Like `pickCell`, but a fallen unit gets no weapon when the overlay has no
+ * `death` row (a weapon must not float over the body); any other missing row falls back to idle.
+ */
+export function pickOverlayCell(overlay: SpriteSheet, anim: UnitAnimation): SpriteCell | null {
+  if (anim.state === 'defeated' && !overlay.animations.death) return null;
+  return pickCell(overlay, anim);
+}
+
 /** Pixel size of the whole sheet image: widest row by number of rows. */
 export function sheetSize(sheet: SpriteSheet): [number, number] {
   const defs = Object.values(sheet.animations);

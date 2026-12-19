@@ -7,6 +7,7 @@ import {
   fxFrame,
   integerZoom,
   pickCell,
+  pickOverlayCell,
   sheetSize,
   stateAnim,
 } from './sprites';
@@ -64,14 +65,25 @@ describe('findUnitSheet job bodies', () => {
 });
 
 describe('overlay rows it does not draw', () => {
-  it('keeps showing the idle row for death instead of nothing', () => {
-    const overlay: SpriteSheet = {
-      ...sheet,
-      animations: { idle: sheet.animations.idle!, attack: sheet.animations.attack! },
-    };
-    expect(pickCell(overlay, { state: 'defeated', sinceMs: 5000 })).toMatchObject({
+  const overlay: SpriteSheet = {
+    ...sheet,
+    animations: { idle: sheet.animations.idle!, attack: sheet.animations.attack! },
+  };
+  it('hides the weapon of a fallen unit when the overlay has no death row', () => {
+    expect(pickOverlayCell(overlay, { state: 'defeated', sinceMs: 5000 })).toBeNull();
+    expect(pickOverlayCell(sheet, { state: 'defeated', sinceMs: 5000 })).toMatchObject({
+      name: 'death',
+    });
+  });
+  it('falls back to idle for other missing rows (cast, hit, move)', () => {
+    expect(pickOverlayCell(overlay, { state: 'idle', sinceMs: 0, hitSinceMs: 10 })).toMatchObject({
       name: 'idle',
-      row: 0,
+    });
+    expect(pickOverlayCell(overlay, { state: 'moving', sinceMs: 0 })).toMatchObject({
+      name: 'idle',
+    });
+    expect(pickOverlayCell(overlay, { state: 'casting', sinceMs: 0 })).toMatchObject({
+      name: 'attack',
     });
   });
 });

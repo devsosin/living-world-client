@@ -1,4 +1,4 @@
-import { pickCell, sheetSize, type SpriteCell } from '@/domain/battle';
+import { pickCell, pickOverlayCell, sheetSize, type SpriteCell } from '@/domain/battle';
 import type { SpriteSheet } from '@/domain/assets';
 import type { SpriteDraw } from './spriteDraw';
 import type { UnitMarker } from './fieldView';
@@ -15,7 +15,7 @@ export function UnitSprite({ unit, draw }: { unit: UnitMarker; draw: SpriteDraw 
   const cell = pickCell(sheet, anim);
   if (!cell) return null;
   const faces = unit.side === 'hostile' ? 'left' : 'right';
-  const weaponCell = weapon ? pickCell(weapon, anim) : null;
+  const weaponCell = weapon ? pickOverlayCell(weapon, anim) : null;
   return (
     <>
       <SheetCell sheet={sheet} cell={cell} faces={faces} s={s} testId="unit-sprite" />

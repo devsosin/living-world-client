@@ -18,6 +18,7 @@ import {
   type FxId,
   type HitRec,
   pickCell,
+  pickOverlayCell,
   type SpriteCell,
   sheetSize,
   stateOfCode,
@@ -354,7 +355,7 @@ export class CrowdPainter {
           if (cell) {
             this.drawCell(ctx, sheet, img, cell, slot.flip, X, Y, zoom);
             const wImg = slot.weapon ? this.image(slot.weapon.src) : null;
-            const wCell = slot.weapon && wImg ? pickCell(slot.weapon, anim) : null;
+            const wCell = slot.weapon && wImg ? pickOverlayCell(slot.weapon, anim) : null;
             if (slot.weapon && wImg && wCell) {
               this.drawCell(ctx, slot.weapon, wImg, wCell, slot.flip, X, Y, zoom);
             }
