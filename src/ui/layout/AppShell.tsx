@@ -1,13 +1,10 @@
-import { useEffect } from 'react';
+import { Suspense, useEffect } from 'react';
 import { isGameTab, shownTab } from '@/domain/tabs';
-import { BattleScreen } from '@/ui/features/battle/BattleScreen';
 import { ActionRail } from '@/ui/features/actions/ActionRail';
 import { Bestiary } from '@/ui/features/bestiary/Bestiary';
 import { ArmyPanel } from '@/ui/features/character/ArmyPanel';
 import { CharacterPanel } from '@/ui/features/character/CharacterPanel';
 import { StatusBar } from '@/ui/features/character/StatusBar';
-import { DungeonScreen } from '@/ui/features/dungeon/DungeonScreen';
-import { DungeonSummary } from '@/ui/features/dungeon/DungeonSummary';
 import { GameScreen } from '@/ui/features/game-screen/GameScreen';
 import { SurroundingsPanel } from '@/ui/features/surroundings/SurroundingsPanel';
 import { SessionReplacedNotice } from '@/ui/features/game-screen/SessionReplacedNotice';
@@ -15,19 +12,12 @@ import { PlayTabs } from '@/ui/features/game-screen/PlayTabs';
 import { TravelScene } from '@/ui/features/travel-scene/TravelScene';
 import { PlaceCard } from '@/ui/features/place/PlaceCard';
 import { DiscoveryToast } from '@/ui/features/play-log/DiscoveryToast';
-import { ShopSheet } from '@/ui/features/shop/ShopSheet';
 import { ClassOfferNotice } from '@/ui/features/character/ClassOfferNotice';
 import { GrowthNotice } from '@/ui/features/character/stats/GrowthNotice';
 import { GuideCard } from '@/ui/features/game-screen/GuideCard';
 import { StatPointsNotice } from '@/ui/features/character/stats/StatPointsNotice';
-import { BattleRecordsSheet } from '@/ui/features/replay/BattleRecordsSheet';
-import { ReplayScreen } from '@/ui/features/replay/ReplayScreen';
-import { DialogueSheet } from '@/ui/features/dialogue/DialogueSheet';
-import { TavernSheet } from '@/ui/features/tavern/TavernSheet';
 import { PartyBar } from '@/ui/features/party/PartyBar';
-import { PartySheet } from '@/ui/features/party/PartySheet';
 import { PlayLog } from '@/ui/features/play-log/PlayLog';
-import { WorldMap } from '@/ui/features/map/WorldMap';
 import { WorldNews } from '@/ui/features/world-news/WorldNews';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { useEventHistory } from '@/ui/hooks/useEventLog';
@@ -36,6 +26,20 @@ import { useRealtime } from '@/ui/hooks/useRealtime';
 import { useDungeonScreen } from '@/ui/hooks/useDungeonScreen';
 import { useDesktop } from '@/ui/hooks/useDesktop';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import {
+  BattleRecordsSheet,
+  BattleScreen,
+  DialogueSheet,
+  DungeonScreen,
+  DungeonSummary,
+  OnDemand,
+  PaneFallback,
+  PartySheet,
+  ReplayScreen,
+  ShopSheet,
+  TavernSheet,
+  WorldMap,
+} from './lazyScreens';
 import { MobileTabs } from './MobileTabs';
 import { Pane } from './Pane';
 import { RefPane } from './RefPane';
@@ -56,6 +60,11 @@ export function AppShell() {
   const playTab = useUiStore((s) => s.playTab);
   const desktop = useDesktop();
   const battleId = useBattleStore((s) => s.start?.battle_id ?? null);
+  const shopOpen = useUiStore((s) => s.shopOpen);
+  const tavernOpen = useUiStore((s) => s.tavernOpen);
+  const partyOpen = useUiStore((s) => s.partyOpen);
+  const recordsOpen = useUiStore((s) => s.recordsOpen);
+  const replayOpen = useUiStore((s) => s.replayBattleId !== null);
   const inBattle = useBattleStore((s) => s.phase !== 'idle');
   const active = shownTab(selected, inBattle);
   // A battle that starts (or is resumed by a snapshot) pulls a phone user back to the play tab.
@@ -122,7 +131,11 @@ export function AppShell() {
                 </Pane>
               }
               rail={<RailSlot active={active} />}
-              battle={<BattleScreen className="flex-1" />}
+              battle={
+                <OnDemand wanted={inBattle} fallback={<PaneFallback />}>
+                  <BattleScreen className="flex-1" />
+                </OnDemand>
+              }
               dungeon={
                 <Pane tab="play" active={active} className="flex-1">
                   <DungeonPane />
@@ -140,7 +153,9 @@ export function AppShell() {
               <WorldNews className="flex-1" />
             </RefPane>
             <RefPane id="map" tab="map" active={active} refTab={refTab}>
-              <WorldMap className="flex-1" />
+              <Suspense fallback={<PaneFallback />}>
+                <WorldMap className="flex-1" />
+              </Suspense>
             </RefPane>
             <RefPane id="surroundings" tab="surroundings" active={active} refTab={refTab}>
               <SurroundingsPanel className="flex-1" />
@@ -150,12 +165,25 @@ export function AppShell() {
             </RefPane>
           </div>
         </main>
-        <ShopSheet />
-        <TavernSheet />
-        <DialogueSheet />
-        <PartySheet />
-        <BattleRecordsSheet />
-        <ReplayScreen />
+        <OnDemand wanted={shopOpen}>
+          <ShopSheet />
+        </OnDemand>
+        <OnDemand wanted={tavernOpen}>
+          <TavernSheet />
+        </OnDemand>
+        {/* Always mounted: it opens the dialogue session from the first snapshot. */}
+        <Suspense fallback={null}>
+          <DialogueSheet />
+        </Suspense>
+        <OnDemand wanted={partyOpen}>
+          <PartySheet />
+        </OnDemand>
+        <OnDemand wanted={recordsOpen}>
+          <BattleRecordsSheet />
+        </OnDemand>
+        <OnDemand wanted={replayOpen}>
+          <ReplayScreen />
+        </OnDemand>
         <nav className="pb-[env(safe-area-inset-bottom)] lg:hidden">
           <MobileTabs />
         </nav>
@@ -168,8 +196,18 @@ export function AppShell() {
 /** Run screen or end-of-run summary, whichever the server state calls for. */
 function DungeonPane() {
   const s = useDungeonScreen();
-  if (s.screen === 'run') return <DungeonScreen run={s.run} />;
-  if (s.screen === 'summary') return <DungeonSummary outcome={s.outcome} />;
+  if (s.screen === 'run')
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <DungeonScreen run={s.run} />
+      </Suspense>
+    );
+  if (s.screen === 'summary')
+    return (
+      <Suspense fallback={<PaneFallback />}>
+        <DungeonSummary outcome={s.outcome} />
+      </Suspense>
+    );
   return null;
 }
 
