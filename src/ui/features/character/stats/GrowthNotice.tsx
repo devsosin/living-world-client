@@ -3,6 +3,7 @@ import type { WorldEvent } from '@/domain/events';
 import { changeLines } from '@/domain/statView';
 import { useEventLog } from '@/ui/hooks/useEventLog';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
+import { NoticeStrip } from '@/ui/common/NoticeStrip';
 
 // stat_trained / passive_level_up / training_hint go to the log and the toast (DiscoveryToast).
 const GROWTH = new Set(['stat_allocated']);
@@ -25,10 +26,7 @@ export function GrowthNotice({ className }: { className?: string }) {
   const shown = fresh.slice(-SHOWN);
   const hidden = fresh.length - shown.length;
   return (
-    <div
-      role="status"
-      className={`flex shrink-0 items-center gap-2 border-b border-emerald-300/40 bg-emerald-950/30 px-3 py-1 text-sm ${className ?? ''}`}
-    >
+    <NoticeStrip tone="emerald" role="status" className={className}>
       <ul className="min-w-0 flex-1 text-emerald-100">
         {shown.map((e) => (
           <li key={e.seq} className="break-words">
@@ -51,6 +49,6 @@ export function GrowthNotice({ className }: { className?: string }) {
       >
         확인
       </button>
-    </div>
+    </NoticeStrip>
   );
 }

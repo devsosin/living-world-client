@@ -69,9 +69,8 @@ export function useMoveFlow(snapshot: WorldSnapshot): MoveFlow {
   const enabled =
     !inBattle &&
     (offered('move_to_point') || offered('move_to_location') || offered('cancel_move'));
-  const [picked, setPicked] = useState<{ point: MapPoint; location: LocationId | null } | null>(
-    null,
-  );
+  const picked = useUiStore((s) => s.mapPick);
+  const setPicked = useUiStore((s) => s.setMapPick);
   const target = enabled ? (picked?.point ?? null) : null;
   const location = target ? (picked?.location ?? null) : null;
   const [chosenMode, setMode] = useState<MoveMode>('walk');

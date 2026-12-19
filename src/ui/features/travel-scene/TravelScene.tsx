@@ -1,7 +1,7 @@
 import { canApproach } from '@/domain/nearbyView';
 import { timeOfDay } from '@/domain/clock';
 import { placePlayer } from '@/domain/mapPosition';
-import type { NearbyEntry } from '@/domain/nearby';
+import { canEngage, type NearbyEntry } from '@/domain/nearby';
 import { layoutMarkers, type RingBox, type SceneFrame } from '@/domain/sceneView';
 import type { WorldSnapshot } from '@/domain/snapshot';
 import { headingOfPlace, sceneIdForPlace, travelLine } from '@/domain/travelView';
@@ -70,10 +70,10 @@ function Moving({
     setRefTab('surroundings');
   };
   const onPick = (e: NearbyEntry) => {
-    if (e.engageable) pick(e.id);
+    if (canEngage(e)) pick(e.id);
     else showList(e.id);
   };
-  const engage = picked?.engageable ? picked : null;
+  const engage = picked && canEngage(picked) ? picked : null;
   return (
     <section
       aria-label="이동 장면"
@@ -94,7 +94,7 @@ function Moving({
               entry={m.entry}
               x={m.x}
               y={m.y}
-              danger={m.entry.engageable}
+              danger={canEngage(m.entry)}
               highlighted={pickedId === m.entry.id}
               onPick={onPick}
             />
@@ -149,6 +149,7 @@ function Moving({
         </div>
         {snapshot.available_actions.includes('cancel_move') && (
           <CancelMoveButton
+            className="max-lg:hidden"
             disabled={pending}
             onCancel={() => submit({ action_id: 'cancel_move' })}
           />

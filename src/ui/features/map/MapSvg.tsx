@@ -33,9 +33,6 @@ interface Props {
   onSelectIncident: (id: string) => void;
   /** Controls drawn over the map's top-left corner (layer switches, legend). */
   controls?: ReactNode;
-  /** While moving: a one-tap "이동 취소" pill on the destination marker (server `cancel_move`). */
-  onCancelMove?: () => void;
-  cancelDisabled?: boolean;
   /** Map-level actions under the reset-view button (top-right), e.g. cancelling the move in progress. */
   actions?: ReactNode;
   /**
@@ -159,66 +156,6 @@ function Node({ node, onSelect }: { node: NodeMarker; onSelect: (id: LocationId)
   );
 }
 
-/** Destination marker's cancel pill: 64x28 px drawn, 64x44 px tappable, above the marker. */
-function CancelPill({
-  at,
-  disabled,
-  onCancel,
-}: {
-  at: MapPoint;
-  disabled: boolean;
-  onCancel: () => void;
-}) {
-  const fire = () => {
-    if (!disabled) onCancel();
-  };
-  return (
-    <g
-      data-testid="cancel-move-marker"
-      transform={`translate(${at.x} ${at.y})`}
-      role="button"
-      tabIndex={0}
-      aria-label="이동 취소"
-      aria-disabled={disabled}
-      className={`outline-none focus-visible:[&_.pill]:stroke-white ${disabled ? 'opacity-50' : 'cursor-pointer'}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        fire();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          fire();
-        }
-      }}
-    >
-      <Fixed px>
-        <rect x={-32} y={-68} width={64} height={44} className="fill-transparent" />
-        <line x1={0} y1={-24} x2={0} y2={-8} strokeWidth={1.5} className="stroke-red-300" />
-        <rect
-          x={-32}
-          y={-60}
-          width={64}
-          height={28}
-          rx={8}
-          strokeWidth={1.5}
-          className="pill fill-red-900 stroke-red-300"
-        />
-        <text
-          y={-41}
-          textAnchor="middle"
-          fontSize={13}
-          fontWeight={700}
-          className="fill-red-50"
-          pointerEvents="none"
-        >
-          ✕ 취소
-        </text>
-      </Fixed>
-    </g>
-  );
-}
-
 const PIN_SIZE = R * 3;
 
 /** `marker_player` pin with its tip on the position; the ring-and-dot marker without the asset. */
@@ -285,8 +222,6 @@ export function MapSvg({
   onSelectIncident,
   controls,
   actions,
-  onCancelMove,
-  cancelDisabled = false,
   popup,
   popupAnchor,
   hint,
@@ -396,13 +331,6 @@ export function MapSvg({
               );
             })}
           </g>
-          {onCancelMove && view.trail?.kind === 'active' && (
-            <CancelPill
-              at={view.trail.points[view.trail.points.length - 1]!}
-              disabled={cancelDisabled}
-              onCancel={onCancelMove}
-            />
-          )}
           <IncidentPins pins={view.pins} onSelect={onSelectIncident} />
           <PartyPins pins={view.party} />
           {view.player && (

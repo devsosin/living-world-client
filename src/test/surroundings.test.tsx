@@ -112,6 +112,35 @@ describe('SurroundingsPanel', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('an entry held by another fight says 조우 중 and its 접근하기 is disabled with the server reason', async () => {
+    const user = userEvent.setup();
+    mockWorld.setEngaged(['rm_1']);
+    setup();
+    const row = await listRow(/고블린 무리.*조우 중/);
+    expect(within(row).getByText(/조우 중/)).toBeInTheDocument();
+    await user.click(row);
+    const sheet = screen.getByRole('dialog');
+    expect(within(sheet).getByText('이미 조우 중인 개체다')).toBeInTheDocument();
+    expect(within(sheet).getByRole('button', { name: '접근하기' })).toBeDisabled();
+    expect(within(sheet).queryByRole('group', { name: '접근 수단' })).not.toBeInTheDocument();
+  });
+
+  it('근처의 모험가: strangers show name, job, bearing and distance only; party members show HP', async () => {
+    mockWorld.setStrangers([{ name: '카이', job: '궁수', point: { x: 30, y: 68.5 } }]);
+    setup();
+    const list = await screen.findByRole('region', { name: '근처의 모험가' });
+    const row = within(list).getByText('카이').closest('li')!;
+    expect(row).toHaveTextContent(/궁수/);
+    expect(row).toHaveTextContent(/(북|동|남|서)\S* \d(\.\d)? km/);
+    expect(within(row).queryByRole('meter')).not.toBeInTheDocument();
+  });
+
+  it('no 근처의 모험가 section when the server sends no players', async () => {
+    setup();
+    await screen.findByRole('group', { name: '방위별 목록' });
+    expect(screen.queryByRole('region', { name: '근처의 모험가' })).not.toBeInTheDocument();
+  });
+
   it('TARGET_NOT_FOUND is shown and the list is refetched', async () => {
     const user = userEvent.setup();
     let reads = 0;

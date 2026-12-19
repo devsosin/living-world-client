@@ -13,7 +13,7 @@ import { previewPath, startPointMove, withProgress } from './pointMoves';
 import { MOCK_MAP, TIME_SCALE } from './seed';
 import { settleTamed, tamedFromEncounter } from './tamedSettle';
 import { approachNearby } from './nearbyActions';
-import { nearbyAt } from './nearbyWorld';
+import { nearbyAt, strangersView, type MockCrowd } from './nearbyWorld';
 import { advanceWorld, contributeEvent } from './worldEvents';
 import { MOCK_ITEMS, MOCK_UNIT_SKILLS, skillForWeapon } from './phase2/catalog';
 import { MOCK_UNIT_TRAITS, MOCK_VARIANT_UNITS } from './phase2/variants';
@@ -258,6 +258,16 @@ export class MockWorld {
     return gainLevels(this.ctx.state, levels);
   }
 
+  /** Dev/test shortcut: another player's fight holds these roamers ("조우 중"; approaching them answers `ENCOUNTER_LOCKED`). */
+  setEngaged(ids: string[]): void {
+    this.ctx.state.crowd.engaged = [...ids];
+  }
+
+  /** Dev/test shortcut: non-party players standing around (the snapshot shows them coarsely, D-191). */
+  setStrangers(strangers: MockCrowd['strangers']): void {
+    this.ctx.state.crowd.strangers = structuredClone(strangers);
+  }
+
   /** Dev/test shortcut: the gold and food the settlement draws on. */
   setSupplies(gold: number, food: number): void {
     this.ctx.state.supplies = { gold, food };
@@ -376,6 +386,7 @@ export class MockWorld {
     this.settle();
     const s = this.ctx.state;
     refreshJobs(s);
+    const players = [...playersView(s), ...strangersView(this.ctx)];
     const specials = [...activeSpecials(s), ...trainingSpecials(s)];
     const weaponId = s.character.equipment?.weapon;
     const weapon = MOCK_ITEMS.find((i) => i.id === weaponId)?.weapon_type ?? null;
@@ -440,7 +451,7 @@ export class MockWorld {
       ...(npcsHere(this.ctx).length > 0 ? { npcs_here: npcsHere(this.ctx) } : {}),
       ...(this.ai.mode !== 'off' || this.ai.degraded ? { ai: { ...this.ai } } : {}),
       ...(partyView(s) ? { party: partyView(s) } : {}),
-      ...(playersView(s).length > 0 ? { players: playersView(s) } : {}),
+      ...(players.length > 0 ? { players } : {}),
       ...(s.party.received.length > 0 ? { party_invites: receivedView(s) } : {}),
       ...(s.p2.quests.length > 0 ? { quests: structuredClone(s.p2.quests) } : {}),
       ...(s.p2.offers.length > 0 ? { class_offers: structuredClone(s.p2.offers) } : {}),

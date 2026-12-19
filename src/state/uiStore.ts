@@ -1,11 +1,17 @@
 import { createStore } from 'zustand/vanilla';
 import type { MobileTabId, PlayTabId, RefTabId, SheetTabId } from '@/domain/tabs';
-import type { ConnectionStatus } from '@/domain/types';
+import type { MapPoint } from '@/domain/map';
+import type { ConnectionStatus, LocationId } from '@/domain/types';
 import { loadDismissedOutcome, saveDismissedOutcome } from './dismissedOutcome';
 
 export interface MapLayers {
   territory: boolean;
   incidents: boolean;
+}
+
+export interface MapPick {
+  point: MapPoint;
+  location: LocationId | null;
 }
 
 /** UI-only state. Server state belongs to TanStack Query / the socket, never here. */
@@ -45,6 +51,9 @@ export interface UiState {
   /** Key (`outcomeKey`) of the dungeon clear/fail the player closed; its summary stays hidden, also after a reload. */
   dismissedDungeonOutcome: string;
   dismissDungeonOutcome(key: string): void;
+  /** Destination picked on the map and not yet sent (preview). Cleared when sent, closed or the move is cancelled. */
+  mapPick: MapPick | null;
+  setMapPick(pick: MapPick | null): void;
   /** Trace ids listed when the first data came in (a reload must not flag them as new); null = not read yet. */
   signBaseline: readonly string[] | null;
   setSignBaseline(ids: readonly string[]): void;
@@ -118,6 +127,8 @@ export const uiStore = createStore<UiState>()((set) => ({
     saveDismissedOutcome(key);
     set({ dismissedDungeonOutcome: key });
   },
+  mapPick: null,
+  setMapPick: (mapPick) => set({ mapPick }),
   signBaseline: null,
   setSignBaseline: (signBaseline) => set({ signBaseline }),
   pickedNearbyId: null,

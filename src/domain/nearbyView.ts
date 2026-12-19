@@ -59,6 +59,11 @@ export function trendArrow(trend: string | undefined): string {
   return trend ? (TREND_ARROWS[trend] ?? '') : '';
 }
 
+/** Badge text of an entry another player's fight holds (`NearbyEntry.engaged`). */
+export const ENGAGED_LABEL = '조우 중';
+/** The server's `ENCOUNTER_LOCKED` reason, shown where the approach button would be. */
+export const ENCOUNTER_LOCKED_MESSAGE = '이미 조우 중인 개체다';
+
 /** The server offers `approach_nearby` only when nothing else is going on; the client adds no rule of its own. */
 export function canApproach(available: readonly ActionId[]): boolean {
   return available.includes('approach_nearby');

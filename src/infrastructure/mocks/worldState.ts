@@ -8,6 +8,7 @@ import type { Encounter, Movement } from '@/domain/movement';
 import type { SpecialAction } from '@/domain/specialActions';
 import type { PausedMove, Rest } from '@/domain/rest';
 import { canApproach } from './nearbyWorld';
+import type { MockCrowd } from './nearbyWorld';
 import { newDiscovery, specialActionIds, type DiscoveryState } from './discovery';
 import { phase2Actions } from './phase2/available';
 import { createP2, withPhase2, type P2State, type Scenario } from './phase2/state';
@@ -78,6 +79,8 @@ export interface WorldState {
   p2: P2State;
   /** PHASE 4 party: this character's party, sent and received invites. */
   party: MockParty;
+  /** Dev shortcuts (`window.__mock.world`): roamers another player's fight holds, and non-party players standing around. */
+  crowd: MockCrowd;
 }
 
 /** What the action modules need: the state and the clock. */
@@ -136,6 +139,7 @@ export function createState(
     discovery: newDiscovery(),
     p2: createP2(scenario),
     party: createParty(),
+    crowd: { engaged: [], strangers: [] },
   };
 }
 
