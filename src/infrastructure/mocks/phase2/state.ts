@@ -62,6 +62,8 @@ export function withPhase2(base: Character, scenario: Scenario): Character {
           { item: 'iron_sword', count: 1 },
           { item: 'leather_armor', count: 1 },
           { item: 'copper_ring', count: 1 },
+          { item: 'chain_mail', count: 1 },
+          { item: 'witch_staff', count: 1 },
         ];
   const c: Character = { ...base, inventory: { capacity: BAG_CAPACITY, stacks } };
   if (scenario === 'fresh') {

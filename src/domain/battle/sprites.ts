@@ -23,7 +23,7 @@ export interface UnitAnimation {
   hitSinceMs?: number;
 }
 
-/** Which sheet draws a unit: species first (monsters, then bosses), then mercenary, then the adventurer. */
+/** Which sheet draws a unit: species first (monsters, then bosses), then mercenary, then the job body (class id), then the adventurer. */
 export function findUnitSheet(
   manifest: AssetManifest | null | undefined,
   appearance: UnitAppearance | undefined,
@@ -34,7 +34,11 @@ export function findUnitSheet(
   const species = appearance?.species;
   if (species) return sprites.monsters?.[species] ?? sprites.bosses?.[species] ?? null;
   if (appearance?.mercenary && appearance.job) return sprites.mercenaries?.[appearance.job] ?? null;
-  if (isPlayer || appearance?.job) return sprites.characters?.adventurer ?? null;
+  if (isPlayer || appearance?.job) {
+    const bodies = sprites.characters;
+    // A class without its own body yet (or an unknown job) keeps the adventurer body.
+    return (appearance?.job && bodies?.[appearance.job]) || (bodies?.adventurer ?? null);
+  }
   return null;
 }
 
@@ -104,6 +108,15 @@ export function pickCell(sheet: SpriteSheet, anim: UnitAnimation): SpriteCell | 
   const idle = sheet.animations.idle;
   if (!idle) return null;
   return { name: 'idle', col: animationFrame(idle, anim.sinceMs) ?? 0, row: idle.row };
+}
+
+/**
+ * The cell of a weapon overlay. Like `pickCell`, but a fallen unit gets no weapon when the overlay has no
+ * `death` row (a weapon must not float over the body); any other missing row falls back to idle.
+ */
+export function pickOverlayCell(overlay: SpriteSheet, anim: UnitAnimation): SpriteCell | null {
+  if (anim.state === 'defeated' && !overlay.animations.death) return null;
+  return pickCell(overlay, anim);
 }
 
 /** Pixel size of the whole sheet image: widest row by number of rows. */

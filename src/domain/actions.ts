@@ -172,6 +172,8 @@ export const ERROR_STATUS = {
   // Party (PHASE 4)
   PARTY_FULL: 422,
   ALREADY_IN_PARTY: 422,
+  /** `approach_nearby` (or a fight) on an entry another player's battle holds (`NearbyEntry.engaged`). */
+  ENCOUNTER_LOCKED: 422,
   INVITE_EXPIRED: 422,
   NOT_PARTY_LEADER: 403,
   ITEM_NOT_FOUND: 404,

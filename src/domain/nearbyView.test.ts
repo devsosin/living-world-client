@@ -1,4 +1,4 @@
-import type { Nearby, NearbyEntry } from './nearby';
+import { canEngage, type Nearby, type NearbyEntry } from './nearby';
 import {
   attitudeTone,
   canApproach,
@@ -61,5 +61,14 @@ describe('nearby view', () => {
     expect(attitudeTone('curious')).toBe('unknown');
     expect(canApproach(['rest', 'approach_nearby'])).toBe(true);
     expect(canApproach(['rest'])).toBe(false);
+  });
+});
+
+describe('canEngage', () => {
+  it("is the server's engageable unless another player's fight holds the entry", () => {
+    expect(canEngage({ engageable: true })).toBe(true);
+    expect(canEngage({ engageable: true, engaged: true })).toBe(false);
+    expect(canEngage({ engaged: true })).toBe(false);
+    expect(canEngage({})).toBe(false);
   });
 });

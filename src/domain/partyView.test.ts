@@ -9,6 +9,7 @@ import {
   moveSummary,
   onlineCount,
   partyPins,
+  nearbyPlayers,
   partyPlayers,
   secondsLeft,
 } from './partyView';
@@ -53,6 +54,21 @@ describe('partyView', () => {
     expect(rows[1]?.vitals).toEqual({ hp: 7, max_hp: 70, mp: 3, max_mp: 30 });
     expect(memberRows(party, snapshot())[0]?.vitals).toBeNull();
     expect(partyPlayers(snapshot([player(1), unknown]))).toHaveLength(1);
+  });
+
+  it('nearbyPlayers keeps only the coarse entries, and pins carry the exact HP', () => {
+    const stranger = {
+      visibility: 'nearby',
+      name: '카이',
+      job: '궁수',
+      bearing: 'n',
+      distance_km: 1.5,
+    } as PlayerView;
+    const unknown = { visibility: 'ghost' } as unknown as PlayerView;
+    const players = [player(1), stranger, unknown];
+    expect(nearbyPlayers({ players })).toEqual([stranger]);
+    expect(nearbyPlayers({})).toEqual([]);
+    expect(partyPins({ players }).map((p) => [p.hp, p.max_hp])).toEqual([[40, 80]]);
   });
 
   it('has room below four members', () => {

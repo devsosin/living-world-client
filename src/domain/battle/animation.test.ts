@@ -67,17 +67,24 @@ describe('unitAnimation', () => {
 });
 
 describe('hitEffects', () => {
+  it('plays a skill with its own art over the target, no effect for other skills or a missing target', () => {
+    const skill = (name: string, target?: number) =>
+      ({ type: 'skill_used', unit: 1, skill: name, ...(target ? { target } : {}) }) as FrameEvent;
+    const f = frame(1, 'idle', [skill('fireball', 2), skill('guard', 2), skill('fireball')]);
+    expect(hitEffects([f], f, 1, TICK).map((e) => [e.id, e.target])).toEqual([['fx_fireball', 2]]);
+  });
+
   it('lists hits inside the window with their own clock, none for misses or old hits', () => {
     const miss = { ...hit(), hit: false } as FrameEvent;
     const h = [frame(1, 'idle', [hit()]), frame(3, 'idle', [miss, hit()])];
     const fx = hitEffects(h, h[1]!, 3, TICK);
     expect(fx.map((e) => [e.key, e.target, e.elapsedMs])).toEqual([
-      ['1:0:2', 2, 300],
-      ['3:1:2', 2, 100],
+      ['1:0:fx_hit:2', 2, 300],
+      ['3:1:fx_hit:2', 2, 100],
     ]);
     expect(fx[1]!.pos).toEqual([20, 10]);
     expect(hitEffects(h, h[1]!, 3.5, TICK)[1]?.elapsedMs).toBeCloseTo(150);
-    expect(hitEffects(h, h[1]!, 11.5, TICK).map((e) => e.key)).toEqual(['3:1:2']); // first one is over
+    expect(hitEffects(h, h[1]!, 11.5, TICK).map((e) => e.key)).toEqual(['3:1:fx_hit:2']); // first one is over
     expect(hitEffects(h, h[1]!, 20, TICK)).toEqual([]);
   });
 });

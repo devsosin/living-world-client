@@ -31,6 +31,11 @@ const SPRITE_GROUPS = [
 ];
 const FPS = { idle: 6, move: 8, attack: 10, hit: 8, death: 6, cast: 10 };
 const LOOP = new Set(['idle', 'move']);
+/** Foot-centre row of a frame by frame size (design/25: 32 px frames stand on y=28; the 64 px bosses on y=61). */
+const FEET_Y = { 32: 28, 64: 61 };
+const DEFAULT_FX_FPS = 12;
+/** Effects that read better slower than the default: a one-frame arrow would flash for 83 ms. */
+const FX_FPS = { fx_arrow: 4 };
 
 /** The `scenes` group when the docs checkout has it; an older checkout just lists no scenes here. */
 function sceneDefIfAny(def) {
@@ -123,6 +128,21 @@ export function packAtlas(frames, [fw, fh]) {
 
 const byName = (a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 
+/** Rows of an overlay sheet with no visible pixel (the art did not draw them), by row index. */
+function emptyOverlayRows(file, frame) {
+  const img = decodePng(readFileSync(file));
+  const empty = new Set();
+  for (let row = 0; row < img.height / frame; row++) {
+    let seen = false;
+    for (let y = row * frame; y < (row + 1) * frame && !seen; y++)
+      for (let x = 0; x < img.width && !seen; x++) seen = img.data[(y * img.width + x) * 4 + 3] > 0;
+    if (!seen) empty.add(row);
+  }
+  return empty;
+}
+
+const omitted = (a, outDir) => emptyOverlayRows(join(outDir, a.outPath), a.frame);
+
 /** Builds manifest.json content from the files that exist under outDir plus the packed icon atlases. */
 export function buildManifest(assets, outDir, hasPalette, atlases = {}, sceneDef = null) {
   const m = { version: 1, scale: { art_px_per_map_unit: 16 } };
@@ -151,18 +171,26 @@ export function buildManifest(assets, outDir, hasPalette, atlases = {}, sceneDef
       m.sprites[a.group][a.id] = {
         src: a.outPath,
         frame: [a.frame, a.frame],
-        anchor: [a.frame / 2, (a.frame * 7) / 8],
+        anchor: [a.frame / 2, FEET_Y[a.frame] ?? (a.frame * 7) / 8],
         facing: 'right',
+        // An overlay's undrawn rows (death, cast) are left out so the renderer falls back to its idle row
+        // instead of drawing nothing.
         animations: Object.fromEntries(
-          a.rows.map((r, row) => {
+          a.rows.flatMap((r, row) => {
+            if (a.kind === 'overlay' && omitted(a, outDir).has(row)) return [];
             const o = { row, frames: a.anim[r].frames, fps: FPS[r], loop: LOOP.has(r) };
             if (r === 'death') o.hold_last = true;
-            return [r, o];
+            return [[r, o]];
           }),
         ),
       };
     } else if (a.kind === 'fx') {
-      m.fx[a.id] = { src: a.outPath, frame: a.frame, frames: a.frames, fps: 12 };
+      m.fx[a.id] = {
+        src: a.outPath,
+        frame: a.frame,
+        frames: a.frames,
+        fps: FX_FPS[a.id] ?? DEFAULT_FX_FPS,
+      };
     } else if (a.plain) {
       m.map[a.id] = { src: a.outPath, size: a.size, bounds: [0, 0, 100, 100] };
     } else if (a.kind === 'tile') {

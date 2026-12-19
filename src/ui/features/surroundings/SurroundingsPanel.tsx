@@ -7,6 +7,7 @@ import { useDesktop } from '@/ui/hooks/useDesktop';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useUiStore } from '@/ui/hooks/useUiStore';
 import { NearbyItem } from './NearbyItem';
+import { NearbyPlayers } from './NearbyPlayers';
 import { NearbySheet } from './NearbySheet';
 import { SurroundingsScene } from './SurroundingsScene';
 
@@ -116,6 +117,7 @@ export function SurroundingsPanel({ className }: { className?: string }) {
             </ul>
           </div>
         ))}
+        <NearbyPlayers snapshot={data} />
         {rejection && (
           <p role="alert" className="px-3 text-sm text-red-400">
             {rejection}

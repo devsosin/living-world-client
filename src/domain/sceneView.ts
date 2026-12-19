@@ -1,4 +1,4 @@
-import type { Bearing, NearbyEntry, NearbyTier } from './nearby';
+import { canEngage, type Bearing, type NearbyEntry, type NearbyTier } from './nearby';
 import type { GameMap, LocationKind, MapPoint, TerrainKind } from './map';
 
 /**
@@ -84,7 +84,7 @@ export const MAX_PER_BEARING = 3;
 const SPREAD = 0.3;
 
 const PRIORITY = (e: NearbyEntry) =>
-  e.engageable
+  canEngage(e)
     ? 0
     : e.attitude === 'hostile'
       ? 1

@@ -50,7 +50,8 @@ describe('mock PHASE 2 world', () => {
 
   it('a full bag keeps the drop as pending loot and claiming needs room', () => {
     const { world, act } = setup();
-    for (let i = 0; i < 18; i += 1) world.dropLoot(`filler_${i}`, 1);
+    const free = 24 - world.snapshot().character.inventory.stacks.length;
+    for (let i = 0; i < free; i += 1) world.dropLoot(`filler_${i}`, 1);
     expect(world.snapshot().character.inventory.stacks).toHaveLength(24);
     world.dropLoot('bone', 2);
     expect(world.snapshot().pending_loot).toEqual([
