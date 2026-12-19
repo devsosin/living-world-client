@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  CHANNEL_ICON,
   CHANNEL_LABEL,
   CHAT_CHANNELS,
   isWritable,
@@ -7,6 +8,7 @@ import {
   type ChatMessage,
 } from '@/domain/chat';
 import { unreadLabel } from '@/domain/chatView';
+import { AtlasIcon } from '@/ui/common/AtlasIcon';
 import { chatStore } from '@/state/chatStore';
 import { useBlocked, useChatStore } from '@/ui/hooks/useChat';
 import { useDesktop, useWide } from '@/ui/hooks/useDesktop';
@@ -58,6 +60,13 @@ export function ChatPanel({ className }: { className?: string }) {
               onClick={() => setChannel(c)}
               className={`-mb-px min-h-11 border-b-2 px-3 text-sm whitespace-nowrap ${channel === c ? 'border-amber-300 font-bold' : 'border-transparent text-neutral-300'}`}
             >
+              <AtlasIcon
+                group="ui"
+                name={CHANNEL_ICON[c]}
+                scale={0.5}
+                fallback={null}
+                className="mr-1"
+              />
               {CHANNEL_LABEL[c]}
               {unread[c] && channel !== c ? (
                 <span
@@ -75,6 +84,7 @@ export function ChatPanel({ className }: { className?: string }) {
           onClick={() => setListOpen(true)}
           className="min-h-11 shrink-0 px-3 text-xs text-neutral-300"
         >
+          <AtlasIcon group="ui" name="icon_block" scale={0.5} fallback={null} className="mr-1" />
           차단 {blocked.length}
         </button>
       </div>

@@ -73,6 +73,8 @@ scripts/verify.sh --e2e   # also Playwright (first: pnpm exec playwright install
 scripts/verify.sh --quick   # per-PR: typecheck + eslint on changed files + `vitest related` (changed vs origin/develop); no build
 ```
 
+Assets from `../pixel_art`: `pnpm assets:import:pixel-art` (the one importer with `--from`; the approved drafts are listed one by one in `scripts/assets/pixel-art-sources.json`, the rest still comes from `../docs` originals). Procedure and rules: README "자산 가져오기".
+
 Battle render benchmark (dev only, `bench.html`): `pnpm bench:battle -- --sizes 1000v1000 --profiles mobile` (Playwright; mobile = 4x CPU throttle).
 
 Individual: `pnpm typecheck | lint | test | build | e2e | format`. Clean `node_modules/`, `dist/`, `test-results/` after task runs.

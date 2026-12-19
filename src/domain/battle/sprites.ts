@@ -148,3 +148,12 @@ export function integerZoom(pxPerUnit: number, artPxPerUnit = DEFAULT_ART_PX_PER
   if (!(pxPerUnit > 0)) return 1;
   return Math.max(1, Math.round(pxPerUnit / artPxPerUnit));
 }
+
+/** The back-view sheet of a job (`characters_back/<job>_back`, third-person scenes), else the adventurer's; null = no back art. */
+export function findBackSheet(
+  manifest: AssetManifest | null | undefined,
+  job: string | undefined,
+): SpriteSheet | null {
+  const back = manifest?.sprites?.characters_back;
+  return (job && back?.[`${job}_back`]) || (back?.adventurer_back ?? null);
+}

@@ -1,4 +1,5 @@
 import { MUTE_KIND_LABEL, muteSummary } from '@/domain/chatMute';
+import { AtlasIcon } from '@/ui/common/AtlasIcon';
 import { ConfirmToggle } from '@/ui/common/ConfirmToggle';
 import { useAdminMutation, useAdminQuery } from '@/ui/hooks/useAdmin';
 import { useState } from 'react';
@@ -21,6 +22,13 @@ export function ChatMutesSection() {
           {rows.map((m) => (
             <li key={m.character_id} className="flex items-center gap-2">
               <span className="min-w-0 flex-1">
+                <AtlasIcon
+                  group="ui"
+                  name="icon_mute"
+                  scale={0.5}
+                  fallback={null}
+                  className="mr-1"
+                />
                 #{m.character_id} · {MUTE_KIND_LABEL[m.kind]} · {muteSummary(m, now)} · {m.reason}
               </span>
               <ConfirmToggle
