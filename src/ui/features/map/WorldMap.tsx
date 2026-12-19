@@ -13,7 +13,6 @@ import { MapSvg } from './MapSvg';
 import { MoveHint, MoveOptions, MovePopup } from './MovePanel';
 import { NodeInfo } from './NodeInfo';
 import { buildMapView } from './mapView';
-import { useGuardedSubmit } from '@/ui/hooks/useGuardedSubmit';
 import { useGameSeconds } from '@/ui/hooks/useGameSeconds';
 import { useMoveFlow } from './useMoveFlow';
 
@@ -48,7 +47,6 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<LocationId | null>(null);
   const flow = useMoveFlow(snapshot);
-  const cancel = useGuardedSubmit();
   const layers = useUiStore((s) => s.mapLayers);
   const setTab = useUiStore((s) => s.setMobileTab);
   const setNewsOpen = useUiStore((s) => s.setNewsOpen);
@@ -130,12 +128,6 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
             ) : undefined
           }
           popupAnchor={flow.enabled ? flow.target : null}
-          onCancelMove={
-            snapshot.available_actions.includes('cancel_move')
-              ? () => cancel.submit({ action_id: 'cancel_move' }, flow.clear)
-              : undefined
-          }
-          cancelDisabled={cancel.pending || flow.sending}
           popup={(placement) => <MovePopup flow={flow} placement={placement} />}
           onSelectNode={(id) => {
             setSelected(id);
@@ -148,11 +140,6 @@ function LoadedMap({ snapshot, receivedAtMs }: { snapshot: WorldSnapshot; receiv
           onSelectIncident={showIncident}
         />
       </div>
-      {cancel.rejection && (
-        <p role="alert" className="text-xs text-rose-300">
-          {cancel.rejection}
-        </p>
-      )}
       <MoveOptions flow={flow} />
       {selected && <NodeInfo map={map} selected={selected} />}
       <MoveHint flow={flow} />

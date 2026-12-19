@@ -180,7 +180,7 @@ describe('map move flow: select → preview → confirm', () => {
   });
 });
 
-describe('cancel move on the map (CLT-119, CLT-360)', () => {
+describe('cancel move (CLT-119, CLT-374)', () => {
   const startMove = () =>
     mockWorld.submit({
       action_id: 'move_to_location',
@@ -189,21 +189,15 @@ describe('cancel move on the map (CLT-119, CLT-360)', () => {
       idempotency_key: `cm-${Math.random()}`,
     });
 
-  it('is absent while standing; one tap on the destination marker cancels while moving', async () => {
+  it('the map has no cancel of its own while moving; the status bar owns it', async () => {
     const { queryClient } = renderMap();
     await svg();
-    await tap(36, 74);
-    await confirmButton();
-    expect(screen.queryByTestId('cancel-move-marker')).toBeNull();
     startMove();
     await act(() => queryClient.invalidateQueries({ queryKey: ['snapshot'] }));
     await tap(40, 70);
     expect(await confirmButton()).toBeInTheDocument();
-    // The popup itself carries no cancel any more.
-    expect(within(screen.getByTestId('move-popup')).queryByText('이동 취소')).toBeNull();
-    fireEvent.click(await screen.findByTestId('cancel-move-marker'));
-    await waitFor(() => expect(mockWorld.snapshot().movement).toBeNull());
-    await waitFor(() => expect(screen.queryByTestId('cancel-move-marker')).toBeNull());
+    expect(screen.queryByTestId('cancel-move-marker')).toBeNull();
+    expect(screen.queryByRole('button', { name: '이동 취소' })).toBeNull();
   });
 
   it('the popup has only 이동 and 닫기; the travel mode sits under the map', async () => {

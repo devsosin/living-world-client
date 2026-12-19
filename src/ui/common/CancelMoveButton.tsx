@@ -1,6 +1,5 @@
 /**
- * Cancels the move in progress with one tap (status bar and travel scene bar; the map has the same
- * action on the destination marker). The move itself stops only when the server confirms.
+ * Cancels the move in progress with one tap (status bar and travel scene bar, the only cancel controls). The move itself stops only when the server confirms.
  */
 export function CancelMoveButton({
   disabled,
