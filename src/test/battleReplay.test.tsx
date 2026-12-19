@@ -45,6 +45,22 @@ describe('battle replay (CLT-115)', () => {
     expect(screen.getByText(/아군 \d+명/)).toHaveTextContent('적 0명');
   });
 
+  it('tells a joint battle record apart and names the members on the stored fight (CLT-365)', async () => {
+    uiStore.setState({ replayBattleId: 9002 });
+    renderAll();
+    expect(await screen.findByTestId('joint-replay')).toHaveTextContent(
+      '공동 전투 기록 — 파티원 2명',
+    );
+    expect(screen.queryByTestId('rule-outdated')).toBeNull();
+  });
+
+  it('does not mark a one-player record as joint', async () => {
+    uiStore.setState({ replayBattleId: 9001 });
+    renderAll();
+    await screen.findByRole('slider', { name: '재생 위치' });
+    expect(screen.queryByTestId('joint-replay')).toBeNull();
+  });
+
   it('marks an older-rule record', async () => {
     uiStore.setState({ replayBattleId: 9000 });
     renderAll();

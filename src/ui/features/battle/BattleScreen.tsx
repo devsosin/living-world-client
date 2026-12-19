@@ -1,5 +1,14 @@
 import { memo, type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
-import { battleNames, skillLabeler, type BattleFrame, type BattleStartInfo } from '@/domain/battle';
+import {
+  battleNames,
+  isJointBattle,
+  isOut,
+  jointRoster,
+  playerUnitOf,
+  skillLabeler,
+  type BattleFrame,
+  type BattleStartInfo,
+} from '@/domain/battle';
 import type { EntityId } from '@/domain/types';
 import { useBattleStore } from '@/ui/hooks/useBattleStore';
 import { saveBattleLog } from '@/ui/hooks/useBattleLogStore';
@@ -22,6 +31,8 @@ import { buildBattleView, SIDE_LABEL, STATE_LABEL, unitLabels } from './fieldVie
 import { useBattleLog } from './useBattleLog';
 import { useBattleSample } from './useBattleSample';
 import { VariantLegend } from './VariantLegend';
+import { PartyRoster } from './PartyRoster';
+import { usePartyNames } from '@/ui/hooks/usePartyNames';
 
 /**
  * The battle screen: field with interpolated units, HUD, text log, and the result once the
@@ -46,9 +57,16 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   const end = useBattleStore((s) => s.end);
   const clear = useBattleStore((s) => s.clear);
   const { data: snapshot } = useSnapshot();
+  const { me, nameOf, members } = usePartyNames();
   const names = useMemo(
-    () => battleNames(start, { playerName: snapshot?.character.name, army: snapshot?.army.units }),
-    [start, snapshot?.character.name, snapshot?.army.units],
+    () =>
+      battleNames(start, {
+        playerName: snapshot?.character.name,
+        army: snapshot?.army.units,
+        me,
+        members,
+      }),
+    [start, snapshot?.character.name, snapshot?.army.units, me, members],
   );
   const skillLabel = useMemo(() => skillLabeler(snapshot?.catalog), [snapshot?.catalog]);
   const log = useBattleLog(start, current, names);
@@ -65,8 +83,15 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   );
   const fleeingNow = current?.units.some((u) => u.state === 'fleeing' && hostile.has(u.id));
   if (fleeingNow && !fledSeen) setFledSeen(true);
-  const playerId = useMemo(() => start.units.find((u) => u.is_player)?.id ?? null, [start.units]);
-  const hudPlayer = useMemo(() => hudPlayerOf(start, current), [start, current]);
+  const joint = useMemo(() => isJointBattle(start), [start]);
+  const playerId = useMemo(() => playerUnitOf(start, me)?.id ?? null, [start, me]);
+  const hudPlayer = useMemo(() => hudPlayerOf(start, current, me), [start, current, me]);
+  const roster = useMemo(
+    () => (joint ? jointRoster(start, current, me, (u) => names.get(u.id) ?? '동료') : []),
+    [joint, start, current, me, names],
+  );
+  // Joint battle: my character fell or left; the others fight on and I only watch (no input is offered).
+  const mineOut = joint && isOut(current?.units.find((u) => u.id === playerId)?.state);
   const controls = useBattleControls(
     start.battle_id,
     hudPlayer?.pos ?? null,
@@ -89,10 +114,10 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
   const onAuto = useCallback(() => send({ action_id: 'set_auto' }), [send]);
   const onMoveTo = useMemo(
     () =>
-      active
+      active && !mineOut
         ? ([x, y]: readonly [number, number]) => send({ action_id: 'move_unit', to: { x, y } })
         : undefined,
-    [active, send],
+    [active, mineOut, send],
   );
 
   return (
@@ -121,13 +146,19 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
               names={names}
               moveTarget={controls.target}
               onMoveTo={onMoveTo}
+              me={me}
             />
           </div>
           {phase === 'ended' && end && (
-            <div className="absolute inset-0 flex items-center justify-center bg-black/60 p-3">
+            // A joint result is long (reward + contribution bars): it gets the whole screen instead of the field box.
+            <div
+              className={`${end.party ? 'fixed z-30' : 'absolute'} inset-0 flex items-center justify-center bg-black/60 p-3`}
+            >
               <BattleResult
                 end={end}
                 fledEnemies={fledSeen}
+                me={me}
+                nameOf={nameOf}
                 inDungeon={inDungeon}
                 catalog={snapshot?.catalog}
                 onDismiss={clear}
@@ -142,8 +173,15 @@ function Battle({ start, className }: { start: BattleStartInfo; className?: stri
           )}
         </div>
         <BattleHud start={start} frame={current} player={hudPlayer} ended={phase === 'ended'} />
-        {active && (
+        {joint && <PartyRoster members={roster} />}
+        {active && mineOut && (
+          <p role="status" className="px-2 pb-1 text-sm text-amber-200">
+            내 캐릭터는 전투에서 빠졌습니다. 동료의 전투를 지켜보는 중입니다.
+          </p>
+        )}
+        {active && !mineOut && (
           <SkillBar
+            joint={joint}
             buttons={buttons}
             pending={controls.pending}
             manual={controls.manual}
@@ -175,9 +213,11 @@ interface FieldProps {
   names: ReadonlyMap<EntityId, string>;
   moveTarget: readonly [number, number] | null;
   onMoveTo?: (to: readonly [number, number]) => void;
+  /** The viewing character (joint battle). */
+  me?: EntityId;
 }
 
-function SvgLiveField({ start, names, moveTarget, onMoveTo }: FieldProps) {
+function SvgLiveField({ start, names, moveTarget, onMoveTo, me }: FieldProps) {
   const frames = useBattleStore((s) => s.frames);
   const tameAttempts = useBattleStore((s) => s.tameAttempts);
   // The picture trails the newest frame by a small delay and is blended by server tick (no arrival jitter).
@@ -186,12 +226,21 @@ function SvgLiveField({ start, names, moveTarget, onMoveTo }: FieldProps) {
   const view = useMemo(
     () =>
       sample
-        ? buildBattleView(start, sample.previous, sample.current, sample.t, tameAttempts, names, {
-            history,
-            tickMs: start.tick_ms,
-          })
+        ? buildBattleView(
+            start,
+            sample.previous,
+            sample.current,
+            sample.t,
+            tameAttempts,
+            names,
+            {
+              history,
+              tickMs: start.tick_ms,
+            },
+            me,
+          )
         : null,
-    [start, sample, tameAttempts, names, history],
+    [start, sample, tameAttempts, names, history, me],
   );
   return view ? (
     <BattleField view={view} moveTarget={moveTarget} onMoveTo={onMoveTo} />

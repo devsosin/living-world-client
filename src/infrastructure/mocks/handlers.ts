@@ -6,7 +6,7 @@ import { createChatHandlers } from './chat';
 import { createAdminHandlers, MockAdmin, mockAdmin } from './admin';
 import { BattleRegistry } from './battle/BattleRegistry';
 import { MockWorld } from './mockWorld';
-import { mockBattleRecords, mockReplay } from './replay';
+import { MOCK_JOINT_REPLAY_BATTLE_ID, mockBattleRecords, mockReplay } from './replay';
 import { mockCodexIndex, mockCodexTable } from './codex';
 
 /** Shared mock world for the default handlers; tests reset it between cases. */
@@ -60,14 +60,17 @@ export function createHandlers(
       if (!record)
         return HttpResponse.json({ code: 'NOT_FOUND', message: 'no record' }, { status: 404 });
       // Plain JSON stands in for the server's zstd body; the client reads both.
-      return new HttpResponse(JSON.stringify(mockReplay(record.ticks)), {
-        headers: {
-          'Content-Type': 'application/octet-stream',
-          'X-Format-Version': String(record.format_version),
-          'X-Rule-Outdated': String(record.rule_outdated),
-          'X-Current-Rule-Version': '1',
+      return new HttpResponse(
+        JSON.stringify(mockReplay(record.ticks, id === MOCK_JOINT_REPLAY_BATTLE_ID)),
+        {
+          headers: {
+            'Content-Type': 'application/octet-stream',
+            'X-Format-Version': String(record.format_version),
+            'X-Rule-Outdated': String(record.rule_outdated),
+            'X-Current-Rule-Version': '1',
+          },
         },
-      });
+      );
     }),
     http.get('/api/codex', () => HttpResponse.json(mockCodexIndex(world.snapshot()))),
     http.get('/api/codex/:table', ({ params }) => {

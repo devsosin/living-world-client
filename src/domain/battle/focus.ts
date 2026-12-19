@@ -1,6 +1,7 @@
 import type { EntityId } from '../types';
 import { variantView } from '../variant';
 import type { PopKind } from './animation';
+import { partnerUnits, playerUnitOf } from './joint';
 import type { BattleStartInfo, Vec2 } from './types';
 
 /** Fights with at most this many units show every skill bubble (up to the cap); bigger ones show only what matters. */
@@ -39,10 +40,13 @@ export class BattleFocus {
   readonly playerId: EntityId | undefined;
   private readonly side = new Map<EntityId, 'allied' | 'hostile'>();
   private readonly notable = new Set<EntityId>();
+  /** Other members' player units: kept readable in a crowd like a notable individual. */
+  private readonly partners: Set<EntityId>;
 
-  constructor(start: BattleStartInfo) {
+  constructor(start: BattleStartInfo, me?: EntityId | null) {
     this.crowd = start.units.length > SMALL_FIGHT_UNITS;
-    this.playerId = start.units.find((u) => u.is_player)?.id;
+    this.playerId = playerUnitOf(start, me)?.id;
+    this.partners = new Set(partnerUnits(start, me).map((u) => u.id));
     for (const u of start.units) {
       this.side.set(u.id, u.side);
       if (variantView(u.variant)?.notable) this.notable.add(u.id);
@@ -52,7 +56,7 @@ export class BattleFocus {
   /** 0 player, 1 notable, 2 ally near the player, 3 anyone else (small fights only); null = no bubble. */
   bubbleRank(unit: EntityId, pos: Vec2, playerPos: Vec2 | undefined): number | null {
     if (unit === this.playerId) return 0;
-    if (this.notable.has(unit)) return 1;
+    if (this.notable.has(unit) || this.partners.has(unit)) return 1;
     if (
       this.side.get(unit) === 'allied' &&
       playerPos &&
@@ -66,6 +70,7 @@ export class BattleFocus {
   popRank(target: EntityId, kind: PopKind): number | null {
     if (!this.crowd) return 0;
     if (target === this.playerId) return 0;
+    if (this.partners.has(target)) return 1;
     switch (kind) {
       case 'crit':
       case 'skill':

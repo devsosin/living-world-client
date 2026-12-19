@@ -1,5 +1,7 @@
 import {
   BattleFocus,
+  partnerUnits,
+  playerUnitOf,
   fleeZoneWidth,
   MAX_CROWD_POPS,
   MAX_SKILL_BUBBLES,
@@ -38,7 +40,10 @@ export interface UnitMarker {
   /** Tamed ally's level, drawn before the name. */
   level?: number;
   side: BattleSide;
+  /** The viewer's own player unit. */
   isPlayer: boolean;
+  /** Another member's player unit in a joint battle: drawn like the player (body), with its own ring and always-on name. */
+  partner: boolean;
   /** Interpolated position in battle-map units. */
   pos: Vec2;
   hp: number;
@@ -179,11 +184,15 @@ export function buildBattleView(
   attempts: TameAttempt[],
   names?: ReadonlyMap<EntityId, string>,
   timing?: AnimationTiming,
+  /** The viewing character, to tell their unit from other members' in a joint battle. */
+  me?: EntityId | null,
 ): BattleFieldView {
   const renderTick = renderTickOf(previous, current, t);
   const labels = unitLabels(start, names);
   const flash = tameFlash(attempts, previous, current, labels);
   const info = new Map(start.units.map((u) => [u.id, u]));
+  const mineId = playerUnitOf(start, me)?.id;
+  const partnerIds = new Set(partnerUnits(start, me).map((u) => u.id));
   const units = interpolateUnits(previous, current, t).flatMap<UnitMarker>((u) => {
     const meta = info.get(u.id);
     if (!meta) return [];
@@ -197,7 +206,8 @@ export function buildBattleView(
         label,
         level: meta.level,
         side: meta.side,
-        isPlayer: meta.is_player,
+        isPlayer: u.id === mineId,
+        partner: partnerIds.has(u.id),
         pos: u.pos,
         hp: u.hp,
         maxHp: meta.max_hp,
@@ -220,7 +230,7 @@ export function buildBattleView(
       },
     ];
   });
-  const focus = new BattleFocus(start);
+  const focus = new BattleFocus(start, me);
   const posOf = (id: EntityId) => units.find((u) => u.id === id)?.pos;
   const playerPos = focus.playerId === undefined ? undefined : posOf(focus.playerId);
   return {

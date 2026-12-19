@@ -1,4 +1,11 @@
-import type { BattleFrame, BattleStartInfo, Cooldown, Vec2 } from '@/domain/battle';
+import {
+  playerUnitOf,
+  type BattleFrame,
+  type BattleStartInfo,
+  type Cooldown,
+  type Vec2,
+} from '@/domain/battle';
+import type { EntityId } from '@/domain/types';
 
 /** What the HUD shows of the player, from the newest frame. */
 export interface HudPlayer {
@@ -10,8 +17,12 @@ export interface HudPlayer {
   cooldowns: Cooldown[];
 }
 
-export function hudPlayerOf(start: BattleStartInfo, frame: BattleFrame | null): HudPlayer | null {
-  const info = start.units.find((u) => u.is_player);
+export function hudPlayerOf(
+  start: BattleStartInfo,
+  frame: BattleFrame | null,
+  me?: EntityId | null,
+): HudPlayer | null {
+  const info = playerUnitOf(start, me);
   const unit = info && frame?.units.find((u) => u.id === info.id);
   return info && unit
     ? {

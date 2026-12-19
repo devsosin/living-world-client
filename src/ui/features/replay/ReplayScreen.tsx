@@ -2,7 +2,9 @@ import { useEffect, useMemo, useReducer, useRef, type CSSProperties } from 'reac
 import {
   REPLAY_SPEEDS,
   ReplayPlayer,
+  battleNames,
   clockText,
+  isJointBattle,
   sideCounts,
   skillLabeler,
   type BattleReplay,
@@ -12,6 +14,7 @@ import { SkillLabelContext } from '@/ui/hooks/skillLabelContext';
 import { useSnapshot } from '@/ui/hooks/useSnapshot';
 import { useBattleReplay } from '@/ui/hooks/useReplay';
 import { useUiStore } from '@/ui/hooks/useUiStore';
+import { usePartyNames } from '@/ui/hooks/usePartyNames';
 import { ReplayCanvas } from './ReplayCanvas';
 
 const btn =
@@ -85,6 +88,13 @@ function ReplayPlayerView({
   const player = useMemo(() => new ReplayPlayer(replay), [replay]);
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const { start } = replay;
+  const { me, members } = usePartyNames();
+  const myName = useSnapshot().data?.character.name;
+  const joint = isJointBattle(start);
+  const names = useMemo(
+    () => (joint ? battleNames(start, { playerName: myName, me, members }) : undefined),
+    [joint, start, myName, me, members],
+  );
   const counts = sideCounts(player);
   const tick = Math.floor(player.tick);
   const last = player.lastTick;
@@ -98,11 +108,20 @@ function ReplayPlayerView({
           옛 규칙 버전 기록 — 그때 규칙 그대로 재생합니다
         </p>
       )}
+      {joint && (
+        <p
+          data-testid="joint-replay"
+          className="w-fit rounded bg-teal-900 px-2 py-0.5 text-xs text-teal-100"
+        >
+          공동 전투 기록 — 파티원 {start.units.filter((u) => u.is_player).length}명 · 금색 테두리가
+          나, 청록 테두리가 동료
+        </p>
+      )}
       <div
         style={{ '--field-ar': `${start.map.width} / ${start.map.height}` } as CSSProperties}
         className="relative max-h-[60dvh] w-full [aspect-ratio:var(--field-ar)] lg:mx-auto lg:max-w-4xl"
       >
-        <ReplayCanvas player={player} onProgress={rerender} />
+        <ReplayCanvas player={player} onProgress={rerender} me={me} names={names} />
       </div>
       <p role="status" aria-live="off" className="text-sm tabular-nums text-neutral-300">
         아군 {counts.allied}명 · 적 {counts.hostile}명 생존

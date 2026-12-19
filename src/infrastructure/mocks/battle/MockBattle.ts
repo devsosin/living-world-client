@@ -69,6 +69,16 @@ interface Unit extends FrameUnit {
   maxHp: number;
 }
 
+/** What the mock stream and registry need from a simulated battle (one player, or a joint one). */
+export interface BattleSim {
+  readonly battleId: number;
+  readonly start: BattleStartInfo;
+  readonly ended: boolean;
+  frame(): BattleFrame;
+  step(): Step;
+  submit(input: BattleInputDraft): BattleInputResult;
+}
+
 export interface Step {
   frame: BattleFrame;
   /** Set on the tick the battle ends. */

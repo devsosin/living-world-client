@@ -72,6 +72,15 @@ function UnitGlyphView({ unit, nudge, label, onHover, onSelect, sprite }: GlyphP
         {unit.isPlayer && (
           <circle r={R * 1.7} fill="none" strokeWidth={0.12} className="stroke-amber-300" />
         )}
+        {unit.partner && (
+          <circle
+            data-testid="partner-ring"
+            r={R * 1.7}
+            fill="none"
+            strokeWidth={0.12}
+            className="stroke-teal-300"
+          />
+        )}
         {unit.variant?.rarity && (
           <circle
             data-testid="rarity-ring"
@@ -133,7 +142,7 @@ function UnitGlyphView({ unit, nudge, label, onHover, onSelect, sprite }: GlyphP
           fontSize={label.fontSize}
           data-testid="unit-label"
           pointerEvents="none"
-          className="fill-neutral-100"
+          className={unit.partner ? 'fill-teal-200' : 'fill-neutral-100'}
           paintOrder="stroke"
           strokeWidth={label.fontSize * 0.24}
           stroke="#0a0a0a"
@@ -176,6 +185,7 @@ function sameGlyph(a: GlyphProps, b: GlyphProps): boolean {
     u.fleeing === v.fleeing &&
     u.defeated === v.defeated &&
     u.isPlayer === v.isPlayer &&
+    u.partner === v.partner &&
     u.cooldownTicks === v.cooldownTicks &&
     u.variant?.rarity === v.variant?.rarity &&
     u.description === v.description &&
